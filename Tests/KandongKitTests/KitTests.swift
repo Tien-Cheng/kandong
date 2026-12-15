@@ -601,6 +601,11 @@ extension OpenAICompatibleTests {
 }
 
 @Suite struct MarkdownLinesTests {
+    @Test func tableCodeSpansMatchDelimiterLength() {
+        #expect(MarkdownLines.tableCells("| ``a`|b`` | next |") == ["``a`|b``", "next"])
+        #expect(MarkdownLines.tableCells("``a|b`` | next") == ["``a|b``", "next"])
+    }
+
     @Test func parsesBlocks() {
         #expect(MarkdownLines.parse("## Grammar\n- **了**: change of state\n  - nested\n\nPlain") == [
             .heading("Grammar"), .bullet(level: 0, text: "**了**: change of state"), .bullet(level: 1, text: "nested"),
@@ -613,6 +618,52 @@ extension OpenAICompatibleTests {
         #expect(MarkdownLines.parse("third tone **.") == [.paragraph("third tone .")])
         #expect(MarkdownLines.parse("-5 degrees") == [.paragraph("-5 degrees")])
         #expect(MarkdownLines.parse("• item") == [.bullet(level: 0, text: "item")])
+    }
+
+    @Test func parsesMarkdownTables() {
+        let md = """
+        **Natural translation:** "Launch on demand"
+
+        | Chunk | Meaning and role | Count |
+        |:---|:---:|---:|
+        | 为每个 Backend (*wèi měi ge*) | "For each Backend." | 1 |
+        | 按需启动 (*ànxū qǐdòng*) | "Launch `a | b` or \\| pipe" | 2 |
+
+        **Usage:** 按需加载
+        """
+        #expect(MarkdownLines.parse(md) == [
+            .paragraph(#"**Natural translation:** "Launch on demand""#),
+            .blank,
+            .table(
+                headers: ["Chunk", "Meaning and role", "Count"],
+                alignments: [.leading, .center, .trailing],
+                rows: [
+                    ["为每个 Backend (*wèi měi ge*)", #""For each Backend.""#, "1"],
+                    ["按需启动 (*ànxū qǐdòng*)", #""Launch `a | b` or | pipe""#, "2"],
+                ]
+            ),
+            .blank,
+            .paragraph("**Usage:** 按需加载"),
+        ])
+    }
+
+    @Test func handlesStreamingAndNonTablePipes() {
+        // Plain pipes without a delimiter row stay a paragraph.
+        #expect(MarkdownLines.parse("a | b") == [.paragraph("a | b")])
+
+        // Tables without outer pipes and short in-flight streaming rows still parse cleanly.
+        let streaming = """
+        Word | Gloss
+        ---|---
+        你好 | **hello
+        """
+        #expect(MarkdownLines.parse(streaming) == [
+            .table(
+                headers: ["Word", "Gloss"],
+                alignments: [.leading, .leading],
+                rows: [["你好", "hello"]]
+            ),
+        ])
     }
 }
 

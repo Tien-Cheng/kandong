@@ -64,6 +64,109 @@ public struct AnthropicSettings: Codable, Hashable, Sendable {
     }
 }
 
+/// Settings for an ACP (Agent Client Protocol) coding-agent Backend.
+public struct ACPSettings: Codable, Hashable, Sendable {
+    public var preset: ACPPreset
+    /// Optional executable override for curated presets; required command or path for `.other`.
+    public var command: String
+    /// Launch arguments for `.other` (curated presets always use `preset.defaultArguments`).
+    public var arguments: [String]
+    /// Model id; empty uses the agent's own default.
+    public var model = ""
+    public var vision: VisionSupport = .auto
+    public var reasoning: ReasoningSettings = ACPPreset.defaultReasoning
+
+    public init(
+        preset: ACPPreset,
+        command: String = "",
+        arguments: [String]? = nil,
+        model: String = "",
+        vision: VisionSupport = .auto,
+        reasoning: ReasoningSettings = ACPPreset.defaultReasoning
+    ) {
+        self.preset = preset
+        self.command = command
+        self.arguments = arguments ?? preset.defaultArguments
+        self.model = model
+        self.vision = vision
+        self.reasoning = reasoning
+    }
+
+    /// Arguments actually passed when launching the ACP subprocess.
+    public var effectiveArguments: [String] {
+        preset == .other ? arguments : preset.defaultArguments
+    }
+
+    /// Splits a shell-like argument string into tokens, respecting single/double quotes and backslash escapes.
+    public static func parseArguments(_ text: String) -> [String] {
+        var result: [String] = []
+        var current = ""
+        var inToken = false
+        var quote: Character?
+        var escaping = false
+
+        for ch in text {
+            if escaping {
+                current.append(ch)
+                inToken = true
+                escaping = false
+                continue
+            }
+            if let q = quote {
+                if ch == "\\" && q == "\"" {
+                    escaping = true
+                } else if ch == q {
+                    quote = nil
+                } else {
+                    current.append(ch)
+                }
+                continue
+            }
+            if ch == "\\" {
+                escaping = true
+                inToken = true
+            } else if ch == "\"" || ch == "'" {
+                quote = ch
+                inToken = true
+            } else if ch.isWhitespace {
+                if inToken {
+                    result.append(current)
+                    current = ""
+                    inToken = false
+                }
+            } else {
+                current.append(ch)
+                inToken = true
+            }
+        }
+        if escaping { current.append("\\") }
+        if inToken { result.append(current) }
+        return result
+    }
+
+    /// Formats an argument array back into a single editable string.
+    public static func formatArguments(_ arguments: [String]) -> String {
+        arguments.map { arg in
+            guard arg.isEmpty || arg.contains(where: { $0.isWhitespace || $0 == "\"" || $0 == "'" || $0 == "\\" }) else {
+                return arg
+            }
+            let escaped = arg.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+            return "\"\(escaped)\""
+        }.joined(separator: " ")
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let decodedPreset = (try? c.decodeIfPresent(ACPPreset.self, forKey: .preset)) ?? .other
+        preset = decodedPreset
+        command = (try? c.decodeIfPresent(String.self, forKey: .command)) ?? ""
+        arguments = (try? c.decodeIfPresent([String].self, forKey: .arguments)) ?? decodedPreset.defaultArguments
+        model = (try? c.decodeIfPresent(String.self, forKey: .model)) ?? ""
+        vision = (try? c.decodeIfPresent(VisionSupport.self, forKey: .vision)) ?? .auto
+        reasoning = (try? c.decodeIfPresent(ReasoningSettings.self, forKey: .reasoning)) ?? ACPPreset.defaultReasoning
+    }
+}
+
 /// A key and modifiers, independent of AppKit/Carbon.
 public struct KeyCombo: Codable, Hashable, Sendable {
     public var keyCode: UInt32

@@ -29,6 +29,13 @@ struct AIBackendsView: View {
                 Menu("Add Backend") {
                     Button("Claude (Anthropic)") { selectedID = model.addAnthropicBackend().id }
                     Divider()
+                    ForEach(ACPPreset.allCases) { preset in
+                        let installed = model.installedACPPresets[preset] != nil
+                        Button(installed ? "\(preset.displayName) (installed)" : preset.displayName) {
+                            selectedID = model.addACPBackend(preset).id
+                        }
+                    }
+                    Divider()
                     ForEach(OpenAIPreset.allCases) { preset in
                         Button(preset.displayName) { selectedID = model.addBackend(preset).id }
                     }
@@ -38,7 +45,7 @@ struct AIBackendsView: View {
             } header: {
                 Text("Backends")
             } footer: {
-                Text("Add Claude, OpenRouter, Ollama, OpenAI or any OpenAI-compatible server. Right-click a Backend to make it the default.")
+                Text("Add Claude, Antigravity, Cursor, Grok Build, OpenRouter, Ollama, OpenAI or any OpenAI-compatible or ACP agent. Right-click a Backend to make it the default.")
             }
 
             if let config = model.settings.backend(id: selectedID) {
@@ -47,7 +54,18 @@ struct AIBackendsView: View {
             }
         }
         .formStyle(.grouped)
-        .task { if !model.isPreview { await model.refreshStatuses() } }
+        .task {
+            if !model.isPreview {
+                model.refreshInstalledACPPresets()
+                await model.refreshStatuses()
+            }
+        }
+        .onChange(of: model.settings.backends.map(\.id)) { previous, current in
+            guard !model.isPreview else { return }
+            for id in current where !previous.contains(id) {
+                Task { await model.refreshStatuses(only: id) }
+            }
+        }
         .onChange(of: model.chatGPTConnecting, initial: true) {
             if model.chatGPTConnecting { selectedID = BackendConfig.chatGPT.id }
         }
@@ -93,7 +111,11 @@ struct AIBackendsView: View {
             .disabled(model.settings.defaultBackendID == config.id)
         Button("Use for ⇧ (Local)") { model.settings.localBackendID = config.id }
             .disabled(!config.isOnDevice || model.settings.localBackendID == config.id)
-        Button("Check Again") { Task { await model.refreshStatuses(only: config.id, clearChatGPTFailure: config.type == .chatGPT) } }
+        Button("Check Again") {
+            Task {
+                await model.refreshStatuses(only: config.id, clearChatGPTFailure: config.type == .chatGPT, refreshACP: true)
+            }
+        }
         if !config.isBuiltIn {
             Divider()
             Button("Remove", role: .destructive) { model.removeBackend(config) }
@@ -200,6 +222,7 @@ private struct BackendDetail: View {
             case .appleIntelligence: EmptyView()
             case .chatGPT: ChatGPTFields(model: model)
             case .anthropic: AnthropicFields(model: model, config: $config)
+            case .acp: ACPFields(model: model, config: $config)
             case .openAICompatible: OpenAIFields(model: model, config: $config)
             }
             Picker("Reading corrections", selection: $config.readingModeSetting) {
@@ -238,6 +261,15 @@ private struct BackendDetail: View {
             if model.isPreview { return model.previewConnectedBackendIDs.contains(config.id) }
             #endif
             return !(Keychain.read(config.keychainAccount) ?? "").isEmpty
+        case .acp:
+            #if DEBUG
+            if model.isPreview { return model.previewConnectedBackendIDs.contains(config.id) }
+            #endif
+            if let acp = config.acp {
+                if !acp.command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
+                return model.installedACPPresets[acp.preset] != nil || model.statuses[config.id]?.isReady == true
+            }
+            return false
         case .openAICompatible:
             if model.openRouterConnectingBackendID == config.id { return false }
             if config.preset?.needsKey == true {
@@ -268,6 +300,8 @@ private struct BackendDetail: View {
             "Use an eligible ChatGPT Plus or Pro plan. Text and any images you send go to OpenAI. No terminal setup or API key is needed."
         case .anthropic:
             "Connects directly to Anthropic's Messages API. Text and any images you send go to Anthropic. The API key is stored in your Keychain."
+        case .acp:
+            "Only use trusted CLIs. Text and images may go to the cloud. Lookups require the agent to confirm tools are off. Kandong denies client requests but cannot sandbox the CLI or verify its behavior."
         case .openAICompatible:
             switch config.preset {
             case .lmStudio?: "Runs fully on this Mac. Install LM Studio and start its server (Developer tab, or `lms server start`), then download the recommended model here. Thinking makes small models slow and can stall them, so Kandong translates with it off."
@@ -604,6 +638,165 @@ private struct AnthropicFields: View {
             )
             guard currentKey == key else { return }
             _ = catalog.finish(generation: generation, key: key, result: result)
+        }
+    }
+}
+
+private struct ACPFields: View {
+    @Bindable var model: AppModel
+    @Binding var config: BackendConfig
+    @ViewState private var capabilities = ACPCapabilities()
+    @ViewState private var loadingCapabilities = false
+    @ViewState private var capabilityError = ""
+    @ViewState private var fetchTask: Task<Void, Never>?
+    @ViewState private var showAdvanced = false
+    @ViewState private var argumentsText = ""
+    @ViewState private var loadedBackendID = ""
+
+    private var settings: Binding<ACPSettings> {
+        Binding(
+            get: { config.acp ?? ACPSettings(preset: .other) },
+            set: { config.acp = $0 }
+        )
+    }
+
+    private var preset: ACPPreset {
+        settings.wrappedValue.preset
+    }
+
+    private var detectedPath: String? {
+        model.installedACPPresets[preset]?.path
+    }
+
+    private var defaultModelLabel: String {
+        if let currentID = capabilities.currentModelID, !currentID.isEmpty {
+            let name = capabilities.models.first(where: { $0.id == currentID })?.name ?? currentID
+            return "Agent default (\(name))"
+        }
+        return "Agent default"
+    }
+
+    private var thinkingOptions: [String] {
+        var base: [String]
+        if !capabilities.thoughtLevels.isEmpty {
+            base = [""] + capabilities.thoughtLevels.map(\.id)
+        } else {
+            base = [""] + ["off", "low", "medium", "high", "xhigh"]
+        }
+        for saved in [settings.wrappedValue.reasoning.translate, settings.wrappedValue.reasoning.explain]
+            where !saved.isEmpty && !base.contains(saved) {
+            base.append(saved)
+        }
+        return base
+    }
+
+    var body: some View {
+        Group {
+            TextField("Name", text: $config.name)
+            if preset == .other {
+                TextField("Command", text: settings.command, prompt: Text("e.g. claude-agent-acp or /path/to/agent"))
+                    .onSubmit { refreshAll() }
+                TextField("Arguments", text: $argumentsText, prompt: Text("e.g. acp --stdio"))
+                    .onChange(of: argumentsText) {
+                        guard loadedBackendID == config.id else { return }
+                        settings.wrappedValue.arguments = ACPSettings.parseArguments(argumentsText)
+                    }
+                    .onSubmit { refreshAll() }
+            }
+            Picker("Model", selection: settings.model) {
+                Text(loadingCapabilities ? "Loading models…" : defaultModelLabel).tag("")
+                ForEach(capabilities.models) { Text($0.name).tag($0.id) }
+                if !settings.wrappedValue.model.isEmpty,
+                   !capabilities.models.contains(where: { $0.id == settings.wrappedValue.model }) {
+                    Text(settings.wrappedValue.model).tag(settings.wrappedValue.model)
+                }
+            }
+            .disabled(loadingCapabilities)
+            if !capabilityError.isEmpty {
+                Text(capabilityError).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            }
+            ThinkingPicker(title: "Thinking when translating", level: settings.reasoning.translate,
+                           options: thinkingOptions)
+            ThinkingPicker(title: "Thinking when explaining", level: settings.reasoning.explain,
+                           options: thinkingOptions)
+            Picker("Reads images", selection: settings.vision) {
+                Text("Detect (uses on-device OCR if unknown)").tag(VisionSupport.auto)
+                Text("Yes").tag(VisionSupport.yes)
+                Text("No — use on-device OCR").tag(VisionSupport.no)
+            }
+            if preset != .other {
+                DisclosureGroup("Advanced", isExpanded: $showAdvanced) {
+                    TextField("Executable path", text: settings.command,
+                              prompt: Text(detectedPath ?? preset.executableNames.first ?? ""))
+                        .onSubmit { refreshAll() }
+                    if let detectedPath, settings.wrappedValue.command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text("Detected: \(detectedPath)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
+                }
+            }
+            HStack {
+                if let url = preset.installURL {
+                    Link("\(preset.displayName) CLI", destination: url)
+                }
+                Spacer()
+                Button("Reload Models") { refreshAll() }
+                    .disabled(loadingCapabilities)
+            }
+        }
+        .task(id: config.id) {
+            fetchTask?.cancel()
+            fetchTask = nil
+            loadedBackendID = ""
+            argumentsText = ACPSettings.formatArguments(settings.wrappedValue.arguments)
+            loadedBackendID = config.id
+            capabilities = ACPCapabilities()
+            capabilityError = ""
+            guard !model.isPreview else { return }
+            startCapabilitiesRefresh()
+        }
+        .onDisappear {
+            fetchTask?.cancel()
+            fetchTask = nil
+        }
+    }
+
+    private func refreshAll() {
+        guard !model.isPreview else { return }
+        startCapabilitiesRefresh(refresh: true)
+    }
+
+    private func startCapabilitiesRefresh(refresh: Bool = false) {
+        guard !model.isPreview else { return }
+        fetchTask?.cancel()
+        let snapshot = config
+        loadingCapabilities = true
+        capabilityError = ""
+        fetchTask = Task {
+            defer { if !Task.isCancelled { loadingCapabilities = false } }
+            if refresh {
+                await model.refreshStatuses(only: snapshot.id, refreshACP: true)
+                guard !Task.isCancelled, snapshot.id == config.id else { return }
+                if let status = model.statuses[snapshot.id], !status.isReady {
+                    capabilities = ACPCapabilities()
+                    capabilityError = status.message
+                    return
+                }
+            }
+            do {
+                let caps = try await ACPBackend(config: snapshot).capabilities()
+                guard !Task.isCancelled, snapshot.id == config.id else { return }
+                capabilities = caps
+                capabilityError = ""
+            } catch is CancellationError {
+                return
+            } catch {
+                guard !Task.isCancelled, snapshot.id == config.id else { return }
+                capabilities = ACPCapabilities()
+                capabilityError = error.localizedDescription
+            }
         }
     }
 }
