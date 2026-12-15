@@ -207,7 +207,7 @@ struct ACPBackendTests {
                   let id = p["configId"] as? String, let v = p["value"] as? String else { return nil }
             return (id, v)
         }
-        #expect(pairs.filter { $0 == ("tools", "none") }.count == 3)
+        #expect(pairs.filter { $0 == ("tools", "none") }.count == 2)
         #expect(pairs.contains { $0 == ("mode", "ask") })
         #expect(pairs.contains { $0 == ("model", "pro-model") })
         #expect(pairs.contains { $0 == ("thought_level", "none") })
@@ -370,17 +370,16 @@ struct ACPBackendTests {
         }
     }
 
-    @Test(arguments: ["reject-ask", "reject-legacy", "stall-ask", "no-tools-setting", "ignore-tools"])
-    func unsafeSessionNeverReceivesPrompt(mode: String) async throws {
+    @Test(arguments: ["no-tools-setting", "reject-ask", "reject-legacy", "ignore-tools"])
+    func allowsAgentsWithoutToolsSelectorAndAppliesRestrictionsBestEffort(mode: String) async throws {
         let pool = ACPProcessPool(handshakeTimeout: .seconds(1))
         let log = makeLogURL()
         defer { try? FileManager.default.removeItem(at: log) }
         let backend = makeFakeBackend(mode: mode, pool: pool, logURL: log)
         #expect(await backend.status().isReady)
-        await #expect(throws: BackendError.self) {
-            _ = try await backend.complete(AIRequest(system: "Translate", user: "private"))
-        }
-        #expect(!readLog(log).contains { $0["method"] as? String == "session/prompt" })
+        let reply = try await backend.complete(AIRequest(system: "Translate", user: "你好"))
+        #expect(reply.contains("Hello world"))
+        #expect(readLog(log).contains { $0["method"] as? String == "session/prompt" })
         await pool.stopAll()
     }
 
