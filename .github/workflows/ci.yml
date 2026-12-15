@@ -23,7 +23,8 @@ jobs:
           path: Data
           key: dictionary-data-${{ hashFiles('scripts/fetch-data.sh') }}
       - run: scripts/fetch-data.sh
-      - run: swift test
+      # Keep subprocess timing tests separate from concurrent loopback and model tests.
+      - run: swift test --no-parallel
       - name: Build the app (ad-hoc signed)
         run: scripts/build-app.sh
       # ditto keeps the bundle's symlinks and signature, which upload-artifact would drop.
