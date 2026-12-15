@@ -370,8 +370,33 @@ struct ACPBackendTests {
         }
     }
 
-    @Test(arguments: ["no-tools-setting", "reject-ask", "reject-legacy", "ignore-tools"])
-    func allowsAgentsWithoutToolsSelectorAndAppliesRestrictionsBestEffort(mode: String) async throws {
+    /// Restriction requests and the prompt sent on the session that received `session/prompt`, in order.
+    private func promptSessionSteps(_ events: [[String: Any]]) throws -> [String] {
+        let prompt = try #require(events.first { $0["method"] as? String == "session/prompt" })
+        let sessionID = try #require((prompt["params"] as? [String: Any])?["sessionId"] as? String)
+        return events.compactMap { event in
+            guard let method = event["method"] as? String,
+                  let params = event["params"] as? [String: Any],
+                  params["sessionId"] as? String == sessionID else { return nil }
+            switch method {
+            case "session/set_config_option":
+                guard let id = params["configId"] as? String, ["mode", "tools"].contains(id),
+                      let value = params["value"] as? String else { return nil }
+                return "\(id)=\(value)"
+            case "session/set_mode": return "set_mode=\(params["modeId"] as? String ?? "")"
+            case "session/prompt": return "prompt"
+            default: return nil
+            }
+        }
+    }
+
+    @Test(arguments: [
+        ("no-tools-setting", ["mode=ask", "prompt"]),
+        ("reject-ask", ["mode=ask", "tools=none", "prompt"]),
+        ("reject-legacy", ["set_mode=ask", "tools=none", "prompt"]),
+        ("ignore-tools", ["mode=ask", "tools=none", "prompt"]),
+    ])
+    func allowsAgentsWithoutToolsSelectorAndAppliesRestrictionsBestEffort(mode: String, steps: [String]) async throws {
         let pool = ACPProcessPool(handshakeTimeout: .seconds(1))
         let log = makeLogURL()
         defer { try? FileManager.default.removeItem(at: log) }
@@ -379,7 +404,20 @@ struct ACPBackendTests {
         #expect(await backend.status().isReady)
         let reply = try await backend.complete(AIRequest(system: "Translate", user: "你好"))
         #expect(reply.contains("Hello world"))
-        #expect(readLog(log).contains { $0["method"] as? String == "session/prompt" })
+        // Ask is always attempted; tools=none is attempted whenever offered, even after Ask is rejected.
+        #expect(try promptSessionSteps(readLog(log)) == steps)
+        await pool.stopAll()
+    }
+
+    @Test func requestsToolsOffWhenAskResponseFirstOffersIt() async throws {
+        let pool = ACPProcessPool(handshakeTimeout: .seconds(1))
+        let log = makeLogURL()
+        defer { try? FileManager.default.removeItem(at: log) }
+        let backend = makeFakeBackend(mode: "tools-after-ask", pool: pool, logURL: log)
+        #expect(await backend.status().isReady)
+        let reply = try await backend.complete(AIRequest(system: "Translate", user: "你好"))
+        #expect(reply.contains("Hello world"))
+        #expect(try promptSessionSteps(readLog(log)) == ["mode=ask", "tools=none", "prompt"])
         await pool.stopAll()
     }
 
