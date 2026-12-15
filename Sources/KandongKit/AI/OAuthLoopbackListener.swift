@@ -138,7 +138,13 @@ final class OAuthLoopbackListener: @unchecked Sendable {
         try await withThrowingTaskGroup(of: [String: String].self) { group in
             group.addTask {
                 try await withTaskCancellationHandler(operation: {
-                    try await Task.detached { try listener.receive() }.value
+                    // poll/recv must leave Swift's cooperative workers free to run the
+                    // callback sender and timeout, even on a single-worker executor.
+                    try await withCheckedThrowingContinuation { continuation in
+                        DispatchQueue.global(qos: .userInitiated).async {
+                            continuation.resume(with: Result { try listener.receive() })
+                        }
+                    }
                 }, onCancel: { listener.cancel() })
             }
             group.addTask {
