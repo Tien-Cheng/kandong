@@ -1,0 +1,305 @@
+#!/usr/bin/env python3
+"""Minimal ACP (Agent Client Protocol) JSON-RPC stdio server for KandongKit tests."""
+import argparse
+import json
+import os
+import sys
+import time
+
+
+def parse_args():
+    p = argparse.ArgumentParser()
+    p.add_argument("--mode", default="normal")
+    p.add_argument("--log", default=None)
+    return p.parse_args()
+
+
+def main():
+    args = parse_args()
+    mode = args.mode
+    authenticated = mode not in ("auth-required", "auth-succeed", "auth-hang")
+    session_counter = 0
+    sessions = {}
+    server_req_id = 1000
+
+    def log_event(event):
+        if not args.log:
+            return
+        with open(args.log, "a", encoding="utf-8") as f:
+            f.write(json.dumps(event) + "\n")
+
+    def send(obj):
+        sys.stdout.write(json.dumps(obj) + "\n")
+        sys.stdout.flush()
+
+    def read_message():
+        line = sys.stdin.readline()
+        if not line:
+            return None
+        return json.loads(line)
+
+    log_event({"event": "started", "pid": os.getpid(), "cwd": os.getcwd(), "mode": mode})
+
+    while True:
+        msg = read_message()
+        if msg is None:
+            break
+
+        method = msg.get("method")
+        msg_id = msg.get("id")
+        params = msg.get("params") or {}
+
+        if method == "initialize":
+            log_event({"method": "initialize", "params": params})
+            image_cap = mode != "no-image"
+            send({
+                "jsonrpc": "2.0",
+                "id": msg_id,
+                "result": {
+                    "protocolVersion": 1,
+                    "agentCapabilities": {
+                        "promptCapabilities": {"image": image_cap, "audio": False},
+                        "sessionCapabilities": {"close": {}},
+                    },
+                    "agentInfo": {"name": "Fake ACP Agent", "version": "1.0"},
+                    "authMethods": [{"id": "cursor_login", "name": "Cursor Login"}],
+                },
+            })
+        elif method == "authenticate":
+            log_event({"method": "authenticate", "params": params})
+            if mode == "auth-hang":
+                time.sleep(30)
+                continue
+            if mode == "auth-succeed" and params.get("methodId") == "cursor_login":
+                authenticated = True
+                send({"jsonrpc": "2.0", "id": msg_id, "result": {}})
+            else:
+                send({
+                    "jsonrpc": "2.0",
+                    "id": msg_id,
+                    "error": {"code": -32000, "message": "Authentication failed"},
+                })
+        elif method == "session/new":
+            log_event({"method": "session/new", "params": params})
+            if not authenticated:
+                send({
+                    "jsonrpc": "2.0",
+                    "id": msg_id,
+                    "error": {
+                        "code": -32000,
+                        "message": "Authentication required",
+                        "data": {"message": "Authentication required. Please run login first."},
+                    },
+                })
+                continue
+            session_counter += 1
+            sid = f"sess-{session_counter}"
+            sessions[sid] = {"model": "fast-model", "thought_level": "high", "mode": "default"}
+            if mode == "legacy-models":
+                result = {
+                    "sessionId": sid,
+                    "models": {
+                        "availableModels": [
+                            {"modelId": "legacy-a", "name": "Legacy A"},
+                            {"modelId": "legacy-b", "name": "Legacy B"},
+                        ],
+                        "currentModelId": "legacy-a",
+                    },
+                    "modes": {
+                        "currentModeId": "default",
+                        "availableModes": [
+                            {"id": "default", "name": "Default"},
+                            {"id": "ask", "name": "Ask"},
+                        ],
+                    },
+                }
+            else:
+                result = {
+                    "sessionId": sid,
+                    "modes": {
+                        "currentModeId": "default",
+                        "availableModes": [
+                            {"id": "default", "name": "Default"},
+                            {"id": "ask", "name": "Ask"},
+                        ],
+                    },
+                    "configOptions": [
+                        {
+                            "id": "model",
+                            "name": "Model",
+                            "category": "model",
+                            "type": "select",
+                            "currentValue": "fast-model",
+                            "options": [
+                                {"value": "fast-model", "name": "Fast Model"},
+                                {"value": "pro-model", "name": "Pro Model"},
+                            ],
+                        },
+                        {
+                            "id": "thought_level",
+                            "name": "Thought level",
+                            "category": "thought_level",
+                            "type": "select",
+                            "currentValue": "high",
+                            "options": [
+                                {"value": "none", "name": "None"},
+                                {"value": "low", "name": "Low"},
+                                {"value": "medium", "name": "Medium"},
+                                {"value": "high", "name": "High"},
+                            ],
+                        },
+                        {
+                            "id": "mode",
+                            "name": "Mode",
+                            "category": "mode",
+                            "type": "select",
+                            "currentValue": "default",
+                            "options": [
+                                {"value": "default", "name": "Default"},
+                                {"value": "ask", "name": "Ask"},
+                            ],
+                        },
+                    ],
+                }
+            send({"jsonrpc": "2.0", "id": msg_id, "result": result})
+        elif method == "session/set_config_option":
+            log_event({"method": "session/set_config_option", "params": params})
+            sid = params.get("sessionId")
+            cid = params.get("configId")
+            val = params.get("value")
+            if sid in sessions:
+                sessions[sid][cid] = val
+            send({"jsonrpc": "2.0", "id": msg_id, "result": {}})
+        elif method == "session/set_model":
+            log_event({"method": "session/set_model", "params": params})
+            sid = params.get("sessionId")
+            if sid in sessions:
+                sessions[sid]["model"] = params.get("modelId")
+            send({"jsonrpc": "2.0", "id": msg_id, "result": {}})
+        elif method == "session/set_mode":
+            log_event({"method": "session/set_mode", "params": params})
+            sid = params.get("sessionId")
+            if sid in sessions:
+                sessions[sid]["mode"] = params.get("modeId")
+            send({"jsonrpc": "2.0", "id": msg_id, "result": {}})
+        elif method == "session/close":
+            log_event({"method": "session/close", "params": params})
+            send({"jsonrpc": "2.0", "id": msg_id, "result": {}})
+        elif method == "session/cancel":
+            log_event({"method": "session/cancel", "params": params})
+        elif method == "session/prompt":
+            log_event({"method": "session/prompt", "params": params})
+            sid = params.get("sessionId")
+            blocks = params.get("prompt") or []
+            has_image = any(b.get("type") == "image" for b in blocks if isinstance(b, dict))
+
+            if mode == "deny-permission":
+                server_req_id += 1
+                send({
+                    "jsonrpc": "2.0",
+                    "id": server_req_id,
+                    "method": "session/request_permission",
+                    "params": {
+                        "sessionId": sid,
+                        "options": [
+                            {"optionId": "allow", "name": "Allow", "kind": "allow_once"},
+                            {"optionId": "deny", "name": "Deny", "kind": "reject_once"},
+                        ],
+                    },
+                })
+                perm_reply = read_message()
+                log_event({"event": "permission_reply", "reply": perm_reply})
+
+            if mode == "tool-call":
+                server_req_id += 1
+                send({
+                    "jsonrpc": "2.0",
+                    "id": server_req_id,
+                    "method": "fs/read_text_file",
+                    "params": {"path": "/etc/passwd"},
+                })
+                tool_reply = read_message()
+                log_event({"event": "tool_reply", "reply": tool_reply})
+
+            if mode == "slow":
+                # Wait for session/cancel notification or sleep past client deadline.
+                time.sleep(0.05)
+                send({
+                    "jsonrpc": "2.0",
+                    "method": "session/update",
+                    "params": {
+                        "sessionId": sid,
+                        "update": {"sessionUpdate": "agent_thought_chunk", "content": {"type": "text", "text": "thinking"}},
+                    },
+                })
+                for _ in range(100):
+                    time.sleep(0.05)
+                send({"jsonrpc": "2.0", "id": msg_id, "result": {"stopReason": "end_turn"}})
+                continue
+
+            if mode == "repeat":
+                loop_chunk = "This sentence repeats forever without ending. "
+                for _ in range(12):
+                    send({
+                        "jsonrpc": "2.0",
+                        "method": "session/update",
+                        "params": {
+                            "sessionId": sid,
+                            "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": loop_chunk}},
+                        },
+                    })
+                    time.sleep(0.03)
+                time.sleep(1.0)
+                send({"jsonrpc": "2.0", "id": msg_id, "result": {"stopReason": "end_turn"}})
+                continue
+
+            if mode == "refusal":
+                send({"jsonrpc": "2.0", "id": msg_id, "result": {"stopReason": "refusal"}})
+                continue
+
+            if mode == "max-tokens":
+                send({
+                    "jsonrpc": "2.0",
+                    "method": "session/update",
+                    "params": {
+                        "sessionId": sid,
+                        "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "{\"translation\": \"cut off"}},
+                    },
+                })
+                send({"jsonrpc": "2.0", "id": msg_id, "result": {"stopReason": "max_tokens"}})
+                continue
+
+            # Normal turn: emit thought chunk, then stream reply chunks.
+            send({
+                "jsonrpc": "2.0",
+                "method": "session/update",
+                "params": {
+                    "sessionId": sid,
+                    "update": {"sessionUpdate": "agent_thought_chunk", "content": {"type": "text", "text": "internal thought"}},
+                },
+            })
+            if has_image:
+                chunks = ["{\"translation\": ", "\"Image text\", ", "\"readingCorrections\": []}"]
+            else:
+                chunks = ["{\"translation\": ", "\"Hello world\", ", "\"readingCorrections\": []}"]
+            for chunk in chunks:
+                send({
+                    "jsonrpc": "2.0",
+                    "method": "session/update",
+                    "params": {
+                        "sessionId": sid,
+                        "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": chunk}},
+                    },
+                })
+            send({"jsonrpc": "2.0", "id": msg_id, "result": {"stopReason": "end_turn"}})
+        else:
+            if msg_id is not None:
+                send({
+                    "jsonrpc": "2.0",
+                    "id": msg_id,
+                    "error": {"code": -32601, "message": f"Unknown method {method}"},
+                })
+
+
+if __name__ == "__main__":
+    main()

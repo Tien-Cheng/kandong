@@ -19,6 +19,7 @@ final class AppModel {
             saveSettings()
             applySettings(previous: oldValue)
             stopStaleDownloads(previous: oldValue)
+            stopStaleACPProcesses(previous: oldValue)
         }
     }
 
@@ -61,6 +62,9 @@ final class AppModel {
     /// A recommended model being downloaded into an LM Studio Backend, by Backend id.
     private(set) var modelDownloads: [String: ModelDownload] = [:]
     @ObservationIgnored private var downloadTasks: [String: Task<Void, Never>] = [:]
+    /// Curated ACP CLIs detected on disk (binary scan only; never spawns them).
+    private(set) var installedACPPresets: [ACPPreset: URL] = [:]
+    @ObservationIgnored private var acpDiscoveryTask: Task<Void, Never>?
 
     @ObservationIgnored private var analyzerTask: Task<(OfflineAnalyzer, [AddOnDictionary])?, Never>?
     /// Bumped on each dictionary load, so an older load finishing late is ignored.
@@ -261,6 +265,7 @@ final class AppModel {
         case .chatGPT: return ChatGPTBackend(settings: settings.chatGPT, session: chatGPTSession,
                                              readingMode: config.readingMode, state: chatGPTBackendState)
         case .anthropic: return AnthropicBackend(config: config, apiKey: Keychain.read(config.keychainAccount))
+        case .acp: return ACPBackend(config: config)
         case .openAICompatible:
             let credential = openAICredential(for: config)
             return OpenAICompatibleBackend(
@@ -556,6 +561,35 @@ final class AppModel {
         }
     }
 
+    /// Stops any warm ACP subprocess whose Backend was removed or whose launch command/arguments changed.
+    private func stopStaleACPProcesses(previous: AppSettings) {
+        guard !isPreview else { return }
+        let prevACP = previous.backends.filter { $0.type == .acp }
+        let currACP = settings.backends.filter { $0.type == .acp }
+        let changed = prevACP.contains { old in
+            guard let now = currACP.first(where: { $0.id == old.id }) else { return true }
+            return old.acp?.command != now.acp?.command
+                || old.acp?.effectiveArguments != now.acp?.effectiveArguments
+                || old.acp?.preset != now.acp?.preset
+        }
+        guard changed else { return }
+        let snapshot = settings.backends
+        Task { await ACPProcessPool.shared.sync(with: snapshot) }
+    }
+
+    /// Scans common macOS CLI locations for installed ACP agents without launching them.
+    func refreshInstalledACPPresets() {
+        guard !isPreview else { return }
+        acpDiscoveryTask?.cancel()
+        acpDiscoveryTask = Task {
+            let detected = await Task.detached(priority: .utility) {
+                ACPDiscovery.installedPresets()
+            }.value
+            guard !Task.isCancelled else { return }
+            installedACPPresets = detected
+        }
+    }
+
     /// Makes an LM Studio Backend use a model it already has.
     func useModel(_ id: String, for configID: String) {
         guard let index = settings.backends.firstIndex(where: { $0.id == configID }) else { return }
@@ -599,8 +633,18 @@ final class AppModel {
         return config
     }
 
+    func addACPBackend(_ preset: ACPPreset) -> BackendConfig {
+        let config = BackendConfig.acp(preset)
+        settings.backends.append(config)
+        return config
+    }
+
     func removeBackend(_ config: BackendConfig) {
         if openRouterConnectingBackendID == config.id { cancelOpenRouterConnection() }
+        if config.type == .acp, !isPreview {
+            let id = config.id
+            Task { await ACPProcessPool.shared.stop(backendID: id) }
+        }
         Keychain.write("", for: config.keychainAccount)
         Keychain.write("", for: config.openRouterOAuthKeychainAccount)
         settings.removeBackend(id: config.id)

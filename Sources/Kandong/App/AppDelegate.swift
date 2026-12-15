@@ -81,6 +81,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return true
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        ACPProcessPool.terminateAllSynchronously()
+    }
+
     // MARK: Menu bar
 
     private func setUpStatusItem() {
