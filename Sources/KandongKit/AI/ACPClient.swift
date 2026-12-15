@@ -25,6 +25,7 @@ public struct ACPCapabilities: Equatable, Sendable {
     /// Read-only mode id (e.g. Cursor's `"ask"`) if advertised by the server.
     public var readOnlyModeID: String?
     public var modeConfigID: String?
+    var canDisableTools = false
 
     public init(
         agentName: String? = nil,
@@ -199,6 +200,9 @@ actor ACPProcess {
     private let authTimeout: Duration
 
     private var process: Process?
+    private var generation = UUID()
+    private var scratch: URL?
+    private var writer = DispatchQueue(label: "Kandong.ACP.stdin")
     private var stdin: FileHandle?
     private var buffer = Data()
     private var nextID = 1
@@ -208,7 +212,7 @@ actor ACPProcess {
     private var reader: Task<Void, Never>?
     private var idleTask: Task<Void, Never>?
     private var activeUses = 0
-    private var starting: Task<ACPCapabilities, Error>?
+    private var startupWaiters: [UUID: CheckedContinuation<ACPCapabilities, Error>] = [:]
     private var initialized = false
     private var cachedCapabilities: ACPCapabilities?
     private var initInfo: InitInfo?
@@ -236,11 +240,11 @@ actor ACPProcess {
         process?.isRunning == true
     }
 
-    /// Starts the ACP server if needed and probes capabilities + authentication via a fresh ephemeral session.
-    func probe(preset: ACPPreset) async throws -> ACPCapabilities {
+    /// Reuses a successful probe unless the caller explicitly requests a fresh session.
+    func probe(preset: ACPPreset, refresh: Bool = false) async throws -> ACPCapabilities {
         beginUse()
         defer { endUse() }
-        return try await ensureStartedAndProbed(preset: preset, forceSessionProbe: cachedCapabilities == nil)
+        return try await ensureStartedAndProbed(preset: preset, forceSessionProbe: refresh)
     }
 
     /// Returns cached capabilities if already probed, otherwise runs a probe.
@@ -263,9 +267,10 @@ actor ACPProcess {
         defer { endUse() }
 
         let caps = try await ensureStartedAndProbed(preset: preset, forceSessionProbe: false)
+        try Task.checkCancellation()
+        let turn = generation
         let sessionResult = try await createSession(preset: preset, allowAuthRetry: true)
         let sessionCaps = Self.parseSessionCapabilities(sessionResult, initInfo: initInfo)
-        cachedCapabilities = sessionCaps
 
         guard let sessionID = sessionResult["sessionId"]?.string, !sessionID.isEmpty else {
             throw BackendError.badResponse("ACP server returned no sessionId.")
@@ -274,23 +279,13 @@ actor ACPProcess {
         // Always clean up the ephemeral session so Lookups never share conversation state.
         let closeSupported = sessionCaps.supportsSessionClose || caps.supportsSessionClose
         defer {
-            sessionHandlers.removeValue(forKey: sessionID)
-            if closeSupported {
-                Task { [weak self] in
-                    try? await self?.closeSession(sessionID)
+            if generation == turn {
+                sessionHandlers.removeValue(forKey: sessionID)
+                if closeSupported {
+                    Task { [weak self] in
+                        try? await self?.closeSession(sessionID, generation: turn)
+                    }
                 }
-            }
-        }
-
-        // Apply read-only mode if advertised (e.g. Cursor's "ask" mode).
-        if let readOnlyModeID = sessionCaps.readOnlyModeID {
-            if let modeConfigID = sessionCaps.modeConfigID {
-                _ = try? await setConfigOption(sessionID: sessionID, configID: modeConfigID, value: readOnlyModeID)
-            } else {
-                _ = try? await request("session/set_mode", [
-                    "sessionId": .string(sessionID),
-                    "modeId": .string(readOnlyModeID),
-                ], timeout: handshakeTimeout)
             }
         }
 
@@ -301,7 +296,6 @@ actor ACPProcess {
                 let updated = try await setConfigOption(sessionID: sessionID, configID: modelConfigID, value: model)
                 if let parsed = Self.parseConfigOptions(updated["configOptions"], into: activeCaps) {
                     activeCaps = parsed
-                    cachedCapabilities = parsed
                 }
             } else {
                 _ = try await request("session/set_model", [
@@ -315,28 +309,24 @@ actor ACPProcess {
         if !thoughtLevel.isEmpty, let thoughtConfigID = activeCaps.thoughtConfigID, !activeCaps.thoughtLevels.isEmpty {
             let resolved = Self.resolveThoughtLevel(thoughtLevel, allowed: activeCaps.thoughtLevels.map(\.id))
             if !resolved.isEmpty {
-                _ = try? await setConfigOption(sessionID: sessionID, configID: thoughtConfigID, value: resolved)
+                _ = try await setConfigOption(sessionID: sessionID, configID: thoughtConfigID, value: resolved)
             }
         }
 
+        try await restrictTools(sessionID: sessionID, capabilities: activeCaps)
+        guard generation == turn else { throw ACPError.processExited("ACP server stopped.") }
+        cachedCapabilities = activeCaps
         sessionHandlers[sessionID] = onEvent
-
-        let response = try await withTaskCancellationHandler {
-            try await request("session/prompt", [
-                "sessionId": .string(sessionID),
-                "prompt": .array(contentBlocks),
-            ], timeout: nil)
-        } onCancel: {
-            Task { [weak self] in
-                await self?.sendCancel(sessionID: sessionID)
-            }
-        }
+        let response = try await request("session/prompt", [
+            "sessionId": .string(sessionID),
+            "prompt": .array(contentBlocks),
+        ], timeout: nil)
 
         return response["stopReason"]?.string ?? "end_turn"
     }
 
     /// Sends an ACP `session/cancel` notification for an in-flight session.
-    func sendCancel(sessionID: String) {
+    private func sendCancel(sessionID: String) {
         try? send([
             "jsonrpc": "2.0",
             "method": "session/cancel",
@@ -346,6 +336,14 @@ actor ACPProcess {
 
     /// Terminates the child process and fails any in-flight requests.
     func stop() {
+        stop(failingWith: ACPError.processExited("ACP server stopped."))
+    }
+
+    private func stop(failingWith error: Error) {
+        generation = UUID()
+        scratch = nil
+        cachedCapabilities = nil
+        finishStartup(.failure(error))
         idleTask?.cancel()
         idleTask = nil
         initialized = false
@@ -362,7 +360,7 @@ actor ACPProcess {
         reader = nil
         buffer = Data()
         sessionHandlers.removeAll()
-        failAll(ACPError.processExited("ACP server stopped."))
+        failAll(error)
     }
 
     // MARK: Startup & Session helpers
@@ -386,7 +384,7 @@ actor ACPProcess {
     }
 
     private func stopIfIdle() {
-        guard activeUses == 0 else { return }
+        guard !Task.isCancelled, activeUses == 0 else { return }
         stop()
     }
 
@@ -395,44 +393,64 @@ actor ACPProcess {
             if !forceSessionProbe, let cachedCapabilities {
                 return cachedCapabilities
             }
-            let session = try await createSession(preset: preset, allowAuthRetry: true)
-            let caps = Self.parseSessionCapabilities(session, initInfo: initInfo)
-            cachedCapabilities = caps
-            if caps.supportsSessionClose, let sessionID = session["sessionId"]?.string {
-                try? await closeSession(sessionID)
+            cachedCapabilities = nil
+            return try await probeSession(preset: preset)
+        }
+
+        // Each caller can stop waiting independently, even during a shared cold start.
+        let token = UUID()
+        return try await withTaskCancellationHandler {
+            try Task.checkCancellation()
+            return try await withCheckedThrowingContinuation { waiter in
+                if startupWaiters.isEmpty {
+                    stop()
+                    do { try launch() } catch {
+                        waiter.resume(throwing: error)
+                        return
+                    }
+                    let launchID = generation
+                    Task { await self.startAndProbe(preset: preset, launchID: launchID) }
+                }
+                startupWaiters[token] = waiter
             }
-            return caps
+        } onCancel: {
+            Task { await self.cancelStartupWaiter(token) }
         }
-
-        if let starting {
-            return try await starting.value
-        }
-
-        let task = Task<ACPCapabilities, Error> {
-            try await self.startAndProbe(preset: preset)
-        }
-        starting = task
-        defer { starting = nil }
-        return try await task.value
     }
 
-    private func startAndProbe(preset: ACPPreset) async throws -> ACPCapabilities {
-        stop()
-        try launch()
+    private func cancelStartupWaiter(_ token: UUID) {
+        guard let waiter = startupWaiters.removeValue(forKey: token) else { return }
+        waiter.resume(throwing: CancellationError())
+        if startupWaiters.isEmpty { stop() }
+    }
 
-        let initResult: JSONValue
+    private func finishStartup(_ result: Result<ACPCapabilities, Error>) {
+        let waiters = startupWaiters
+        startupWaiters.removeAll()
+        for waiter in waiters.values { waiter.resume(with: result) }
+    }
+
+    private func startAndProbe(preset: ACPPreset, launchID: UUID) async {
+        guard generation == launchID else { return }
         do {
-            initResult = try await request("initialize", [
-                "protocolVersion": 1,
-                "clientCapabilities": [
-                    "_meta": ["parameterizedModelPicker": true],
-                ],
-                "clientInfo": ["name": "kandong", "version": "1.0"],
-            ], timeout: handshakeTimeout)
+            let caps = try await initialize(preset: preset)
+            guard generation == launchID else { return }
+            initialized = true
+            finishStartup(.success(caps))
         } catch {
-            stop()
-            throw error
+            guard generation == launchID else { return }
+            stop(failingWith: error)
         }
+    }
+
+    private func initialize(preset: ACPPreset) async throws -> ACPCapabilities {
+        let initResult = try await request("initialize", [
+            "protocolVersion": 1,
+            "clientCapabilities": [
+                "_meta": ["parameterizedModelPicker": true],
+            ],
+            "clientInfo": ["name": "kandong", "version": "1.0"],
+        ], timeout: handshakeTimeout)
 
         let agentCaps = initResult["agentCapabilities"]
         let promptCaps = agentCaps?["promptCapabilities"]
@@ -442,26 +460,55 @@ actor ACPProcess {
             supportsImages: promptCaps?["image"]?.bool ?? false,
             supportsSessionClose: sessionCaps?["close"] != nil
         )
-        initialized = true
+        return try await probeSession(preset: preset)
+    }
 
-        let sessionResult: JSONValue
-        do {
-            sessionResult = try await createSession(preset: preset, allowAuthRetry: true)
-        } catch {
-            stop()
-            throw error
+    private func probeSession(preset: ACPPreset) async throws -> ACPCapabilities {
+        let session = try await createSession(preset: preset, allowAuthRetry: true)
+        let caps = Self.parseSessionCapabilities(session, initInfo: initInfo)
+        guard let id = session["sessionId"]?.string, !id.isEmpty else {
+            throw BackendError.badResponse("ACP server returned no sessionId.")
         }
-
-        let caps = Self.parseSessionCapabilities(sessionResult, initInfo: initInfo)
+        let launchID = generation
+        defer {
+            if caps.supportsSessionClose {
+                Task { try? await self.closeSession(id, generation: launchID) }
+            }
+        }
+        try await restrictTools(sessionID: id, capabilities: caps)
+        guard generation == launchID else { throw ACPError.processExited("ACP server stopped.") }
         cachedCapabilities = caps
-        if caps.supportsSessionClose, let sessionID = sessionResult["sessionId"]?.string {
-            try? await closeSession(sessionID)
-        }
         return caps
     }
 
+    // Ask can still use read/search tools. Require a separate, explicit agent-side
+    // tools selector and confirmation in the returned configuration before sending data.
+    private func restrictTools(sessionID: String, capabilities: ACPCapabilities) async throws {
+        if let ask = capabilities.readOnlyModeID {
+            if let id = capabilities.modeConfigID {
+                let response = try await setConfigOption(sessionID: sessionID, configID: id, value: ask)
+                guard case .array(let options)? = response["configOptions"],
+                      options.first(where: { $0["id"]?.string == id })?["currentValue"]?.string == ask else {
+                    throw BackendError.failed("ACP agent did not enable Ask mode.")
+                }
+            } else {
+                _ = try await request("session/set_mode", [
+                    "sessionId": .string(sessionID), "modeId": .string(ask),
+                ], timeout: handshakeTimeout)
+            }
+        }
+        guard capabilities.canDisableTools else {
+            throw BackendError.failed("This agent does not offer a tools-off setting. Lookups are blocked.")
+        }
+        let response = try await setConfigOption(sessionID: sessionID, configID: "tools", value: "none")
+        guard case .array(let options)? = response["configOptions"],
+              options.first(where: { $0["id"]?.string == "tools" })?["currentValue"]?.string == "none" else {
+            throw BackendError.failed("The agent did not confirm that tools are off. Lookups are blocked.")
+        }
+    }
+
     private func createSession(preset: ACPPreset, allowAuthRetry: Bool) async throws -> JSONValue {
-        let scratch = Self.scratchDirectory()
+        guard let scratch else { throw ACPError.processExited("ACP server stopped.") }
         do {
             return try await request("session/new", [
                 "cwd": .string(scratch.path),
@@ -476,7 +523,7 @@ actor ACPProcess {
                     _ = try await request("authenticate", ["methodId": .string(methodID)], timeout: authTimeout)
                     return try await createSession(preset: preset, allowAuthRetry: false)
                 } catch {
-                    stop()
+                    try Task.checkCancellation()
                     throw ACPError.notAuthenticated(preset: preset, detail: message)
                 }
             }
@@ -492,14 +539,17 @@ actor ACPProcess {
         ], timeout: handshakeTimeout)
     }
 
-    private func closeSession(_ sessionID: String) async throws {
+    private func closeSession(_ sessionID: String, generation expected: UUID) async throws {
+        guard expected == generation else { return }
         _ = try await request("session/close", ["sessionId": .string(sessionID)], timeout: .seconds(3))
     }
 
     // MARK: Subprocess & JSON-RPC transport
 
     private func launch() throws {
-        let scratch = Self.scratchDirectory()
+        let scratch = try Self.scratchDirectory()
+        let launchID = generation
+        writer = DispatchQueue(label: "Kandong.ACP.stdin")
         let child = Process()
         child.executableURL = spec.executable
         child.arguments = spec.arguments
@@ -531,14 +581,15 @@ actor ACPProcess {
             if data.isEmpty {
                 handle.readabilityHandler = nil
             } else if let text = String(data: data, encoding: .utf8) {
-                Task { await self?.recordStderr(text) }
+                Task { await self?.recordStderr(text, launchID: launchID) }
             }
         }
         child.terminationHandler = { [weak self] proc in
+            try? FileManager.default.removeItem(at: scratch)
             let status = proc.terminationStatus
             Task {
                 try? await Task.sleep(for: .seconds(1))
-                await self?.handleExit(status: status)
+                await self?.handleExit(status: status, launchID: launchID)
             }
         }
 
@@ -548,28 +599,32 @@ actor ACPProcess {
             output.fileHandleForReading.readabilityHandler = nil
             errors.fileHandleForReading.readabilityHandler = nil
             sink.finish()
+            try? FileManager.default.removeItem(at: scratch)
             throw ACPError.processExited("Couldn't launch \(spec.executable.lastPathComponent): \(error.localizedDescription)")
         }
 
+        self.scratch = scratch
         self.process = child
         ActiveACPProcesses.shared.register(child)
         self.stdin = input.fileHandleForWriting
         self.reader = Task { [weak self] in
             for await chunk in chunks {
-                await self?.receive(chunk)
+                await self?.receive(chunk, launchID: launchID)
             }
-            await self?.handleStdoutClosed()
+            await self?.handleStdoutClosed(launchID: launchID)
         }
     }
 
-    private func recordStderr(_ text: String) {
+    private func recordStderr(_ text: String, launchID: UUID) {
+        guard generation == launchID else { return }
         stderrTail += text
         if stderrTail.count > 4000 {
             stderrTail = String(stderrTail.suffix(4000))
         }
     }
 
-    private func receive(_ data: Data) {
+    private func receive(_ data: Data, launchID: UUID) {
+        guard generation == launchID else { return }
         buffer.append(data)
         while let newline = buffer.firstIndex(of: 0x0A) {
             let line = buffer.prefix(upTo: newline)
@@ -648,24 +703,14 @@ actor ACPProcess {
         }
     }
 
-    private func handleStdoutClosed() {
+    private func handleStdoutClosed(launchID: UUID) {
+        guard generation == launchID else { return }
         let status = process?.isRunning == false ? process?.terminationStatus : nil
-        handleExit(status: status)
+        handleExit(status: status, launchID: launchID)
     }
 
-    private func handleExit(status: Int32?) {
-        guard process != nil || !pending.isEmpty else { return }
-        initialized = false
-        initInfo = nil
-        if let process {
-            ActiveACPProcesses.shared.unregister(process)
-        }
-        process = nil
-        stdin = nil
-        reader = nil
-        idleTask?.cancel()
-        idleTask = nil
-        sessionHandlers.removeAll()
+    private func handleExit(status: Int32?, launchID: UUID) {
+        guard generation == launchID else { return }
         let tail = stderrTail.trimmingCharacters(in: .whitespacesAndNewlines)
         let summary: String
         if !tail.isEmpty {
@@ -675,7 +720,7 @@ actor ACPProcess {
         } else {
             summary = "ACP server closed unexpectedly."
         }
-        failAll(ACPError.processExited(summary))
+        stop(failingWith: ACPError.processExited(summary))
     }
 
     private func request(_ method: String, _ params: JSONValue, timeout: Duration?) async throws -> JSONValue {
@@ -692,19 +737,34 @@ actor ACPProcess {
         }
         defer { timeoutTask?.cancel() }
 
-        return try await withCheckedThrowingContinuation { continuation in
-            pending[id] = continuation
-            do {
-                try send([
-                    "jsonrpc": "2.0",
-                    "id": .number(Double(id)),
-                    "method": .string(method),
-                    "params": params,
-                ])
-            } catch {
-                pending.removeValue(forKey: id)?.resume(throwing: error)
+        let launchID = generation
+        let response: JSONValue = try await withTaskCancellationHandler {
+            try Task.checkCancellation()
+            return try await withCheckedThrowingContinuation { continuation in
+                pending[id] = continuation
+                do {
+                    try send([
+                        "jsonrpc": "2.0",
+                        "id": .number(Double(id)),
+                        "method": .string(method),
+                        "params": params,
+                    ])
+                } catch {
+                    pending.removeValue(forKey: id)?.resume(throwing: error)
+                }
             }
+        } onCancel: {
+            Task { await self.cancelRequest(id, session: method == "session/prompt" ? params["sessionId"]?.string : nil) }
         }
+        guard generation == launchID else { throw ACPError.processExited("ACP server stopped.") }
+        try Task.checkCancellation()
+        return response
+    }
+
+    private func cancelRequest(_ id: Int, session: String?) {
+        guard let waiter = pending.removeValue(forKey: id) else { return }
+        waiter.resume(throwing: CancellationError())
+        if let session { sendCancel(sessionID: session) }
     }
 
     private func timeoutRequest(id: Int) {
@@ -716,7 +776,12 @@ actor ACPProcess {
         guard let stdin else { throw ACPError.processExited("ACP server is not running.") }
         var data = try JSONEncoder().encode(object)
         data.append(0x0A)
-        try stdin.write(contentsOf: data)
+        // A server that stops reading stdin must not block the actor's cancellation handlers.
+        let launchID = generation
+        writer.async { [weak self, data] in
+            do { try stdin.write(contentsOf: data) }
+            catch { Task { await self?.handleExit(status: nil, launchID: launchID) } }
+        }
     }
 
     private func failAll(_ error: Error) {
@@ -729,15 +794,11 @@ actor ACPProcess {
 
     // MARK: Parsing & Isolation helpers
 
-    static func scratchDirectory() -> URL {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("kandong-acp-sandbox", isDirectory: true)
-        if !FileManager.default.fileExists(atPath: dir.path) {
-            try? FileManager.default.createDirectory(
-                at: dir,
-                withIntermediateDirectories: true,
-                attributes: [.posixPermissions: 0o700]
-            )
-        }
+    static func scratchDirectory(in root: URL = FileManager.default.temporaryDirectory) throws -> URL {
+        let dir = root.appendingPathComponent("kandong-acp-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: dir, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700]
+        )
         return dir
     }
 
@@ -831,7 +892,9 @@ actor ACPProcess {
             let current = option["currentValue"]?.string
             let choices = flattenOptions(option["options"])
 
-            if category == "model" || lowerID == "model" {
+            if id == "tools" {
+                caps.canDisableTools = choices.contains { $0.id == "none" }
+            } else if category == "model" || lowerID == "model" {
                 if !choices.isEmpty {
                     caps.models = choices
                     caps.modelConfigID = id

@@ -602,7 +602,7 @@ final class AppModel {
     }
 
     /// Checks every Backend (or one) and remembers whether it can answer.
-    func refreshStatuses(only id: String? = nil, clearChatGPTFailure: Bool = false) async {
+    func refreshStatuses(only id: String? = nil, clearChatGPTFailure: Bool = false, refreshACP: Bool = false) async {
         if clearChatGPTFailure, let accountID = settings.chatGPT.accountID {
             await chatGPTBackendState.clear(accountID: accountID)
         }
@@ -612,7 +612,12 @@ final class AppModel {
                 let backend = backend(for: config)
                 let check = (statusChecks[config.id] ?? 0) + 1
                 statusChecks[config.id] = check
-                group.addTask { (config.id, check, await backend.status()) }
+                group.addTask {
+                    if refreshACP, let acp = backend as? ACPBackend {
+                        return (config.id, check, await acp.status(refresh: true))
+                    }
+                    return (config.id, check, await backend.status())
+                }
             }
             for await (id, check, status) in group where statusChecks[id] == check && settings.backend(id: id) != nil {
                 statuses[id] = status

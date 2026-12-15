@@ -51,6 +51,8 @@ def main():
 
         if method == "initialize":
             log_event({"method": "initialize", "params": params})
+            if mode == "stall-start":
+                time.sleep(5)
             image_cap = mode != "no-image"
             send({
                 "jsonrpc": "2.0",
@@ -81,6 +83,8 @@ def main():
                 })
         elif method == "session/new":
             log_event({"method": "session/new", "params": params})
+            if mode == "expired" and session_counter:
+                authenticated = False
             if not authenticated:
                 send({
                     "jsonrpc": "2.0",
@@ -95,7 +99,7 @@ def main():
             session_counter += 1
             sid = f"sess-{session_counter}"
             sessions[sid] = {"model": "fast-model", "thought_level": "high", "mode": "default"}
-            if mode == "legacy-models":
+            if mode in ("legacy-models", "reject-legacy"):
                 result = {
                     "sessionId": sid,
                     "models": {
@@ -161,14 +165,34 @@ def main():
                         },
                     ],
                 }
+            if mode == "changing":
+                result["configOptions"][0]["options"][0]["name"] = f"Model {session_counter}"
+            if mode != "no-tools-setting" or session_counter == 1:
+                result.setdefault("configOptions", []).append({
+                    "id": "tools", "type": "select", "currentValue": "all",
+                    "options": [{"value": "all"}, {"value": "none"}],
+                })
             send({"jsonrpc": "2.0", "id": msg_id, "result": result})
         elif method == "session/set_config_option":
             log_event({"method": "session/set_config_option", "params": params})
             sid = params.get("sessionId")
             cid = params.get("configId")
             val = params.get("value")
+            if cid == "mode" and session_counter > 1:
+                if mode == "reject-ask":
+                    send({"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32602, "message": "Ask denied"}})
+                    continue
+                if mode == "stall-ask":
+                    time.sleep(5)
             if sid in sessions:
                 sessions[sid][cid] = val
+            if cid in ("tools", "mode"):
+                if mode == "ignore-tools" and session_counter > 1 and cid == "tools":
+                    val = "all"
+                send({"jsonrpc": "2.0", "id": msg_id, "result": {
+                    "configOptions": [{"id": cid, "currentValue": val}],
+                }})
+                continue
             send({"jsonrpc": "2.0", "id": msg_id, "result": {}})
         elif method == "session/set_model":
             log_event({"method": "session/set_model", "params": params})
@@ -178,6 +202,9 @@ def main():
             send({"jsonrpc": "2.0", "id": msg_id, "result": {}})
         elif method == "session/set_mode":
             log_event({"method": "session/set_mode", "params": params})
+            if mode == "reject-legacy" and session_counter > 1:
+                send({"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32602, "message": "Ask denied"}})
+                continue
             sid = params.get("sessionId")
             if sid in sessions:
                 sessions[sid]["mode"] = params.get("modeId")
@@ -221,8 +248,12 @@ def main():
                 tool_reply = read_message()
                 log_event({"event": "tool_reply", "reply": tool_reply})
 
+            if mode == "late" and session_counter == 2:
+                time.sleep(0.5)
+            if mode == "restart":
+                time.sleep(1.4)
             if mode == "slow":
-                # Wait for session/cancel notification or sleep past client deadline.
+                # Ignore cancellation and keep the original request open beyond its deadline.
                 time.sleep(0.05)
                 send({
                     "jsonrpc": "2.0",
@@ -249,7 +280,7 @@ def main():
                         },
                     })
                     time.sleep(0.03)
-                time.sleep(1.0)
+                time.sleep(4.0)
                 send({"jsonrpc": "2.0", "id": msg_id, "result": {"stopReason": "end_turn"}})
                 continue
 

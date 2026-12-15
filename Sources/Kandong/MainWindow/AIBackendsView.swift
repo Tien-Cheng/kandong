@@ -60,6 +60,12 @@ struct AIBackendsView: View {
                 await model.refreshStatuses()
             }
         }
+        .onChange(of: model.settings.backends.map(\.id)) { previous, current in
+            guard !model.isPreview else { return }
+            for id in current where !previous.contains(id) {
+                Task { await model.refreshStatuses(only: id) }
+            }
+        }
         .onChange(of: model.chatGPTConnecting, initial: true) {
             if model.chatGPTConnecting { selectedID = BackendConfig.chatGPT.id }
         }
@@ -105,7 +111,11 @@ struct AIBackendsView: View {
             .disabled(model.settings.defaultBackendID == config.id)
         Button("Use for ⇧ (Local)") { model.settings.localBackendID = config.id }
             .disabled(!config.isOnDevice || model.settings.localBackendID == config.id)
-        Button("Check Again") { Task { await model.refreshStatuses(only: config.id, clearChatGPTFailure: config.type == .chatGPT) } }
+        Button("Check Again") {
+            Task {
+                await model.refreshStatuses(only: config.id, clearChatGPTFailure: config.type == .chatGPT, refreshACP: true)
+            }
+        }
         if !config.isBuiltIn {
             Divider()
             Button("Remove", role: .destructive) { model.removeBackend(config) }
@@ -291,16 +301,7 @@ private struct BackendDetail: View {
         case .anthropic:
             "Connects directly to Anthropic's Messages API. Text and any images you send go to Anthropic. The API key is stored in your Keychain."
         case .acp:
-            switch config.acp?.preset {
-            case .antigravity?:
-                "Runs your installed Antigravity CLI (`agy acp`) with tool access disabled. Text and any images you send go to Google through your Antigravity account."
-            case .cursor?:
-                "Runs your installed Cursor CLI (`agent acp`) with tool access disabled. Text and any images you send go to Cursor through your account."
-            case .grokBuild?:
-                "Runs your installed Grok Build CLI (`grok agent stdio`) with tool access disabled. Text and any images you send go to xAI through your account."
-            default:
-                "Runs any local Agent Client Protocol (ACP) CLI with tool access disabled. ACP Backends cannot be used as the Local backend (⇧)."
-            }
+            "Only use trusted CLIs. Text and images may go to the cloud. Lookups require the agent to confirm tools are off. Kandong denies client requests but cannot sandbox the CLI or verify its behavior."
         case .openAICompatible:
             switch config.preset {
             case .lmStudio?: "Runs fully on this Mac. Install LM Studio and start its server (Developer tab, or `lms server start`), then download the recommended model here. Thinking makes small models slow and can stall them, so Kandong translates with it off."
@@ -764,12 +765,10 @@ private struct ACPFields: View {
 
     private func refreshAll() {
         guard !model.isPreview else { return }
-        let id = config.id
-        startCapabilitiesRefresh()
-        Task { await model.refreshStatuses(only: id) }
+        startCapabilitiesRefresh(refresh: true)
     }
 
-    private func startCapabilitiesRefresh() {
+    private func startCapabilitiesRefresh(refresh: Bool = false) {
         guard !model.isPreview else { return }
         fetchTask?.cancel()
         let snapshot = config
@@ -777,6 +776,15 @@ private struct ACPFields: View {
         capabilityError = ""
         fetchTask = Task {
             defer { if !Task.isCancelled { loadingCapabilities = false } }
+            if refresh {
+                await model.refreshStatuses(only: snapshot.id, refreshACP: true)
+                guard !Task.isCancelled, snapshot.id == config.id else { return }
+                if let status = model.statuses[snapshot.id], !status.isReady {
+                    capabilities = ACPCapabilities()
+                    capabilityError = status.message
+                    return
+                }
+            }
             do {
                 let caps = try await ACPBackend(config: snapshot).capabilities()
                 guard !Task.isCancelled, snapshot.id == config.id else { return }

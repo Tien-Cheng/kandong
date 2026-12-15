@@ -85,7 +85,13 @@ struct ACPBackendTests {
         #expect(decodedAgy.acp?.model == "gemini-4-neon")
         #expect(decodedAgy.acp?.vision == .no)
         #expect(decodedAgy.acp?.reasoning == ReasoningSettings(translate: "low", explain: "high"))
-        #expect(decodedAgy.acp?.effectiveArguments == ["acp", "--include-default-customizations=false"])
+        let args = try #require(decodedAgy.acp?.effectiveArguments)
+        #expect(args.first == "--settings")
+        #expect(args.suffix(2) == ["acp", "--include-default-customizations=false"])
+        let policy = try JSONDecoder().decode([String: [String: [String]]].self, from: Data(args[1].utf8))
+        #expect(policy["permissions"]?["deny"] == [
+            "read_file(*)", "write_file(*)", "command(*)", "read_url(*)", "execute_url(*)", "mcp(*)",
+        ])
 
         let decodedCustom = try #require(decoded.backend(id: "custom-acp"))
         #expect(decodedCustom.acp?.command == "/opt/bin/claude-agent-acp")
@@ -171,6 +177,8 @@ struct ACPBackendTests {
         // Warm process: started only once across status + 2 Lookups!
         let starts = events.filter { ($0["event"] as? String) == "started" }
         #expect(starts.count == 1)
+        let childPath = try #require(starts.first?["cwd"] as? String)
+        let childDirectory = try FileManager.default.attributesOfItem(atPath: childPath)
 
         // Initialize advertised zero fs/terminal capabilities and enabled parameterizedModelPicker.
         let initEvent = try #require(events.first { ($0["method"] as? String) == "initialize" })
@@ -186,7 +194,8 @@ struct ACPBackendTests {
         for event in newSessions {
             let params = event["params"] as? [String: Any]
             let cwd = params?["cwd"] as? String ?? ""
-            #expect(cwd.hasSuffix("kandong-acp-sandbox"))
+            let directory = try FileManager.default.attributesOfItem(atPath: cwd)
+            #expect(directory[.systemFileNumber] as? NSNumber == childDirectory[.systemFileNumber] as? NSNumber)
             #expect((params?["mcpServers"] as? [Any])?.isEmpty == true)
         }
 
@@ -197,6 +206,7 @@ struct ACPBackendTests {
                   let id = p["configId"] as? String, let v = p["value"] as? String else { return nil }
             return (id, v)
         }
+        #expect(pairs.filter { $0 == ("tools", "none") }.count == 3)
         #expect(pairs.contains { $0 == ("mode", "ask") })
         #expect(pairs.contains { $0 == ("model", "pro-model") })
         #expect(pairs.contains { $0 == ("thought_level", "none") })
@@ -328,17 +338,21 @@ struct ACPBackendTests {
         let pool = ACPProcessPool(idleTimeout: .seconds(60))
         defer { Task { await pool.stopAll() } }
 
-        // Timeout
+        let started = ContinuousClock.now
         let slow = makeFakeBackend(id: "slow", mode: "slow", pool: pool, deadlineOverride: .milliseconds(350))
         await #expect(throws: BackendError.timedOut(name: "Fake ACP", seconds: 1)) {
             _ = try await slow.complete(AIRequest(system: "Translate", user: "你好"))
         }
 
-        // Repetition loop
+        #expect(started.duration(to: .now) < .seconds(2))
+
+        let repeating = ContinuousClock.now
         let rep = makeFakeBackend(id: "rep", mode: "repeat", pool: pool, deadlineOverride: .seconds(5))
         await #expect(throws: BackendError.repeating(name: "Fake ACP")) {
             _ = try await rep.complete(AIRequest(system: "Translate", user: "你好"))
         }
+
+        #expect(repeating.duration(to: .now) < .seconds(2))
 
         // Refusal
         let ref = makeFakeBackend(id: "ref", mode: "refusal", pool: pool)
@@ -351,6 +365,89 @@ struct ACPBackendTests {
         await #expect(throws: BackendError.cutOff(name: "Fake ACP")) {
             _ = try await cut.complete(AIRequest(system: "Translate", user: "你好", schema: Prompts.learnSchema))
         }
+    }
+
+    @Test(arguments: ["reject-ask", "reject-legacy", "stall-ask", "no-tools-setting", "ignore-tools"])
+    func unsafeSessionNeverReceivesPrompt(mode: String) async throws {
+        let pool = ACPProcessPool(handshakeTimeout: .seconds(1))
+        let log = makeLogURL()
+        defer { try? FileManager.default.removeItem(at: log) }
+        let backend = makeFakeBackend(mode: mode, pool: pool, logURL: log)
+        #expect(await backend.status().isReady)
+        await #expect(throws: BackendError.self) {
+            _ = try await backend.complete(AIRequest(system: "Translate", user: "private"))
+        }
+        #expect(!readLog(log).contains { $0["method"] as? String == "session/prompt" })
+        await pool.stopAll()
+    }
+
+    @Test func cancelledPromptIgnoresLateResultAndKeepsNextRequestAlive() async throws {
+        let log = makeLogURL()
+        let pool = ACPProcessPool()
+        defer { try? FileManager.default.removeItem(at: log) }
+        let backend = makeFakeBackend(mode: "late", pool: pool, logURL: log)
+        let spec = ACPLaunchSpec(executable: try #require(backend.resolvedExecutable()), arguments: backend.settings.arguments)
+        let process = await pool.process(for: backend.configID, spec: spec)
+        let turn = Task {
+            try await process.runPrompt(preset: .other, model: "", thoughtLevel: "", contentBlocks: []) { _ in }
+        }
+        for _ in 0..<100 {
+            if readLog(log).contains(where: { $0["method"] as? String == "session/prompt" }) { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        turn.cancel()
+        await #expect(throws: CancellationError.self) { try await turn.value }
+        let result = try await backend.complete(AIRequest(system: "Translate", user: "再见"))
+        #expect(result.contains("Hello world"))
+        #expect(readLog(log).filter { $0["method"] as? String == "session/cancel" }.count == 1)
+        await pool.stopAll()
+    }
+
+    @Test func coldStartDeadlineCancelsLocally() async {
+        let pool = ACPProcessPool()
+        let backend = makeFakeBackend(mode: "stall-start", pool: pool, deadlineOverride: .milliseconds(350))
+        let start = ContinuousClock.now
+        await #expect(throws: BackendError.timedOut(name: "Fake ACP", seconds: 1)) {
+            _ = try await backend.complete(AIRequest(system: "Translate", user: "你好"))
+        }
+        #expect(start.duration(to: .now) < .seconds(2))
+        await pool.stopAll()
+    }
+
+    @Test func explicitRefreshReprobesWhileOrdinaryCallsUseCache() async throws {
+        let pool = ACPProcessPool()
+        defer { Task { await pool.stopAll() } }
+        let backend = makeFakeBackend(mode: "changing", pool: pool)
+        #expect(await backend.status() == .ready("Model 1"))
+        #expect(try await backend.capabilities().models.first?.name == "Model 1")
+        #expect(await backend.status(refresh: true) == .ready("Model 2"))
+        #expect(try await backend.capabilities().models.first?.name == "Model 2")
+        #expect(try await backend.capabilities(refresh: true).models.first?.name == "Model 3")
+        let expired = makeFakeBackend(id: "expired", mode: "expired", pool: pool)
+        #expect(await expired.status().isReady)
+        #expect(!(await expired.status(refresh: true)).isReady)
+        #expect(!(await expired.status()).isReady)
+    }
+
+    @Test func delayedExitCannotStopReplacementAndScratchIsPrivate() async throws {
+        let pool = ACPProcessPool(idleTimeout: .milliseconds(250))
+        let log = makeLogURL()
+        defer { try? FileManager.default.removeItem(at: log) }
+        let backend = makeFakeBackend(mode: "restart", pool: pool, logURL: log)
+        #expect(await backend.status().isReady)
+        let first = try #require(readLog(log).first?["cwd"] as? String)
+        let manager = FileManager.default
+        let attributes = try manager.attributesOfItem(atPath: first)
+        #expect(attributes[.posixPermissions] as? Int == 0o700)
+        #expect(try manager.contentsOfDirectory(atPath: first).isEmpty)
+        try await Task.sleep(for: .milliseconds(500))
+        let result = try await backend.complete(AIRequest(system: "Translate", user: "你好"))
+        #expect(result.contains("Hello world"))
+        let paths = readLog(log).compactMap { $0["cwd"] as? String }
+        #expect(Set(paths).count == 2)
+        #expect(!manager.fileExists(atPath: first))
+        #expect(throws: (any Error).self) { try ACPProcess.scratchDirectory(in: log) }
+        await pool.stopAll()
     }
 
     @Test func idleTimeoutShutsDownSubprocessAndLegacyModelsFallbackWorks() async throws {

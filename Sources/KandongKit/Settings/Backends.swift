@@ -37,7 +37,10 @@ public enum ACPPreset: String, Codable, CaseIterable, Sendable, Identifiable {
     /// Arguments passed to launch this CLI as a stdio ACP server.
     public var defaultArguments: [String] {
         switch self {
-        case .antigravity: ["acp", "--include-default-customizations=false"]
+        case .antigravity:
+            // --settings is a global flag and must precede the ACP subcommand.
+            ["--settings", #"{"permissions":{"deny":["read_file(*)","write_file(*)","command(*)","read_url(*)","execute_url(*)","mcp(*)"]}}"#,
+             "acp", "--include-default-customizations=false"]
         case .cursor: ["acp"]
         case .grokBuild: ["agent", "stdio"]
         case .other: []

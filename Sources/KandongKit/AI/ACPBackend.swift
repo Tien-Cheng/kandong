@@ -35,10 +35,10 @@ public struct ACPBackend: AIBackend {
     }
 
     /// Probes the ACP server for login readiness, models, thinking options, and image capability.
-    public func capabilities() async throws -> ACPCapabilities {
+    public func capabilities(refresh: Bool = false) async throws -> ACPCapabilities {
         let spec = try launchSpec()
         let process = await pool.process(for: configID, spec: spec)
-        return try await process.probe(preset: settings.preset)
+        return try await process.probe(preset: settings.preset, refresh: refresh)
     }
 
     public func supportsImages() async -> Bool {
@@ -53,12 +53,16 @@ public struct ACPBackend: AIBackend {
     }
 
     public func status() async -> BackendStatus {
+        await status(refresh: false)
+    }
+
+    public func status(refresh: Bool) async -> BackendStatus {
         guard let spec = try? launchSpec() else {
             return notInstalledStatus()
         }
         let process = await pool.process(for: configID, spec: spec)
         do {
-            let caps = try await process.probe(preset: settings.preset)
+            let caps = try await process.probe(preset: settings.preset, refresh: refresh)
             let chosenModelName: String? = {
                 if !settings.model.isEmpty {
                     return caps.models.first(where: { $0.id == settings.model })?.name ?? settings.model
@@ -122,9 +126,8 @@ public struct ACPBackend: AIBackend {
                             throw CancellationError()
                         }
 
-                        let first = try await group.next()!
-                        group.cancelAll()
-                        return first
+                        defer { group.cancelAll() }
+                        return try await group.next()!
                     }
 
                     if state.isRepeating {
