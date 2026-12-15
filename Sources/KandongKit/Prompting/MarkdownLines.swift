@@ -70,25 +70,28 @@ public enum MarkdownLines {
 
         var cells: [String] = []
         var current = ""
-        var inCode = false
+        var codeDelimiter = 0
         var sawPipe = false
         let chars = Array(trimmed)
         var i = 0
 
         while i < chars.count {
             let ch = chars[i]
-            if ch == "\\" && !inCode && i + 1 < chars.count && chars[i + 1] == "|" {
+            if ch == "\\" && codeDelimiter == 0 && i + 1 < chars.count && chars[i + 1] == "|" {
                 current.append("|")
                 i += 2
                 continue
             }
             if ch == "`" {
-                inCode.toggle()
-                current.append(ch)
-                i += 1
+                let start = i
+                while i < chars.count, chars[i] == "`" { i += 1 }
+                let length = i - start
+                if codeDelimiter == 0 { codeDelimiter = length }
+                else if codeDelimiter == length { codeDelimiter = 0 }
+                current.append(contentsOf: chars[start..<i])
                 continue
             }
-            if ch == "|" && !inCode {
+            if ch == "|" && codeDelimiter == 0 {
                 sawPipe = true
                 cells.append(current.trimmingCharacters(in: .whitespaces))
                 current = ""

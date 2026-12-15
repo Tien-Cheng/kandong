@@ -601,6 +601,11 @@ extension OpenAICompatibleTests {
 }
 
 @Suite struct MarkdownLinesTests {
+    @Test func tableCodeSpansMatchDelimiterLength() {
+        #expect(MarkdownLines.tableCells("| ``a`|b`` | next |") == ["``a`|b``", "next"])
+        #expect(MarkdownLines.tableCells("``a|b`` | next") == ["``a|b``", "next"])
+    }
+
     @Test func parsesBlocks() {
         #expect(MarkdownLines.parse("## Grammar\n- **了**: change of state\n  - nested\n\nPlain") == [
             .heading("Grammar"), .bullet(level: 0, text: "**了**: change of state"), .bullet(level: 1, text: "nested"),
