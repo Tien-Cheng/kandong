@@ -192,6 +192,23 @@ enum PanelSnapshots {
             session.status = .done
             session.explanation = "- **Grammar**: 还没 (hái méi) is \"still hasn't\"; the second **还** (huán) is \"to give back\".\n- **Words**: 还钱 (huán qián), to pay money back, e.g. 我明天还你钱。"
         },
+        Scenario(name: "explained-table", myLevel: 3, height: 640) { session, engine in
+            session.sourceText = "为每个 Backend 按需启动一个预热的子进程，"
+            session.analysis = engine.offline(session.sourceText)
+            session.translation = "Launch one pre-warmed subprocess per Backend on demand,"
+            session.status = .done
+            session.explanation = """
+            **Natural translation:** "Launch one pre-warmed subprocess per Backend on demand,"
+
+            | Chunk | Meaning and role |
+            |---|---|
+            | 为每个 Backend (*wèi měi ge* Backend) | "For each Backend." 为 introduces what the subprocess is launched for; 每个 means "each." |
+            | 按需启动 (*ànxū qǐdòng*) | "Launch on demand." 按需 modifies 启动: launch it when needed, not up front. |
+            | 一个预热的子进程 (*yí ge yùrè de zǐ jìnchéng*) | "One pre-warmed subprocess." 个 is the measure word, and 的 links 预热 to 子进程. |
+
+            **Usage:** 按需加载 (*ànxū jiāzài*) means "load on demand."
+            """
+        },
         Scenario(name: "learn-polyphone", selectWord: "还", height: 760) { session, engine in
             let text = "他还没还我钱，这一行的人都知道银行不会借给他。"
             session.sourceText = text

@@ -614,6 +614,52 @@ extension OpenAICompatibleTests {
         #expect(MarkdownLines.parse("-5 degrees") == [.paragraph("-5 degrees")])
         #expect(MarkdownLines.parse("• item") == [.bullet(level: 0, text: "item")])
     }
+
+    @Test func parsesMarkdownTables() {
+        let md = """
+        **Natural translation:** "Launch on demand"
+
+        | Chunk | Meaning and role | Count |
+        |:---|:---:|---:|
+        | 为每个 Backend (*wèi měi ge*) | "For each Backend." | 1 |
+        | 按需启动 (*ànxū qǐdòng*) | "Launch `a | b` or \\| pipe" | 2 |
+
+        **Usage:** 按需加载
+        """
+        #expect(MarkdownLines.parse(md) == [
+            .paragraph(#"**Natural translation:** "Launch on demand""#),
+            .blank,
+            .table(
+                headers: ["Chunk", "Meaning and role", "Count"],
+                alignments: [.leading, .center, .trailing],
+                rows: [
+                    ["为每个 Backend (*wèi měi ge*)", #""For each Backend.""#, "1"],
+                    ["按需启动 (*ànxū qǐdòng*)", #""Launch `a | b` or | pipe""#, "2"],
+                ]
+            ),
+            .blank,
+            .paragraph("**Usage:** 按需加载"),
+        ])
+    }
+
+    @Test func handlesStreamingAndNonTablePipes() {
+        // Plain pipes without a delimiter row stay a paragraph.
+        #expect(MarkdownLines.parse("a | b") == [.paragraph("a | b")])
+
+        // Tables without outer pipes and short in-flight streaming rows still parse cleanly.
+        let streaming = """
+        Word | Gloss
+        ---|---
+        你好 | **hello
+        """
+        #expect(MarkdownLines.parse(streaming) == [
+            .table(
+                headers: ["Word", "Gloss"],
+                alignments: [.leading, .leading],
+                rows: [["你好", "hello"]]
+            ),
+        ])
+    }
 }
 
 /// Answers every request with the same reply.
