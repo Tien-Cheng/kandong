@@ -14,6 +14,13 @@ def parse_args():
     return p.parse_args()
 
 
+def tools_option():
+    return {
+        "id": "tools", "type": "select", "currentValue": "all",
+        "options": [{"value": "all"}, {"value": "none"}],
+    }
+
+
 def main():
     args = parse_args()
     mode = args.mode
@@ -167,11 +174,10 @@ def main():
                 }
             if mode == "changing":
                 result["configOptions"][0]["options"][0]["name"] = f"Model {session_counter}"
-            if mode != "no-tools-setting" or session_counter == 1:
-                result.setdefault("configOptions", []).append({
-                    "id": "tools", "type": "select", "currentValue": "all",
-                    "options": [{"value": "all"}, {"value": "none"}],
-                })
+            # no-tools-setting never offers the selector; tools-after-ask offers it only once Ask is on.
+            if mode not in ("no-tools-setting", "tools-after-ask"):
+                result.setdefault("configOptions", []).append(tools_option())
+            sessions[sid]["options"] = result.get("configOptions")
             send({"jsonrpc": "2.0", "id": msg_id, "result": result})
         elif method == "session/set_config_option":
             log_event({"method": "session/set_config_option", "params": params})
@@ -184,16 +190,22 @@ def main():
                     continue
                 if mode == "stall-ask":
                     time.sleep(5)
-            if sid in sessions:
-                sessions[sid][cid] = val
-            if cid in ("tools", "mode"):
-                if mode == "ignore-tools" and session_counter > 1 and cid == "tools":
-                    val = "all"
-                send({"jsonrpc": "2.0", "id": msg_id, "result": {
-                    "configOptions": [{"id": cid, "currentValue": val}],
-                }})
+            if mode == "ignore-tools" and session_counter > 1 and cid == "tools":
+                val = "all"
+            session = sessions.get(sid)
+            options = session.get("options") if session else None
+            if options is None:
+                send({"jsonrpc": "2.0", "id": msg_id, "result": {}})
                 continue
-            send({"jsonrpc": "2.0", "id": msg_id, "result": {}})
+            session[cid] = val
+            for option in options:
+                if option.get("id") == cid:
+                    option["currentValue"] = val
+            if mode == "tools-after-ask" and cid == "mode" and val == "ask" \
+                    and not any(o.get("id") == "tools" for o in options):
+                options.append(tools_option())
+            # Like ACP, reply with the complete, current option list.
+            send({"jsonrpc": "2.0", "id": msg_id, "result": {"configOptions": options}})
         elif method == "session/set_model":
             log_event({"method": "session/set_model", "params": params})
             sid = params.get("sessionId")

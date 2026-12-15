@@ -301,7 +301,7 @@ private struct BackendDetail: View {
         case .anthropic:
             "Connects directly to Anthropic's Messages API. Text and any images you send go to Anthropic. The API key is stored in your Keychain."
         case .acp:
-            "Only use trusted CLIs. Text and images may go to the cloud. Lookups require the agent to confirm tools are off. Kandong denies client requests but cannot sandbox the CLI or verify its behavior."
+            "Only use trusted CLIs. Text and images may go to the cloud. Kandong runs each CLI in an empty folder and denies tool and permission requests, but cannot OS-sandbox the CLI."
         case .openAICompatible:
             switch config.preset {
             case .lmStudio?: "Runs fully on this Mac. Install LM Studio and start its server (Developer tab, or `lms server start`), then download the recommended model here. Thinking makes small models slow and can stall them, so Kandong translates with it off."

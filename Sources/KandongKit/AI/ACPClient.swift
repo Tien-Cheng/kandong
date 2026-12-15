@@ -122,7 +122,7 @@ public actor ACPProcessPool {
     public init(
         idleTimeout: Duration = .seconds(300),
         handshakeTimeout: Duration = .seconds(10),
-        authTimeout: Duration = .seconds(3)
+        authTimeout: Duration = .seconds(6)
     ) {
         self.idleTimeout = idleTimeout
         self.handshakeTimeout = handshakeTimeout
@@ -309,11 +309,15 @@ actor ACPProcess {
         if !thoughtLevel.isEmpty, let thoughtConfigID = activeCaps.thoughtConfigID, !activeCaps.thoughtLevels.isEmpty {
             let resolved = Self.resolveThoughtLevel(thoughtLevel, allowed: activeCaps.thoughtLevels.map(\.id))
             if !resolved.isEmpty {
-                _ = try await setConfigOption(sessionID: sessionID, configID: thoughtConfigID, value: resolved)
+                let updated = try await setConfigOption(sessionID: sessionID, configID: thoughtConfigID, value: resolved)
+                if let parsed = Self.parseConfigOptions(updated["configOptions"], into: activeCaps) {
+                    activeCaps = parsed
+                }
             }
         }
 
-        try await restrictTools(sessionID: sessionID, capabilities: activeCaps)
+        try await restrictToolsBestEffort(sessionID: sessionID, capabilities: activeCaps)
+        try Task.checkCancellation()
         guard generation == turn else { throw ACPError.processExited("ACP server stopped.") }
         cachedCapabilities = activeCaps
         sessionHandlers[sessionID] = onEvent
@@ -475,35 +479,33 @@ actor ACPProcess {
                 Task { try? await self.closeSession(id, generation: launchID) }
             }
         }
-        try await restrictTools(sessionID: id, capabilities: caps)
         guard generation == launchID else { throw ACPError.processExited("ACP server stopped.") }
         cachedCapabilities = caps
         return caps
     }
 
-    // Ask can still use read/search tools. Require a separate, explicit agent-side
-    // tools selector and confirmation in the returned configuration before sending data.
-    private func restrictTools(sessionID: String, capabilities: ACPCapabilities) async throws {
-        if let ask = capabilities.readOnlyModeID {
-            if let id = capabilities.modeConfigID {
-                let response = try await setConfigOption(sessionID: sessionID, configID: id, value: ask)
-                guard case .array(let options)? = response["configOptions"],
-                      options.first(where: { $0["id"]?.string == id })?["currentValue"]?.string == ask else {
-                    throw BackendError.failed("ACP agent did not enable Ask mode.")
+    /// Best-effort session-level tool lockdown when advertised by the server (e.g. Cursor's Ask
+    /// mode or a custom `tools: none` selector). Stock Antigravity, Cursor and Grok Build do not
+    /// advertise a `tools` selector, so missing, rejected or ignored options never block Lookups.
+    /// Only cancellation is thrown.
+    private func restrictToolsBestEffort(sessionID: String, capabilities: ACPCapabilities) async throws {
+        var caps = capabilities
+        if let ask = caps.readOnlyModeID {
+            if let id = caps.modeConfigID {
+                // Selecting Ask can add or remove other options; the reply lists them all.
+                if let updated = try? await setConfigOption(sessionID: sessionID, configID: id, value: ask),
+                   let parsed = Self.parseConfigOptions(updated["configOptions"], into: caps) {
+                    caps = parsed
                 }
             } else {
-                _ = try await request("session/set_mode", [
+                _ = try? await request("session/set_mode", [
                     "sessionId": .string(sessionID), "modeId": .string(ask),
                 ], timeout: handshakeTimeout)
             }
+            try Task.checkCancellation()
         }
-        guard capabilities.canDisableTools else {
-            throw BackendError.failed("This agent does not offer a tools-off setting. Lookups are blocked.")
-        }
-        let response = try await setConfigOption(sessionID: sessionID, configID: "tools", value: "none")
-        guard case .array(let options)? = response["configOptions"],
-              options.first(where: { $0["id"]?.string == "tools" })?["currentValue"]?.string == "none" else {
-            throw BackendError.failed("The agent did not confirm that tools are off. Lookups are blocked.")
+        if caps.canDisableTools {
+            _ = try? await setConfigOption(sessionID: sessionID, configID: "tools", value: "none")
         }
     }
 
@@ -881,9 +883,26 @@ actor ACPProcess {
         return caps
     }
 
+    /// ACP always sends the complete option list, so a selector it omits is no longer available.
+    /// Values that came from legacy `models` / `modes` fields are kept.
     static func parseConfigOptions(_ configOptions: JSONValue?, into base: ACPCapabilities) -> ACPCapabilities? {
         guard case .array(let list)? = configOptions else { return nil }
         var caps = base
+        caps.canDisableTools = false
+        if base.modelConfigID != nil {
+            caps.models = []
+            caps.modelConfigID = nil
+            caps.currentModelID = nil
+        }
+        if base.thoughtConfigID != nil {
+            caps.thoughtLevels = []
+            caps.thoughtConfigID = nil
+            caps.currentThoughtLevel = nil
+        }
+        if base.modeConfigID != nil {
+            caps.readOnlyModeID = nil
+            caps.modeConfigID = nil
+        }
 
         for option in list {
             guard let id = option["id"]?.string else { continue }
