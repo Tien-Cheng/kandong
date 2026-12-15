@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import KandongKit
 
-@Suite("ACP Backend")
+// Avoid competing for process launches and pipe readers during wall-clock assertions.
+@Suite("ACP Backend", .serialized)
 struct ACPBackendTests {
     private static var fakeServerScript: URL {
         Bundle.module.url(forResource: "fake_acp", withExtension: "py", subdirectory: "Fixtures")!
@@ -338,16 +339,18 @@ struct ACPBackendTests {
         let pool = ACPProcessPool(idleTimeout: .seconds(60))
         defer { Task { await pool.stopAll() } }
 
-        let started = ContinuousClock.now
         let slow = makeFakeBackend(id: "slow", mode: "slow", pool: pool, deadlineOverride: .milliseconds(350))
+        try #require(await slow.status().isReady)
+        let started = ContinuousClock.now
         await #expect(throws: BackendError.timedOut(name: "Fake ACP", seconds: 1)) {
             _ = try await slow.complete(AIRequest(system: "Translate", user: "你好"))
         }
 
         #expect(started.duration(to: .now) < .seconds(2))
 
-        let repeating = ContinuousClock.now
         let rep = makeFakeBackend(id: "rep", mode: "repeat", pool: pool, deadlineOverride: .seconds(5))
+        try #require(await rep.status().isReady)
+        let repeating = ContinuousClock.now
         await #expect(throws: BackendError.repeating(name: "Fake ACP")) {
             _ = try await rep.complete(AIRequest(system: "Translate", user: "你好"))
         }
