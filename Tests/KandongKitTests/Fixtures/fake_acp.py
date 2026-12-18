@@ -199,6 +199,12 @@ def main():
             if mode not in ("no-tools-setting", "tools-after-ask"):
                 result.setdefault("configOptions", []).append(tools_option())
             sessions[sid]["options"] = result.get("configOptions")
+            if mode == "close-stdin":
+                # Stops reading while staying alive, so the client's next write hits a pipe with no reader.
+                os.close(0)
+                send({"jsonrpc": "2.0", "id": msg_id, "result": result})
+                time.sleep(2)
+                break
             send({"jsonrpc": "2.0", "id": msg_id, "result": result})
         elif method == "session/set_config_option":
             log_event({"method": "session/set_config_option", "params": params})

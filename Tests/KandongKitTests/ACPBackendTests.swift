@@ -358,6 +358,15 @@ struct ACPBackendTests {
         #expect("\(status)".contains("Workspace Trust Required"), "\(status)")
     }
 
+    @Test func writingToAServerThatStoppedReadingDoesNotRaiseSIGPIPE() async {
+        let pool = ACPProcessPool(idleTimeout: .seconds(60), handshakeTimeout: .seconds(1))
+        defer { Task { await pool.stopAll() } }
+        // The fake closes stdin after `session/new`; without F_SETNOSIGPIPE the client's next
+        // write (the best-effort Ask-mode request) kills the whole test process.
+        let backend = makeFakeBackend(id: "close-stdin", mode: "close-stdin", pool: pool)
+        _ = await backend.status()
+    }
+
     @Test func missingExecutableSurfacesInstallAction() async {
         let config = BackendConfig.acp(.grokBuild, id: "missing-grok")
         let backend = ACPBackend(config: config, searchDirectories: [])
