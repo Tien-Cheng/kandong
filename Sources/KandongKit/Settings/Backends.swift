@@ -41,7 +41,11 @@ public enum ACPPreset: String, Codable, CaseIterable, Sendable, Identifiable {
             // --settings is a global flag and must precede the ACP subcommand.
             ["--settings", #"{"permissions":{"deny":["read_file(*)","write_file(*)","command(*)","read_url(*)","execute_url(*)","mcp(*)"]}}"#,
              "acp", "--include-default-customizations=false"]
-        case .cursor: ["acp"]
+        case .cursor:
+            // Cursor rejects `session/new` in an untrusted cwd. --trust (a global flag, so it precedes
+            // the subcommand) trusts only the launch cwd: Kandong's empty per-launch scratch folder.
+            // Never --yolo/-f: those also auto-approve tool calls.
+            ["--trust", "acp"]
         case .grokBuild: ["agent", "stdio"]
         case .other: []
         }

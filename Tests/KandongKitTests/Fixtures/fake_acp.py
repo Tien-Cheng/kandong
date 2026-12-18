@@ -11,7 +11,10 @@ def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--mode", default="normal")
     p.add_argument("--log", default=None)
-    return p.parse_args()
+    # Mirrors Cursor's global `--trust` flag; other launch arguments (e.g. `acp`) are ignored.
+    p.add_argument("--trust", action="store_true")
+    args, _ = p.parse_known_args()
+    return args
 
 
 def tools_option():
@@ -103,6 +106,24 @@ def main():
                     },
                 })
                 continue
+            if mode == "cursor-trust":
+                # Mirrors Cursor's ACP workspace trust check: only `--trust` trusts the launch cwd,
+                # and the session cwd must be that folder or inside it.
+                cwd = os.path.realpath(params.get("cwd") or os.getcwd())
+                root = os.path.realpath(os.getcwd())
+                if not args.trust or os.path.commonpath([cwd, root]) != root:
+                    send({
+                        "jsonrpc": "2.0",
+                        "id": msg_id,
+                        "error": {
+                            "code": -32600,
+                            "message": "Invalid request",
+                            "data": {"message": f"Workspace Trust Required: {cwd} is not trusted. "
+                                     "Run 'agent' in this folder interactively to decide, or start the "
+                                     "ACP server with --trust, --yolo, or -f if you trust it."},
+                        },
+                    })
+                    continue
             session_counter += 1
             sid = f"sess-{session_counter}"
             sessions[sid] = {"model": "fast-model", "thought_level": "high", "mode": "default"}
@@ -178,6 +199,12 @@ def main():
             if mode not in ("no-tools-setting", "tools-after-ask"):
                 result.setdefault("configOptions", []).append(tools_option())
             sessions[sid]["options"] = result.get("configOptions")
+            if mode == "close-stdin":
+                # Stops reading while staying alive, so the client's next write hits a pipe with no reader.
+                os.close(0)
+                send({"jsonrpc": "2.0", "id": msg_id, "result": result})
+                time.sleep(2)
+                break
             send({"jsonrpc": "2.0", "id": msg_id, "result": result})
         elif method == "session/set_config_option":
             log_event({"method": "session/set_config_option", "params": params})

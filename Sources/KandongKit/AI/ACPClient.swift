@@ -561,6 +561,9 @@ actor ACPProcess {
         child.currentDirectoryURL = scratch
 
         let input = Pipe(), output = Pipe(), errors = Pipe()
+        // A server that exits or closes stdin must fail our next write with EPIPE (handled in `send`),
+        // not raise SIGPIPE, which would kill Kandong.
+        _ = fcntl(input.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
         child.standardInput = input
         child.standardOutput = output
         child.standardError = errors

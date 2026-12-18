@@ -328,6 +328,45 @@ struct ACPBackendTests {
         #expect(hangStatus.fix == .copyCommand("agent login", label: "Copy login command"))
     }
 
+    @Test func cursorPresetTrustsItsScratchWorkspace() async throws {
+        let pool = ACPProcessPool(idleTimeout: .seconds(60), handshakeTimeout: .seconds(5))
+        defer { Task { await pool.stopAll() } }
+
+        let wrapperDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("kandong-acp-wrap-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: wrapperDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: wrapperDir) }
+
+        // Forwards the preset's launch arguments, so the fake sees exactly what Cursor's CLI would.
+        let wrapper = wrapperDir.appendingPathComponent("agent")
+        try """
+        #!/bin/sh
+        exec /usr/bin/python3 "\(Self.fakeServerScript.path)" --mode cursor-trust "$@"
+        """.write(to: wrapper, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: wrapper.path)
+
+        #expect(ACPPreset.cursor.defaultArguments == ["--trust", "acp"])
+        let cursor = ACPBackend(config: .acp(.cursor, id: "cursor-trust", command: wrapper.path), pool: pool)
+        #expect(await cursor.status() == .ready("Fast Model"))
+
+        // Control: the same server launched as before (`acp` alone) refuses the scratch workspace.
+        let untrusted = ACPBackend(
+            config: .acp(.other, id: "cursor-untrusted", command: wrapper.path, arguments: ["acp"]),
+            pool: pool
+        )
+        let status = await untrusted.status()
+        #expect("\(status)".contains("Workspace Trust Required"), "\(status)")
+    }
+
+    @Test func writingToAServerThatStoppedReadingDoesNotRaiseSIGPIPE() async {
+        let pool = ACPProcessPool(idleTimeout: .seconds(60), handshakeTimeout: .seconds(1))
+        defer { Task { await pool.stopAll() } }
+        // The fake closes stdin after `session/new`; without F_SETNOSIGPIPE the client's next
+        // write (the best-effort Ask-mode request) kills the whole test process.
+        let backend = makeFakeBackend(id: "close-stdin", mode: "close-stdin", pool: pool)
+        _ = await backend.status()
+    }
+
     @Test func missingExecutableSurfacesInstallAction() async {
         let config = BackendConfig.acp(.grokBuild, id: "missing-grok")
         let backend = ACPBackend(config: config, searchDirectories: [])
