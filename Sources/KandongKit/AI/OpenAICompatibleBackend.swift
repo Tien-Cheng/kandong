@@ -156,7 +156,11 @@ public struct OpenAICompatibleBackend: AIBackend {
     public var readingMode: ReadingMode { config.readingMode }
 
     public func answeringModel(for task: AITask) async -> AnsweringModel? {
-        guard let model = try? await resolveModel() else { return nil }
+        var model = settings.model
+        if model.isEmpty {
+            guard let first = try? await availableModels().first, first.contains(where: { !$0.isWhitespace }) else { return nil }
+            model = first
+        }
         return AnsweringModel("openai-compatible", baseURL, model, config.reasoning[task], found: settings.model.isEmpty ? model : nil)
     }
 

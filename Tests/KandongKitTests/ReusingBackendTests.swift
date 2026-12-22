@@ -12,6 +12,7 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
     /// Whether the model had to be looked up.
     var found = false
     var habit = Habit.answers
+    var fitting = true
     /// Turns the number of the request into the reply.
     var reply: @Sendable (Int, AIRequest) -> String = { number, _ in "reply \(number)" }
     var readingMode = ReadingMode.off
@@ -23,7 +24,7 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
     var timesMeasured: Int { lock.withLock { measured } }
 
     func supportsImages() async -> Bool { false }
-    func fits(_ request: AIRequest) async -> Bool? { lock.withLock { measured += 1 }; return true }
+    func fits(_ request: AIRequest) async -> Bool? { lock.withLock { measured += 1 }; return fitting }
     func answeringModel(for task: AITask) async -> AnsweringModel? { model.map { AnsweringModel($0, found: found ? $0 : nil) } }
     func respond(to request: AIRequest) -> AsyncThrowingStream<String, Error> {
         let number = lock.withLock { sent += 1; return sent }
@@ -43,12 +44,15 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
     private let store = try! HistoryStore.inMemory()
     private let base = NumberedBackend()
 
+    private let ids: [String: Int64]
+
     init() {
-        for text in ["你好", "再见"] { store.record(source: .selection, direction: .learn, text: text) }
+        let store = store
+        ids = Dictionary(uniqueKeysWithValues: ["你好", "再见"].map { ($0, store.record(source: .selection, direction: .learn, text: $0)) })
     }
 
     private func reusing(_ text: String = "你好", regenerates: Bool = false) -> ReusingBackend {
-        ReusingBackend(base, store: store, lookupText: text, regenerates: regenerates)
+        ReusingBackend(base, store: store, lookupText: text, lookupID: ids[text], regenerates: regenerates)
     }
 
     /// Asks through a new wrapper, as each Lookup does, and accepts the reply.
@@ -161,6 +165,57 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
         #expect(try await ask() == "reply 4")
     }
 
+    /// It was answered whole before, but no longer fits, so it's never even sent.
+    @Test func aRegenerateThatNoLongerFitsDropsTheOldWhole() async throws {
+        try await ask()
+        let backend = reusing(regenerates: true), part = AIRequest(system: "s", user: "part")
+        base.fitting = false
+        #expect(await backend.fits(AIRequest(system: "s", user: "u")) == false)
+        base.fitting = true
+        _ = try await backend.complete(part)
+        backend.accept(part, isKeepable: true)
+        #expect(await reusing().fits(AIRequest(system: "s", user: "u")) == true)
+        #expect(store.answerCount == 1)
+        backend.commit()
+        #expect(try await ask(part) == "reply 2")
+        #expect(try await ask() == "reply 3")
+    }
+
+    /// An Explanation regenerated part by part, as Explain Next asks for them.
+    @Test func partsReplaceTheOldOnesOnlyTogether() async throws {
+        let parts = ["1", "2"].map { AIRequest(system: "s", user: $0, task: .explain) }
+        for part in parts { try await ask(part) }
+        let backend = reusing(regenerates: true)
+        for (index, part) in parts.enumerated() {
+            #expect(try await ask(part) == "reply \(index + 1)")
+            _ = try await backend.complete(part)
+            backend.accept(part, isKeepable: true)
+        }
+        #expect(try await ask(parts[0]) == "reply 1")
+        backend.commit()
+        #expect(try await ask(parts[0]) == "reply 3")
+        #expect(try await ask(parts[1]) == "reply 4")
+    }
+
+    @Test func aReplacementThatFailsHalfwayIsUndone() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString)/history.sqlite")
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let store = try HistoryStore(url: url)
+        let id = store.record(source: .selection, direction: .learn, text: "x")
+        store.keepAnswers(["a": "old a", "b": "old b"], lookupText: "x", lookupID: id)
+        var db: OpaquePointer?
+        sqlite3_open(url.path, &db)
+        sqlite3_exec(db, "CREATE TRIGGER fail BEFORE INSERT ON answers WHEN NEW.key = 'b' BEGIN SELECT RAISE(ABORT, 'no'); END", nil, nil, nil)
+        store.keepAnswers(["a": "new a", "b": "new b"], replacing: ["a", "b"], lookupText: "x", lookupID: id)
+        #expect(store.answer(for: "a")?.reply == "old a")
+        #expect(store.answer(for: "b")?.reply == "old b")
+        // Nothing is left open that would stop the next one.
+        sqlite3_exec(db, "DROP TRIGGER fail", nil, nil, nil)
+        sqlite3_close(db)
+        store.keepAnswers(["a": "new a", "b": "new b"], replacing: ["a", "b"], lookupText: "x", lookupID: id)
+        #expect(store.answer(for: "b")?.reply == "new b")
+    }
+
     @Test func aRegenerateStoppedHalfwayChangesNothing() async throws {
         let first = AIRequest(system: "s", user: "1"), second = AIRequest(system: "s", user: "2")
         try await ask(first)
@@ -214,9 +269,11 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
     }
 
     @Test func nothingIsKeptForALookupDeletedMeanwhile() async throws {
+        // The same text from another time doesn't count.
+        store.record(source: .selection, direction: .learn, text: "你好", date: Date().addingTimeInterval(-60))
         let backend = reusing(), request = AIRequest(system: "s", user: "u")
         _ = try await backend.complete(request)
-        for entry in store.recent() where entry.text == "你好" { store.delete(id: entry.id) }
+        store.delete(id: try #require(ids["你好"]))
         backend.accept(request, isKeepable: true)
         #expect(store.answerCount == 0)
         // Nor for something asked from the panel still showing it.
@@ -251,7 +308,7 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
 
     @Test func answersExpireFromWhenTheyWereLastUsed() {
         let now = Date()
-        store.keepAnswers(["a": "unused", "b": "used"], lookupText: "你好", date: now.addingTimeInterval(-100 * Self.day))
+        store.keepAnswers(["a": "unused", "b": "used"], lookupText: "你好", lookupID: ids["你好"]!, date: now.addingTimeInterval(-100 * Self.day))
         _ = store.answer(for: "b", now: now.addingTimeInterval(-10 * Self.day))
         store.prune(olderThanDays: 90, now: now)
         #expect(!store.hasAnswer(for: "a"))
@@ -262,7 +319,7 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
 
     /// The app can stay open for weeks between prunes.
     @Test func anExpiredAnswerIsNotRevived() {
-        store.keepAnswers(["a": "old"], lookupText: "你好")
+        store.keepAnswers(["a": "old"], lookupText: "你好", lookupID: ids["你好"]!)
         store.answerRetentionDays = 7
         let later = Date().addingTimeInterval(8 * Self.day)
         #expect(!store.hasAnswer(for: "a", now: later))
@@ -274,7 +331,7 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
 
     @Test func shorterRetentionAppliesAtOnce() {
         store.answerRetentionDays = 90
-        store.keepAnswers(["a": "old"], lookupText: "你好", date: Date().addingTimeInterval(-30 * Self.day))
+        store.keepAnswers(["a": "old"], lookupText: "你好", lookupID: ids["你好"]!, date: Date().addingTimeInterval(-30 * Self.day))
         #expect(store.hasAnswer(for: "a"))
         store.answerRetentionDays = 7
         #expect(store.answerCount == 0)
@@ -283,8 +340,8 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
     /// Nothing would be left to delete them by.
     @Test func answersGoWithTheLastEntryOfTheirText() {
         let store = try! HistoryStore.inMemory()
-        store.record(source: .selection, direction: .learn, text: "旧", date: Date().addingTimeInterval(-100 * Self.day))
-        store.keepAnswers(["a": "recent"], lookupText: "旧")
+        let id = store.record(source: .selection, direction: .learn, text: "旧", date: Date().addingTimeInterval(-100 * Self.day))
+        store.keepAnswers(["a": "recent"], lookupText: "旧", lookupID: id)
         store.prune(olderThanDays: 90)
         #expect(store.answerCount == 0)
     }
@@ -305,7 +362,7 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
             let store = try HistoryStore(url: url)
             #expect(store.recent().map(\.backend) == ["Old"])
             #expect(store.recent().first?.backendID == "")
-            store.keepAnswers(["a": "kept"], lookupText: "你好")
+            store.keepAnswers(["a": "kept"], lookupText: "你好", lookupID: 1)
         }
         #expect(try HistoryStore(url: url).answer(for: "a")?.reply == "kept")
     }
@@ -340,6 +397,22 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
         let settings = AppSettings()
         #expect(settings.backend(of: try entry(nil, label: "ChatGPT")) { $0.name }?.id == "chatgpt")
         #expect(settings.backend(of: try entry(nil, label: "Gone")) { $0.name } == nil)
+        #expect(settings.backend(of: try entry(nil, label: "LM Studio")) { $0.name }?.id == "lmstudio")
+        // It may have been on this Mac when it answered.
+        var moved = AppSettings()
+        var remote = BackendConfig.openAI(.other, id: "r", name: "Mine")
+        remote.openAI?.baseURL = "https://example.com/v1"
+        moved.backends.append(remote)
+        #expect(moved.backend(of: try entry(nil, label: "Mine")) { $0.name } == nil)
+        #expect(moved.backend(of: try entry(remote, label: "Mine")) { $0.name }?.id == "r")
+    }
+
+    /// A Lookup that never got its Translation still says who was asked.
+    @Test func knowsTheBackendBeforeItAnswers() throws {
+        let store = try HistoryStore.inMemory()
+        store.record(source: .selection, direction: .learn, text: "你好", config: .appleIntelligence)
+        let entry = try #require(store.recent().first)
+        #expect(entry.backendID == "apple-intelligence" && entry.backendWasLocal && entry.translation.isEmpty)
     }
 }
 
@@ -355,6 +428,7 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
         // A part with nothing to translate.
         #expect(LookupEngine.isKeepable(english: "OK.", source: "OK."))
         #expect(!LookupEngine.isKeepable(chinese: "你好 friend", source: "你好 friend"))
+        #expect(!LookupEngine.isKeepable(chinese: "你好 friend。", source: "你好 friend"))
         #expect(!LookupEngine.isKeepable(chinese: "", source: "Hello"))
         #expect(LookupEngine.isKeepable(chinese: "你好", source: "Hello"))
     }
@@ -363,11 +437,16 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
         let choices = [ReadingChoice(key: "w1", word: "还", options: ["hái", "huán"])]
         let choose = AIRequest(system: "", user: "", schema: Prompts.choiceSchema(choices, translation: false))
         #expect(Prompts.answersReadings(#"{"readings": {"w1": "hái"}}"#, to: choose))
+        #expect(Prompts.answersReadings(#"{"readings": {"w1": "Hái "}}"#, to: choose))
+        #expect(!Prompts.answersReadings(#"{"readings": {"w1": "bogus"}}"#, to: choose))
         #expect(!Prompts.answersReadings("{}", to: choose))
         #expect(!Prompts.answersReadings(#"{"readings": {}}"#, to: choose))
         let correct = AIRequest(system: "", user: "", schema: Prompts.readingCorrectionsSchema)
         #expect(Prompts.answersReadings(#"{"readingCorrections": []}"#, to: correct))
         #expect(!Prompts.answersReadings("{}", to: correct))
+        #expect(Prompts.answersReadings(#"{"readingCorrections": [{"word": "还", "pinyin": "hái"}]}"#, to: correct))
+        #expect(!Prompts.answersReadings(#"{"readingCorrections": [{}]}"#, to: correct))
+        #expect(!Prompts.answersReadings(#"{"translation": "Hi", "readingCorrections": [{}]}"#, to: AIRequest(system: "", user: "", schema: Prompts.learnSchema)))
         // Beside a Translation, leaving the list out means there's nothing to correct.
         #expect(Prompts.answersReadings(#"{"translation": "Hi"}"#, to: AIRequest(system: "", user: "", schema: Prompts.learnSchema)))
         #expect(Prompts.answersReadings("Notes", to: AIRequest(system: "", user: "")))
@@ -424,7 +503,7 @@ struct ReusedLookupTests {
     }
 
     private func reusing(regenerates: Bool = false) -> ReusingBackend {
-        ReusingBackend(base, store: store, lookupText: text, regenerates: regenerates)
+        ReusingBackend(base, store: store, lookupText: text, lookupID: store.recent().first?.id, regenerates: regenerates)
     }
 
     @Test func aTermOrContextChangesTheAnswerOnlyWhereItApplies() async throws {

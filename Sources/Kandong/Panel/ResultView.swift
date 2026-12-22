@@ -104,6 +104,8 @@ private struct SessionView: View {
             LevelQuestion(model: model)
             OpenAtLoginQuestion(model: model, session: session)
             WordList(model: model, controller: controller, session: session)
+        } else {
+            BackendQuestion(model: model, session: session)
         }
     }
 
@@ -298,8 +300,11 @@ struct BackendQuestion: View {
     var body: some View {
         if session.backendQuestion != nil {
             QuestionCard {
-                Text("\(session.backend.name) is no longer set up. Which Backend should get this text?")
-                    .font(.callout.weight(.medium))
+                Text("Which Backend should get this text?").font(.callout.weight(.medium))
+                if !session.backendLabel.isEmpty {
+                    Text("\(session.backendLabel) is no longer set up, or may have changed since.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
                 FlowLayout(spacing: 6, lineSpacing: 6) {
                     ForEach(model.settings.backends) { config in
                         Button {

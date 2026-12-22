@@ -49,6 +49,11 @@ import CryptoKit
         #expect(await backend.answeringModel(for: .explain)?.found == "first")
         OpenRouterStubProtocol.setHandler { _ in (200, #"{"data": [{"id": "second"}]}"#, "application/json") }
         #expect(await backend.answeringModel(for: .explain)?.found == "second")
+        // Not a name, or not a list: no telling who would answer.
+        for (status, body) in [(200, #"{"data": [{"id": ""}]}"#), (200, #"{"data": [{"id": " "}]}"#), (500, #"{"data": [{"id": "first"}]}"#)] {
+            OpenRouterStubProtocol.setHandler { _ in (status, body, "application/json") }
+            #expect(await backend.answeringModel(for: .explain) == nil)
+        }
     }
 
     /// The first model listed changes with every look: the answer must still be kept under its own model.
@@ -57,7 +62,7 @@ import CryptoKit
         config.openAI?.baseURL = "https://example.com/v1"
         let base = OpenAICompatibleBackend(config: config, apiKey: "k", urlSession: OpenRouterStubProtocol.session())
         let store = try HistoryStore.inMemory()
-        store.record(source: .selection, direction: .learn, text: "你好")
+        let id = store.record(source: .selection, direction: .learn, text: "你好")
         nonisolated(unsafe) var looks = 0
         OpenRouterStubProtocol.setHandler { request in
             if request.url!.path.hasSuffix("/models") {
@@ -69,7 +74,7 @@ import CryptoKit
         }
         let request = AIRequest(system: "s", user: "u")
         for expected in ["from A", "from B", "from A"] {
-            let backend = ReusingBackend(base, store: store, lookupText: "你好")
+            let backend = ReusingBackend(base, store: store, lookupText: "你好", lookupID: id)
             #expect(try await backend.complete(request) == expected)
             backend.accept(request, isKeepable: true)
         }

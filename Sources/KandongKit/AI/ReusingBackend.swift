@@ -17,6 +17,8 @@ public final class ReusingBackend: AIBackend, @unchecked Sendable {
     /// The text looked up, whatever part of it is asked about. Answers belong to it alone, so deleting
     /// its History entry deletes them all.
     private let lookupText: String
+    /// Its History entry; without one, nothing is kept.
+    private let lookupID: Int64?
     /// Regenerate: always asks, and replaces what was kept once `commit` says it all worked.
     private let regenerates: Bool
 
@@ -34,10 +36,11 @@ public final class ReusingBackend: AIBackend, @unchecked Sendable {
     private var hasAsked = false
     private var oldestReused: Date?
 
-    public init(_ base: AIBackend, store: HistoryStore, lookupText: String, regenerates: Bool = false) {
+    public init(_ base: AIBackend, store: HistoryStore, lookupText: String, lookupID: Int64?, regenerates: Bool = false) {
         self.base = base
         self.store = store
         self.lookupText = lookupText
+        self.lookupID = lookupID
         self.regenerates = regenerates
     }
 
@@ -53,7 +56,12 @@ public final class ReusingBackend: AIBackend, @unchecked Sendable {
     public func fits(_ request: AIRequest) async -> Bool? {
         // It was answered before, so it fits; measuring may be slow.
         if !regenerates, let key = await key(for: request, isSending: false)?.key, store.hasAnswer(for: key) { return true }
-        return await base.fits(request)
+        let fits = await base.fits(request)
+        // It will be asked another way, though it was answered whole before.
+        if regenerates, fits == false, let key = await key(for: request, isSending: false)?.key {
+            lock.withLock { if !isCommitted { superseded.insert(key) } }
+        }
+        return fits
     }
 
     public func respond(to request: AIRequest) -> AsyncThrowingStream<String, Error> {
@@ -73,7 +81,7 @@ public final class ReusingBackend: AIBackend, @unchecked Sendable {
             staged[answer.key] = answer.reply
             return [:]
         }
-        if !ready.isEmpty { store.keepAnswers(ready, lookupText: lookupText) }
+        if !ready.isEmpty, let lookupID { store.keepAnswers(ready, lookupText: lookupText, lookupID: lookupID) }
     }
 
     /// Regenerate: the whole of it worked, so the new answers replace the old. That includes old answers
@@ -88,7 +96,9 @@ public final class ReusingBackend: AIBackend, @unchecked Sendable {
             defer { staged = [:]; superseded = [] }
             return isSpoiled || staged.isEmpty ? nil : (staged, superseded)
         }
-        if let change { store.keepAnswers(change.new, replacing: change.old, lookupText: lookupText) }
+        if let change, let lookupID {
+            store.keepAnswers(change.new, replacing: change.old, lookupText: lookupText, lookupID: lookupID)
+        }
     }
 
     // MARK: Plumbing

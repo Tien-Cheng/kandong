@@ -443,19 +443,29 @@ public enum Prompts {
         try decode(ReadingsReply.self, from: reply).learnReply
     }
 
-    /// Whether a reply has the readings `request` asked for. One without them is still used, with the
-    /// dictionary's, but isn't worth showing again. A Translation that leaves out the list of
-    /// corrections has none to make.
+    /// Whether a reply has the readings `request` asked for, each one of its options. One without them
+    /// is still used, with the dictionary's, but isn't worth showing again. A Translation that leaves
+    /// out the list of corrections has none to make.
     static func answersReadings(_ reply: String, to request: AIRequest) -> Bool {
-        guard let asked = request.schema?["properties"], case .object(let properties) = asked else { return true }
+        guard case .object(let asked)? = request.schema?["properties"] else { return true }
         let object = try? decode(JSONValue.self, from: reply)
-        if let keys = properties["readings"]?["required"]?.array {
-            return keys.allSatisfy { key in
-                guard let key = key.string, let reading = object?["readings"]?[key]?.string else { return false }
-                return !reading.isEmpty
+        if let choices = asked["readings"] {
+            return (choices["required"]?.array ?? []).compactMap(\.string).allSatisfy { key in
+                guard let reading = object?["readings"]?[key]?.string else { return false }
+                return choices["properties"]?[key]?["enum"]?.array?.contains { $0.string.map { isSameReading($0, reading) } ?? false } ?? false
             }
         }
-        return properties["readingCorrections"] == nil || properties.count > 1 || object?["readingCorrections"]?.array != nil
+        guard asked["readingCorrections"] != nil else { return true }
+        guard let given = object?["readingCorrections"], !given.isNull else { return asked.count > 1 }
+        return given.array?.allSatisfy { correction in
+            [correction["word"]?.string, correction["pinyin"]?.string].allSatisfy { $0?.contains { !$0.isWhitespace } ?? false }
+        } ?? false
+    }
+
+    /// Tone marks matter (dé, děi, de), spacing and case don't.
+    static func isSameReading(_ a: String, _ b: String) -> Bool {
+        let plain: (String) -> String = { $0.precomposedStringWithCanonicalMapping.lowercased().filter { !$0.isWhitespace } }
+        return plain(a) == plain(b)
     }
 
     /// A reply to a passages request: the passages by key, the reading corrections and the note.

@@ -12,7 +12,7 @@ public struct HistoryEntry: Identifiable, Hashable, Sendable {
     public let backend: String
     /// A long text's Translation by passage, in order ("" where there was none); empty otherwise.
     public let passages: [String]
-    /// The Backend's id ("" in entries from before it was kept), as its name can change.
+    /// The id of the Backend that was asked ("" in entries from before it was kept), as its name can change.
     public var backendID = ""
     /// Whether that Backend kept the text on this Mac.
     public var backendWasLocal = false
@@ -60,6 +60,7 @@ public final class HistoryStore: @unchecked Sendable {
                 last_used REAL NOT NULL
             );
             CREATE INDEX IF NOT EXISTS answers_lookup ON answers(lookup_text);
+            CREATE INDEX IF NOT EXISTS answers_used ON answers(last_used);
             """)
         // Added after the first release.
         let columns = query("PRAGMA table_info(lookups)", []) { Self.string($0, 1) }
@@ -89,10 +90,11 @@ public final class HistoryStore: @unchecked Sendable {
     // MARK: Lookups
 
     @discardableResult
-    public func record(source: LookupSource, direction: Direction, text: String, date: Date = Date()) -> Int64 {
+    public func record(source: LookupSource, direction: Direction, text: String, config: BackendConfig? = nil, date: Date = Date()) -> Int64 {
         locked {
-            run("INSERT INTO lookups (created_at, source, direction, text) VALUES (?, ?, ?, ?)",
-                [.double(date.timeIntervalSince1970), .text(source.rawValue), .text(direction.rawValue), .text(text)])
+            run("INSERT INTO lookups (created_at, source, direction, text, backend_id, backend_local) VALUES (?, ?, ?, ?, ?, ?)",
+                [.double(date.timeIntervalSince1970), .text(source.rawValue), .text(direction.rawValue), .text(text),
+                 .text(config?.id ?? ""), .int(config?.isOnDevice == true ? 1 : 0)])
             let id = sqlite3_last_insert_rowid(db)
             deleteExpiredAnswers(now: date)
             return id
@@ -189,20 +191,20 @@ public final class HistoryStore: @unchecked Sendable {
         }
     }
 
-    /// Keeps answers about `lookupText`, forgetting those of `replacing`, all at once. Only while the
-    /// Lookup is in History: it may have been deleted while they were being written.
-    func keepAnswers(_ answers: [String: String], replacing old: Set<String> = [], lookupText: String, date: Date = Date()) {
+    /// Keeps answers about `lookupText`, forgetting those of `replacing`: all of it or, if anything
+    /// fails, none. Only while the Lookup they were given to, `lookupID`, is in History: it may have
+    /// been deleted while they were being written, even if the same text is there from another time.
+    func keepAnswers(_ answers: [String: String], replacing old: Set<String> = [], lookupText: String, lookupID: Int64, date: Date = Date()) {
         let time = date.timeIntervalSince1970
         locked {
-            run("BEGIN IMMEDIATE", [])
-            for key in old { run("DELETE FROM answers WHERE key = ?", [.text(key)]) }
-            for (key, reply) in answers {
-                run("""
-                    INSERT OR REPLACE INTO answers (key, lookup_text, reply, answered_at, last_used)
-                    SELECT ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM lookups WHERE text = ?)
-                    """, [.text(key), .text(lookupText), .text(reply), .double(time), .double(time), .text(lookupText)])
-            }
-            run("COMMIT", [])
+            guard !query("SELECT 1 FROM lookups WHERE id = ?", [.int(lookupID)], { _ in true }).isEmpty, run("BEGIN IMMEDIATE", []) else { return }
+            let isDone = old.allSatisfy { run("DELETE FROM answers WHERE key = ?", [.text($0)]) }
+                && answers.allSatisfy { key, reply in
+                    run("INSERT OR REPLACE INTO answers (key, lookup_text, reply, answered_at, last_used) VALUES (?, ?, ?, ?, ?)",
+                        [.text(key), .text(lookupText), .text(reply), .double(time), .double(time)])
+                }
+                && run("COMMIT", [])
+            if !isDone { run("ROLLBACK", []) }
         }
     }
 
@@ -240,6 +242,7 @@ public final class HistoryStore: @unchecked Sendable {
         case double(Double)
     }
 
+    @discardableResult
     private func locked<T>(_ body: () -> T) -> T {
         lock.lock()
         defer { lock.unlock() }
@@ -269,10 +272,11 @@ public final class HistoryStore: @unchecked Sendable {
         return statement
     }
 
-    private func run(_ sql: String, _ params: [Value]) {
-        guard let statement = prepare(sql, params) else { return }
-        sqlite3_step(statement)
-        sqlite3_finalize(statement)
+    @discardableResult
+    private func run(_ sql: String, _ params: [Value]) -> Bool {
+        guard let statement = prepare(sql, params) else { return false }
+        defer { sqlite3_finalize(statement) }
+        return sqlite3_step(statement) == SQLITE_DONE
     }
 
     private func query<T>(_ sql: String, _ params: [Value], _ map: (OpaquePointer) -> T) -> [T] {

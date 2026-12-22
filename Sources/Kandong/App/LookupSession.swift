@@ -112,8 +112,8 @@ final class LookupSession: Identifiable {
     var explanationError: String?
     /// A long text is explained one part at a time; nil until the first Explain.
     var explanationParts: ExplanationParts?
-    /// The user asked for a new Explanation, so none of its parts may be a Reused answer.
-    @ObservationIgnored var regeneratesExplanation = false
+    /// A Regenerate of the Explanation with parts still to come, and the settings it was started with.
+    @ObservationIgnored var explanationRegeneration: (backend: ReusingBackend, config: BackendConfig)?
 
     /// Whether some of the text is still to be explained (or a part failed and can be retried).
     var hasMoreToExplain: Bool {

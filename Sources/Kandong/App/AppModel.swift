@@ -281,7 +281,7 @@ final class AppModel {
 
     /// The Backend for one Lookup or Explanation, which reuses what it answered before.
     private func reusingBackend(for config: BackendConfig, session: LookupSession, regenerates: Bool) -> ReusingBackend {
-        ReusingBackend(backend(for: config), store: history, lookupText: session.sourceText, regenerates: regenerates)
+        ReusingBackend(backend(for: config), store: history, lookupText: session.sourceText, lookupID: session.historyID, regenerates: regenerates)
     }
 
     func openAICredential(for config: BackendConfig) -> (apiKey: String?, isOpenRouterOAuthKey: Bool) {
@@ -877,18 +877,26 @@ final class AppModel {
 
     /// Shows a History entry's Result again without asking the AI; looks it up again if it has none.
     func reopen(_ entry: HistoryEntry) {
-        guard !entry.translation.isEmpty, let engine else {
-            lookup(text: entry.text, source: .history, local: false)
-            return
-        }
         let config = settings.backend(of: entry) { backend(for: $0).label }
+        if entry.translation.isEmpty {
+            // The Backend it was meant for, else the Default if that keeps text on this Mac; else ask.
+            let fallback = settings.backend(local: false)
+            if let config = config ?? (entry.backendID.isEmpty && fallback.isOnDevice ? fallback : nil) {
+                return lookup(text: entry.text, source: .history, config: config, direction: entry.direction)
+            }
+        }
         let session = startSession(source: entry.source, config: config ?? settings.backend(local: false))
         session.backendLabel = entry.backend
         if config == nil {
             // Named, but never asked: `askForBackend` comes first.
-            session.backend = BackendConfig(id: "", name: entry.backend, type: .openAICompatible)
+            session.backend = BackendConfig(id: "", name: entry.backend.isEmpty ? "No Backend" : entry.backend, type: .openAICompatible)
             session.backendIsLocal = entry.backendWasLocal
             session.isBackendMissing = true
+            if entry.translation.isEmpty {
+                askForBackend(session) { [weak self] in
+                    self?.lookup(text: $0.sourceText, source: .history, config: $1, direction: $0.direction)
+                }
+            }
         }
         session.sourceText = entry.text
         session.direction = entry.direction
@@ -898,6 +906,10 @@ final class AppModel {
         panel.show(near: nil)
         // Everything is shown at once, when it has been read: until then there is nothing to retry.
         session.tasks.append(Task {
+            guard let engine = await readyEngine() else {
+                session.status = .failed(dictionaryError ?? "Dictionary not loaded.")
+                return
+            }
             let isLearn = entry.direction == .learn
             let split = await Self.split(entry.text)
             // Passages read the way they were translated; an older entry's Translation is shown whole.
@@ -916,7 +928,7 @@ final class AppModel {
                 analysis = await Self.analyse(isLearn ? entry.text : entry.translation, with: engine)
             }
             guard !Task.isCancelled, self.session === session else { return }
-            session.translation = entry.translation
+            session.translation = entry.translation.isEmpty ? nil : entry.translation
             if isLearn || isKept {
                 session.show(states)
             } else if !analysis.passages.isEmpty {
@@ -1007,7 +1019,7 @@ final class AppModel {
         session.sourceText = text
         session.direction = direction ?? Direction.of(text)
         session.status = .translating
-        session.historyID = history.record(source: session.source, direction: session.direction, text: text)
+        session.historyID = history.record(source: session.source, direction: session.direction, text: text, config: config)
         let backend = reusingBackend(for: config, session: session, regenerates: regenerates)
 
         session.tasks.append(Task {
@@ -1288,18 +1300,18 @@ final class AppModel {
         if config == nil, session.explanationBackend == nil, session.isBackendMissing {
             return askForBackend(session) { [weak self] in self?.explain($0, with: $1, regenerates: regenerates) }
         }
-        if regenerates {
-            session.regeneratesExplanation = true
-            session.explanationParts = nil
-        } else if config != nil || session.explanationError != nil {
-            // Another Backend, or an ordinary Retry: only Regenerate asks past a Reused answer.
-            session.regeneratesExplanation = false
-        }
+        if regenerates { session.explanationParts = nil }
         if let config { session.explanationBackend = config }
         // The Backend this Lookup used (its current settings if it still exists), never a silent
         // switch to another one: a Local Lookup's text must stay on this Mac.
         let chosen = session.explanationBackend ?? session.backend
-        let backend = reusingBackend(for: settings.latest(of: chosen), session: session, regenerates: session.regeneratesExplanation)
+        let current = settings.latest(of: chosen)
+        // A Regenerate goes on through the parts still to come, and replaces the old Explanation once
+        // they're all in. Another Backend, changed settings or an ordinary Retry ends it, and the old one stays.
+        let ongoing = config == nil && session.explanationError == nil && !regenerates ? session.explanationRegeneration : nil
+        let backend = ongoing.flatMap { $0.config == current ? $0.backend : nil }
+            ?? reusingBackend(for: current, session: session, regenerates: regenerates)
+        session.explanationRegeneration = regenerates ? (backend, current) : ongoing.flatMap { $0.config == current ? $0 : nil }
         session.isExplaining = true
         session.explanationError = nil
         let translation = session.direction == .learn ? session.translation : session.sourceText
@@ -1324,7 +1336,10 @@ final class AppModel {
                     }
                     parts.finishCurrent()
                     session.explanationParts = parts
-                    if !Task.isCancelled { backend.commit() }
+                    if !Task.isCancelled, parts.isFinished {
+                        backend.commit()
+                        session.explanationRegeneration = nil
+                    }
                     return
                 } catch BackendError.contextTooLong {
                     session.explanation = checkpoint

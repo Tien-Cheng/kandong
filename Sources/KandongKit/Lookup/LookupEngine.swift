@@ -721,8 +721,9 @@ public struct LookupEngine: Sendable {
 
     static func isKeepable(chinese reply: String, source: String) -> Bool {
         guard !isBlank(reply) else { return false }
-        let trimmed: (String) -> String = { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        return trimmed(reply) != trimmed(source) || !needsTranslation(english: String(source.map { $0.isHan ? " " : $0 }))
+        // Changing only the punctuation isn't translating it.
+        let words: (String) -> String = { $0.filter { $0.isLetter || $0.isNumber } }
+        return words(reply) != words(source) || !needsTranslation(english: String(source.map { $0.isHan ? " " : $0 }))
     }
 
     private static func isBlank(_ text: String) -> Bool { text.allSatisfy(\.isWhitespace) }
@@ -774,12 +775,8 @@ public struct LookupEngine: Sendable {
             guard key.hasPrefix("w"), let id = Int(key.dropFirst()),
                   let index = result.segments.firstIndex(where: { $0.id == id && $0.isWord }) else { continue }
             let old = result.segments[index]
-            // Tone marks matter (dé, děi, de), spacing and case don't.
-            let same = { (a: String, b: String) in
-                a.precomposedStringWithCanonicalMapping.lowercased().filter { !$0.isWhitespace }
-                    == b.precomposedStringWithCanonicalMapping.lowercased().filter { !$0.isWhitespace }
-            }
-            guard !same(reading, old.pinyin), let match = old.alternativeReadings.first(where: { same($0, reading) }) else { continue }
+            guard !Prompts.isSameReading(reading, old.pinyin),
+                  let match = old.alternativeReadings.first(where: { Prompts.isSameReading($0, reading) }) else { continue }
             var syllables = match.split(separator: " ").map { Syllable(marked: String($0)) }
             if syllables.count != old.text.count, let aligned = analyzer.align(text: old.text, transcription: match) {
                 syllables = aligned

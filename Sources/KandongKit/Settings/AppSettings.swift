@@ -248,11 +248,14 @@ public struct AppSettings: Codable, Hashable, Sendable {
         backends.first { $0.id == id }
     }
 
-    /// The Backend that answered a History entry, to ask it more. Nil if it's gone, or kept text on
-    /// this Mac then and doesn't now: the user has to say where the text may go. Entries from before
-    /// ids were kept go by the Backend's `label`.
+    /// The Backend that was asked for a History entry, to ask it more. Nil if it's gone, or may have
+    /// kept text on this Mac then and doesn't now: the user has to say where the text may go. Entries
+    /// from before ids were kept go by the Backend's `label`, which doesn't say where it was: only a
+    /// Backend on this Mac, or ChatGPT, which never was, is taken at its word.
     public func backend(of entry: HistoryEntry, label: (BackendConfig) -> String) -> BackendConfig? {
-        guard !entry.backendID.isEmpty else { return backends.first { label($0) == entry.backend } }
+        guard !entry.backendID.isEmpty else {
+            return backends.first { label($0) == entry.backend && ($0.isOnDevice || $0.type == .chatGPT) }
+        }
         guard let config = backend(id: entry.backendID), config.isOnDevice || !entry.backendWasLocal else { return nil }
         return config
     }
