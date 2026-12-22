@@ -46,9 +46,9 @@ func render(scale: CGFloat, to path: String) throws {
     draw("That's expected: it isn't notarized by Apple. You only do this once.", 13, .regular, muted, in: NSRect(x: 52, y: 256, width: 540, height: 20))
 
     let steps = [
-        "Open Kandong from Applications. When macOS says “Not Opened”, click **Done** (not Move to Trash).",
+        "Open Kandong from Applications. When macOS says “Not Opened”, click **Done** (not Move to Trash or Bin).",
         "Open **System Settings → Privacy & Security** and scroll down to Security.",
-        "Next to Kandong, click **Open Anyway**, then confirm.",
+        "Next to Kandong, click **Open Anyway**, then **Open Anyway** again.",
     ]
     var y: CGFloat = 288
     for (index, step) in steps.enumerated() {
