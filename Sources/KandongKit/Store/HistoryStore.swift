@@ -12,6 +12,10 @@ public struct HistoryEntry: Identifiable, Hashable, Sendable {
     public let backend: String
     /// A long text's Translation by passage, in order ("" where there was none); empty otherwise.
     public let passages: [String]
+    /// The Backend's id ("" in entries from before it was kept), as its name can change.
+    public var backendID = ""
+    /// Whether that Backend kept the text on this Mac.
+    public var backendWasLocal = false
 }
 
 /// History of Lookups, Encounter counts and the answers that can be reused, in SQLite under Application Support
@@ -19,6 +23,7 @@ public struct HistoryEntry: Identifiable, Hashable, Sendable {
 public final class HistoryStore: @unchecked Sendable {
     private var db: OpaquePointer?
     private let lock = NSLock()
+    private var retention: Int?
     private static let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     public convenience init(url: URL) throws {
@@ -61,6 +66,12 @@ public final class HistoryStore: @unchecked Sendable {
         if !columns.contains("passages") {
             try execute("ALTER TABLE lookups ADD COLUMN passages TEXT NOT NULL DEFAULT ''")
         }
+        if !columns.contains("backend_id") {
+            try execute("ALTER TABLE lookups ADD COLUMN backend_id TEXT NOT NULL DEFAULT ''")
+        }
+        if !columns.contains("backend_local") {
+            try execute("ALTER TABLE lookups ADD COLUMN backend_local INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     /// An in-memory store, for tests and as a fallback.
@@ -82,21 +93,23 @@ public final class HistoryStore: @unchecked Sendable {
         locked {
             run("INSERT INTO lookups (created_at, source, direction, text) VALUES (?, ?, ?, ?)",
                 [.double(date.timeIntervalSince1970), .text(source.rawValue), .text(direction.rawValue), .text(text)])
-            return sqlite3_last_insert_rowid(db)
+            let id = sqlite3_last_insert_rowid(db)
+            deleteExpiredAnswers(now: date)
+            return id
         }
     }
 
-    public func setTranslation(id: Int64, translation: String, backend: String, passages: [String] = []) {
+    public func setTranslation(id: Int64, translation: String, backend: String, config: BackendConfig? = nil, passages: [String] = []) {
         let stored = passages.isEmpty ? "" : (try? JSONEncoder().encode(passages)).map { String(decoding: $0, as: UTF8.self) } ?? ""
         locked {
-            run("UPDATE lookups SET translation = ?, backend = ?, passages = ? WHERE id = ?",
-                [.text(translation), .text(backend), .text(stored), .int(id)])
+            run("UPDATE lookups SET translation = ?, backend = ?, passages = ?, backend_id = ?, backend_local = ? WHERE id = ?",
+                [.text(translation), .text(backend), .text(stored), .text(config?.id ?? ""), .int(config?.isOnDevice == true ? 1 : 0), .int(id)])
         }
     }
 
     public func recent(limit: Int = 200, matching search: String = "") -> [HistoryEntry] {
         locked {
-            var sql = "SELECT id, created_at, source, direction, text, translation, backend, passages FROM lookups"
+            var sql = "SELECT id, created_at, source, direction, text, translation, backend, passages, backend_id, backend_local FROM lookups"
             var params: [Value] = []
             if !search.isEmpty {
                 sql += " WHERE text LIKE ? OR translation LIKE ?"
@@ -113,7 +126,9 @@ public final class HistoryStore: @unchecked Sendable {
                     text: Self.string(row, 4),
                     translation: Self.string(row, 5),
                     backend: Self.string(row, 6),
-                    passages: (try? JSONDecoder().decode([String].self, from: Data(Self.string(row, 7).utf8))) ?? []
+                    passages: (try? JSONDecoder().decode([String].self, from: Data(Self.string(row, 7).utf8))) ?? [],
+                    backendID: Self.string(row, 8),
+                    backendWasLocal: sqlite3_column_int64(row, 9) != 0
                 )
             }
         }
@@ -132,19 +147,41 @@ public final class HistoryStore: @unchecked Sendable {
         locked {
             run("DELETE FROM lookups WHERE created_at < ?", [.double(cutoff)])
             run("DELETE FROM answers WHERE last_used < ?", [.double(cutoff)])
+            // Without its Lookup, there would be no way to delete an answer.
+            run("DELETE FROM answers WHERE lookup_text NOT IN (SELECT text FROM lookups)", [])
         }
     }
 
     // MARK: Reused answers
 
-    func hasAnswer(for key: String) -> Bool {
-        locked { !query("SELECT 1 FROM answers WHERE key = ?", [.text(key)]) { _ in true }.isEmpty }
+    /// How long answers are kept after they were last used, in days; nil for ever. Shorter applies at once.
+    public var answerRetentionDays: Int? {
+        get { locked { retention } }
+        set { locked { retention = newValue; deleteExpiredAnswers(now: Date()) } }
+    }
+
+    private func answerCutoff(_ now: Date) -> Double {
+        retention.map { now.addingTimeInterval(-Double($0) * 86_400).timeIntervalSince1970 } ?? -.greatestFiniteMagnitude
+    }
+
+    private func deleteExpiredAnswers(now: Date) {
+        guard retention != nil else { return }
+        run("DELETE FROM answers WHERE last_used < ?", [.double(answerCutoff(now))])
+    }
+
+    var answerCount: Int {
+        locked { query("SELECT COUNT(*) FROM answers", []) { Int(sqlite3_column_int64($0, 0)) }.first ?? 0 }
+    }
+
+    func hasAnswer(for key: String, now: Date = Date()) -> Bool {
+        locked { !query("SELECT 1 FROM answers WHERE key = ? AND last_used >= ?", [.text(key), .double(answerCutoff(now))]) { _ in true }.isEmpty }
     }
 
     /// The answer kept for `key` and when it was given; using it keeps it for longer.
     func answer(for key: String, now: Date = Date()) -> (reply: String, date: Date)? {
         locked {
-            let found = query("SELECT reply, answered_at FROM answers WHERE key = ?", [.text(key)]) { row in
+            let found = query("SELECT reply, answered_at FROM answers WHERE key = ? AND last_used >= ?",
+                              [.text(key), .double(answerCutoff(now))]) { row in
                 (reply: Self.string(row, 0), date: Date(timeIntervalSince1970: sqlite3_column_double(row, 1)))
             }.first
             if found != nil { run("UPDATE answers SET last_used = ? WHERE key = ?", [.double(now.timeIntervalSince1970), .text(key)]) }
@@ -152,16 +189,21 @@ public final class HistoryStore: @unchecked Sendable {
         }
     }
 
-    func keepAnswer(_ reply: String, for key: String, lookupText: String, date: Date = Date()) {
+    /// Keeps answers about `lookupText`, forgetting those of `replacing`, all at once. Only while the
+    /// Lookup is in History: it may have been deleted while they were being written.
+    func keepAnswers(_ answers: [String: String], replacing old: Set<String> = [], lookupText: String, date: Date = Date()) {
         let time = date.timeIntervalSince1970
         locked {
-            run("INSERT OR REPLACE INTO answers (key, lookup_text, reply, answered_at, last_used) VALUES (?, ?, ?, ?, ?)",
-                [.text(key), .text(lookupText), .text(reply), .double(time), .double(time)])
+            run("BEGIN IMMEDIATE", [])
+            for key in old { run("DELETE FROM answers WHERE key = ?", [.text(key)]) }
+            for (key, reply) in answers {
+                run("""
+                    INSERT OR REPLACE INTO answers (key, lookup_text, reply, answered_at, last_used)
+                    SELECT ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM lookups WHERE text = ?)
+                    """, [.text(key), .text(lookupText), .text(reply), .double(time), .double(time), .text(lookupText)])
+            }
+            run("COMMIT", [])
         }
-    }
-
-    func forgetAnswers(for keys: Set<String>) {
-        locked { for key in keys { run("DELETE FROM answers WHERE key = ?", [.text(key)]) } }
     }
 
     // MARK: Encounters

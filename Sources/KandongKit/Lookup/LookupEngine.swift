@@ -192,6 +192,7 @@ public struct LookupEngine: Sendable {
                 if Self.isUntranslated(english: parsed.translation, source: part) { throw BackendError.untranslated }
                 return parsed
             },
+            isKeepable: { Self.isKeepable(english: $0.translation, source: $1) },
             progress: { replies, total, current in
                 await progress?(LookupProgress(completedParts: replies.count, totalParts: total,
                                                translation: Self.join(replies.map { ($0.text, $0.reply.translation) }, separator: " ", then: current)))
@@ -226,6 +227,7 @@ public struct LookupEngine: Sendable {
                 if !parsed.chinese.containsHan, Self.needsTranslation(english: part) { throw BackendError.untranslated }
                 return parsed
             },
+            isKeepable: { Self.isKeepable(chinese: $0.chinese, source: $1) },
             progress: { replies, total, current in
                 await progress?(LookupProgress(completedParts: replies.count, totalParts: total,
                                                translation: Self.join(replies.map { ($0.text, $0.reply.chinese) }, separator: "", then: current)))
@@ -248,8 +250,9 @@ public struct LookupEngine: Sendable {
         try Task.checkCancellation()
         let reply: LearnReply
         do {
-            reply = try Prompts.parseReadings(try await backend.complete(request))
-            backend.accept(request)
+            let text = try await backend.complete(request)
+            reply = try Prompts.parseReadings(text)
+            backend.accept(request, isKeepable: Prompts.answersReadings(text, to: request))
         } catch BackendError.contextTooLong {
             return analysis
         }
@@ -306,8 +309,9 @@ public struct LookupEngine: Sendable {
             guard let request = Prompts.readings(of: part, english: english, mode: .choose), await backend.fits(request) != false else { continue }
             // Stopped while measuring: nothing more is sent.
             try Task.checkCancellation()
-            let reply = try Prompts.parseReadings(try await backend.complete(request))
-            backend.accept(request)
+            let text = try await backend.complete(request)
+            let reply = try Prompts.parseReadings(text)
+            backend.accept(request, isKeepable: Prompts.answersReadings(text, to: request))
             result = applyReadings(reply.readings, to: result)
             await progress(result, Set(batch.map(\.id)))
         }
@@ -409,7 +413,12 @@ public struct LookupEngine: Sendable {
                 let parsed = try Prompts.parsePassages(reply, direction)
                 keep(parsed.texts)
                 // Only one that translated all it was asked for; what's missing is asked for again.
-                if batch.allSatisfy({ result.texts[$0.id] != nil }) { backend.accept(request) }
+                if batch.allSatisfy({ result.texts[$0.id] != nil }) {
+                    backend.accept(request, isKeepable: batch.allSatisfy { passage in
+                        let text = result.texts[passage.id] ?? ""
+                        return direction == .learn ? Self.isKeepable(english: text, source: passage.text) : Self.isKeepable(chinese: text, source: passage.text)
+                    })
+                }
                 result.corrections += parsed.corrections
                 if result.note.isEmpty { result.note = parsed.note }
                 await progress?(PassageProgress(texts: result.texts))
@@ -537,7 +546,7 @@ public struct LookupEngine: Sendable {
                         continuation.yield(delta)
                     }
                     try Task.checkCancellation()
-                    if !Prompts.visibleText(text).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { backend.accept(asked) }
+                    backend.accept(asked, isKeepable: !Self.isBlank(Prompts.visibleText(text)))
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: error)
@@ -596,6 +605,7 @@ public struct LookupEngine: Sendable {
         thinking: ThinkingHandler? = nil,
         request: (_ part: String, _ preceding: String?, PromptStep) -> AIRequest,
         parse: (_ reply: String, _ part: String) throws -> Reply,
+        isKeepable: (Reply, _ part: String) -> Bool,
         progress: (_ done: [(text: String, reply: Reply)], _ total: Int?, _ current: String?) async -> Void
     ) async throws -> [(text: String, reply: Reply)] {
         var done: [(text: String, reply: Reply)] = []
@@ -622,7 +632,7 @@ public struct LookupEngine: Sendable {
             }
             await show()
             let parsed = try parse(reply, part)
-            backend.accept(request)
+            backend.accept(request, isKeepable: isKeepable(parsed, part) && Prompts.answersReadings(reply, to: request))
             return parsed
         }
 
@@ -697,6 +707,25 @@ public struct LookupEngine: Sendable {
         let cutShort = sourceHan >= 20 && addedEnglish * 5 < sourceHan * 3
         return copied || cutShort
     }
+
+    /// Whether a Translation is worth showing again. Stricter than `isUntranslated`, which lets a few
+    /// characters copied back be shown: asking again may do better.
+    static func isKeepable(english reply: String, source: String) -> Bool {
+        guard !isBlank(reply) else { return false }
+        let sourceHan = source.filter(\.isHan).count
+        guard sourceHan > 0, reply.filter(\.isHan).count >= sourceHan else { return true }
+        // All the Chinese is still there: only English added to it says it was translated.
+        let latin: (String) -> Int = { $0.filter { $0.isLetter && !$0.isHan }.count }
+        return latin(reply) > latin(source)
+    }
+
+    static func isKeepable(chinese reply: String, source: String) -> Bool {
+        guard !isBlank(reply) else { return false }
+        let trimmed: (String) -> String = { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        return trimmed(reply) != trimmed(source) || !needsTranslation(english: String(source.map { $0.isHan ? " " : $0 }))
+    }
+
+    private static func isBlank(_ text: String) -> Bool { text.allSatisfy(\.isWhitespace) }
 
     /// Whether English has words to translate, beyond URLs, @mentions, #hashtags and numbers that are
     /// kept as they are.

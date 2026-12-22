@@ -143,8 +143,8 @@ public struct AppleIntelligenceBackend: AIBackend {
     }
 
     /// The model has no name or version of its own; it comes with macOS.
-    public func answeringModel(for task: AITask) async -> String? {
-        Self.identity("apple-intelligence", ProcessInfo.processInfo.operatingSystemVersionString)
+    public func answeringModel(for task: AITask) async -> AnsweringModel? {
+        AnsweringModel("apple-intelligence", ProcessInfo.processInfo.operatingSystemVersionString)
     }
 
     public func supportsImages() async -> Bool {

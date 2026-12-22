@@ -129,7 +129,7 @@ private struct PassageExplanation: View {
             if let error = state.explanationError {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(error).font(.callout).foregroundStyle(Sheet.corrected).textSelection(.enabled)
-                    Button("Retry") { model.explain(state, of: session, regenerates: state.regenerates) }
+                    Button("Retry") { model.explain(state, of: session) }
                         .controlSize(.small)
                 }
             }

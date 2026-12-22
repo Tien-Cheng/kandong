@@ -443,6 +443,21 @@ public enum Prompts {
         try decode(ReadingsReply.self, from: reply).learnReply
     }
 
+    /// Whether a reply has the readings `request` asked for. One without them is still used, with the
+    /// dictionary's, but isn't worth showing again. A Translation that leaves out the list of
+    /// corrections has none to make.
+    static func answersReadings(_ reply: String, to request: AIRequest) -> Bool {
+        guard let asked = request.schema?["properties"], case .object(let properties) = asked else { return true }
+        let object = try? decode(JSONValue.self, from: reply)
+        if let keys = properties["readings"]?["required"]?.array {
+            return keys.allSatisfy { key in
+                guard let key = key.string, let reading = object?["readings"]?[key]?.string else { return false }
+                return !reading.isEmpty
+            }
+        }
+        return properties["readingCorrections"] == nil || properties.count > 1 || object?["readingCorrections"]?.array != nil
+    }
+
     /// A reply to a passages request: the passages by key, the reading corrections and the note.
     static func parsePassages(
         _ reply: String, _ direction: Direction

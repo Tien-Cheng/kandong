@@ -99,6 +99,7 @@ private struct SessionView: View {
         TranslationSection(model: model, session: session)
         if session.analysis?.hasChinese == true, session.status != .readingImage {
             ResultActions(model: model, session: session)
+            BackendQuestion(model: model, session: session)
             ExplanationSection(model: model, session: session)
             LevelQuestion(model: model)
             OpenAtLoginQuestion(model: model, session: session)
@@ -156,6 +157,12 @@ private struct SheetFoot: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // Beside the action that asked, wherever the text is scrolled to.
+            if session.isLong, session.backendQuestion != nil {
+                BackendQuestion(model: model, session: session)
+                    .padding(.horizontal, 16).padding(.vertical, 8)
+                    .background(Sheet.background)
+            }
             if let word = controller.selectedWord {
                 WordCard(model: model, controller: controller, word: word, sentence: session.sentence(of: word),
                          typeface: model.settings.readingTypeface, showTraditional: session.showTraditional, isLong: session.isLong)
@@ -278,6 +285,33 @@ struct ExplanationSection: View {
                     }
                     .controlSize(.small)
                 }
+            }
+        }
+    }
+}
+
+/// Asked before a History entry's text goes to a Backend other than the one that answered it.
+struct BackendQuestion: View {
+    let model: AppModel
+    let session: LookupSession
+
+    var body: some View {
+        if session.backendQuestion != nil {
+            QuestionCard {
+                Text("\(session.backend.name) is no longer set up. Which Backend should get this text?")
+                    .font(.callout.weight(.medium))
+                FlowLayout(spacing: 6, lineSpacing: 6) {
+                    ForEach(model.settings.backends) { config in
+                        Button {
+                            model.answerBackendQuestion(session, with: config)
+                        } label: {
+                            Label(config.name, systemImage: config.isOnDevice ? "desktopcomputer" : "cloud")
+                        }
+                        .help(config.isOnDevice ? "Text stays on this Mac" : "Text is sent to \(config.name)")
+                    }
+                    Button("Cancel") { session.backendQuestion = nil }.buttonStyle(.borderless)
+                }
+                .controlSize(.small)
             }
         }
     }

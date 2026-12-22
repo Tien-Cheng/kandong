@@ -9,22 +9,28 @@ import Foundation
 public final class ReusingBackend: AIBackend, @unchecked Sendable {
     /// Raise when replies are read differently, so older answers aren't used.
     private static let version = "1"
-    /// How long a model looked up from the server is trusted: long enough to measure a request and
-    /// send it, short enough to notice another model being loaded.
-    private static let identityLifetime = Duration.seconds(2)
+    /// How long a model looked up to measure a request is still right for sending it.
+    private static let modelLifetime = Duration.seconds(2)
 
     private let base: AIBackend
     private let store: HistoryStore
-    /// The text looked up, whatever part of it is asked about: deleting its History entry deletes these answers.
+    /// The text looked up, whatever part of it is asked about. Answers belong to it alone, so deleting
+    /// its History entry deletes them all.
     private let lookupText: String
-    /// Regenerate: always asks, and replaces what was kept.
+    /// Regenerate: always asks, and replaces what was kept once `commit` says it all worked.
     private let regenerates: Bool
 
     private let lock = NSLock()
-    private var identities: [AITask: (value: String?, at: ContinuousClock.Instant)] = [:]
+    /// Who would answer the requests that were measured and not sent yet, by what they ask.
+    private var models: [String: (value: AnsweringModel?, at: ContinuousClock.Instant)] = [:]
     /// Finished replies nobody has accepted yet, by what was asked.
     private var finished: [String: (key: String, reply: String)] = [:]
+    /// Regenerate: the new answers, and what was asked for, until `commit`.
+    private var staged: [String: String] = [:]
     private var superseded: Set<String> = []
+    /// Regenerate: part of what's shown isn't worth keeping, so the old answers stay.
+    private var isSpoiled = false
+    private var isCommitted = false
     private var hasAsked = false
     private var oldestReused: Date?
 
@@ -39,14 +45,14 @@ public final class ReusingBackend: AIBackend, @unchecked Sendable {
     public var readingMode: ReadingMode { base.readingMode }
     public func supportsImages() async -> Bool { await base.supportsImages() }
     public func status() async -> BackendStatus { await base.status() }
-    public func answeringModel(for task: AITask) async -> String? { await base.answeringModel(for: task) }
+    public func answeringModel(for task: AITask) async -> AnsweringModel? { await base.answeringModel(for: task) }
 
     /// When everything so far was answered before: the date of the oldest answer. Nil once `base` was asked.
     public var reusedDate: Date? { lock.withLock { hasAsked ? nil : oldestReused } }
 
     public func fits(_ request: AIRequest) async -> Bool? {
         // It was answered before, so it fits; measuring may be slow.
-        if !regenerates, let key = await key(for: request), store.hasAnswer(for: key) { return true }
+        if !regenerates, let key = await key(for: request, isSending: false)?.key, store.hasAnswer(for: key) { return true }
         return await base.fits(request)
     }
 
@@ -58,18 +64,31 @@ public final class ReusingBackend: AIBackend, @unchecked Sendable {
         reusing(request, live: { [base] in base.snapshots(of: $0) }) { $0 = $1 }
     }
 
-    /// Keeps the reply to `request`, now that it has been read and found good.
-    public func accept(_ request: AIRequest) {
-        guard let answer = lock.withLock({ finished.removeValue(forKey: Self.content(of: request)) }) else { return }
-        lock.withLock { _ = superseded.remove(answer.key) }
-        store.keepAnswer(answer.reply, for: answer.key, lookupText: lookupText)
+    /// Keeps the reply to `request`, now that it has been read; a Regenerate's waits for `commit`.
+    public func accept(_ request: AIRequest, isKeepable: Bool) {
+        let ready: [String: String] = lock.withLock {
+            guard let answer = finished.removeValue(forKey: Self.content(of: request)) else { return [:] }
+            guard isKeepable else { isSpoiled = true; return [:] }
+            guard regenerates, !isCommitted else { return [answer.key: answer.reply] }
+            staged[answer.key] = answer.reply
+            return [:]
+        }
+        if !ready.isEmpty { store.keepAnswers(ready, lookupText: lookupText) }
     }
 
-    /// After a Regenerate that worked: drops the old answers to requests whose new reply wasn't good
-    /// enough to keep (the rest of it was asked for separately), or they would come back next time.
-    public func forgetSuperseded() {
+    /// Regenerate: the whole of it worked, so the new answers replace the old. That includes old answers
+    /// to requests that this time had to be asked in parts, or they would come back. If some of it
+    /// isn't worth keeping, nothing changes. What's accepted from here on (how the new Translation's
+    /// words read) is kept at once.
+    public func commit() {
         guard regenerates else { return }
-        store.forgetAnswers(for: lock.withLock { superseded })
+        let change: (new: [String: String], old: Set<String>)? = lock.withLock {
+            guard !isCommitted else { return nil }
+            isCommitted = true
+            defer { staged = [:]; superseded = [] }
+            return isSpoiled || staged.isEmpty ? nil : (staged, superseded)
+        }
+        if let change { store.keepAnswers(change.new, replacing: change.old, lookupText: lookupText) }
     }
 
     // MARK: Plumbing
@@ -81,7 +100,8 @@ public final class ReusingBackend: AIBackend, @unchecked Sendable {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    let key = await key(for: request)
+                    let asking = await key(for: request, isSending: true)
+                    let key = asking?.key
                     try Task.checkCancellation()
                     if !regenerates, let key, let answer = store.answer(for: key) {
                         lock.withLock { oldestReused = min(oldestReused ?? answer.date, answer.date) }
@@ -94,7 +114,12 @@ public final class ReusingBackend: AIBackend, @unchecked Sendable {
                     }
                     let incomplete = Flag()
                     var asked = request
-                    asked.onIncomplete = { incomplete.set(); request.onIncomplete?() }
+                    asked.model = asking?.model.found
+                    asked.onIncomplete = { [self] in
+                        incomplete.set()
+                        lock.withLock { isSpoiled = true }
+                        request.onIncomplete?()
+                    }
                     var reply = ""
                     for try await piece in live(asked) {
                         add(&reply, piece)
@@ -115,17 +140,19 @@ public final class ReusingBackend: AIBackend, @unchecked Sendable {
     }
 
     /// Nil when the answer can't be reused: an image, or no telling which model would answer.
-    private func key(for request: AIRequest) async -> String? {
-        guard request.image == nil, let model = await model(for: request.task) else { return nil }
-        return Self.digest([Self.version, model, Self.content(of: request)])
-    }
-
-    private func model(for task: AITask) async -> String? {
-        if let known = lock.withLock({ identities[task] }), .now - known.at < Self.identityLifetime { return known.value }
-        let value = await base.answeringModel(for: task)
-        // Stopped while finding out: that says nothing about the model.
-        if !Task.isCancelled { lock.withLock { identities[task] = (value, .now) } }
-        return value
+    private func key(for request: AIRequest, isSending: Bool) async -> (key: String, model: AnsweringModel)? {
+        guard request.image == nil else { return nil }
+        let content = Self.content(of: request)
+        let known = lock.withLock { isSending ? models.removeValue(forKey: content) : models[content] }
+        let model: AnsweringModel?
+        if let known, .now - known.at < Self.modelLifetime {
+            model = known.value
+        } else {
+            model = await base.answeringModel(for: request.task)
+            // Stopped while finding out: that says nothing about the model.
+            if !isSending, !Task.isCancelled { lock.withLock { models[content] = (model, .now) } }
+        }
+        return model.map { (Self.digest([Self.version, $0.identity, lookupText, content]), $0) }
     }
 
     /// Everything the model is told.

@@ -253,13 +253,13 @@ public struct AnthropicBackend: AIBackend {
         return collected
     }
 
-    public func answeringModel(for task: AITask) async -> String? {
+    public func answeringModel(for task: AITask) async -> AnsweringModel? {
         var model = settings.model
         if model.isEmpty {
             guard let first = try? resolveModel(in: await models()) else { return nil }
             model = first.id
         }
-        return Self.identity("anthropic", baseURL, model, config.reasoning[task])
+        return AnsweringModel("anthropic", baseURL, model, config.reasoning[task], found: settings.model.isEmpty ? model : nil)
     }
 
     private func resolveModel(in catalog: [AnthropicModel]) throws -> AnthropicModel {
@@ -412,12 +412,13 @@ public struct AnthropicBackend: AIBackend {
             throw BackendError.failed("Add your Anthropic API key in AI settings.")
         }
         let resolved: AnthropicModel
-        if settings.model.isEmpty {
+        let wanted = request.model ?? settings.model
+        if wanted.isEmpty {
             resolved = try resolveModel(in: await models())
-        } else if let catalog = try? await models(), let found = catalog.first(where: { $0.id == settings.model }) {
+        } else if let catalog = try? await models(), let found = catalog.first(where: { $0.id == wanted }) {
             resolved = found
         } else {
-            resolved = AnthropicModel(id: settings.model, displayName: settings.model)
+            resolved = AnthropicModel(id: wanted, displayName: wanted)
         }
 
         var options = initialOptions(for: request, model: resolved)

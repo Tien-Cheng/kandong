@@ -155,9 +155,9 @@ public struct OpenAICompatibleBackend: AIBackend {
 
     public var readingMode: ReadingMode { config.readingMode }
 
-    public func answeringModel(for task: AITask) async -> String? {
+    public func answeringModel(for task: AITask) async -> AnsweringModel? {
         guard let model = try? await resolveModel() else { return nil }
-        return Self.identity("openai-compatible", baseURL, model, config.reasoning[task])
+        return AnsweringModel("openai-compatible", baseURL, model, config.reasoning[task], found: settings.model.isEmpty ? model : nil)
     }
 
     /// Seconds a request may take in all. Thinking models can reason for minutes and a stuck one never
@@ -222,7 +222,8 @@ public struct OpenAICompatibleBackend: AIBackend {
 
     private func answer(_ request: AIRequest, continuation: AsyncThrowingStream<String, Error>.Continuation) async throws {
         let lmStudioModels = isLMStudio ? try? await LMStudio.models(baseURL: baseURL) : nil
-        let model = try await resolveModel(lmStudioModels: lmStudioModels)
+        let model: String
+        if let found = request.model { model = found } else { model = try await resolveModel(lmStudioModels: lmStudioModels) }
         var options = options(for: request, model: model, lmStudioModels: lmStudioModels)
         while true {
             guard case .rejected(let status, let body) = try await stream(request, model: model, options: options, continuation: continuation) else { return }
@@ -318,7 +319,7 @@ public struct OpenAICompatibleBackend: AIBackend {
         }
         let who = "\(name) · \(model)"
         let detector = RepetitionDetector()
-        var reply = "", thinking = "", replyLength = 0, checked = 0, thought = false, ended = false
+        var reply = "", thinking = "", replyLength = 0, checked = 0, thought = false, ended = false, finish: String?
         for try await line in bytes.lines {
             guard line.hasPrefix("data:") else { continue }
             let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
@@ -349,10 +350,10 @@ public struct OpenAICompatibleBackend: AIBackend {
             if choice?["finish_reason"]?.string == "length" {
                 throw BackendError.cutOff(name: who)
             }
-            if choice?["finish_reason"]?.string != nil { ended = true }
+            if let reason = choice?["finish_reason"]?.string, !reason.isEmpty { finish = reason }
         }
-        // The server hung up without saying it was finished.
-        if !ended { request.onIncomplete?() }
+        // Stopped for another reason (a content filter, say), or hung up without saying it was finished.
+        if finish.map({ $0 != "stop" }) ?? !ended { request.onIncomplete?() }
         return .done
     }
 }

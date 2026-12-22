@@ -20,8 +20,6 @@ final class PassageState: Identifiable {
     var isExplaining = false
     var isThinking = false
     var explanationError: String?
-    /// Whether the last Explanation asked for was a new one, so Retry asks for that again.
-    @ObservationIgnored var regenerates = false
 
     nonisolated var id: Int { passage.id }
 
@@ -91,6 +89,11 @@ final class LookupSession: Identifiable {
     var hidesSourcePassages = false
     /// Shown again from History: the stored Translation with the dictionary's readings.
     var isReopened = false
+    /// The Backend that answered it is gone, or no longer on this Mac.
+    var isBackendMissing = false
+    /// What to do once the user says which Backend to use instead.
+    /// Given the session, rather than holding on to it.
+    var backendQuestion: (@MainActor (LookupSession, BackendConfig) -> Void)?
     /// When the Translation was first given, if it's a Reused answer.
     var reusedDate: Date?
     /// Whether the panel may ask about opening at login: the question about My level was answered before.

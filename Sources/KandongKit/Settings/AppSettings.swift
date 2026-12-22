@@ -248,6 +248,15 @@ public struct AppSettings: Codable, Hashable, Sendable {
         backends.first { $0.id == id }
     }
 
+    /// The Backend that answered a History entry, to ask it more. Nil if it's gone, or kept text on
+    /// this Mac then and doesn't now: the user has to say where the text may go. Entries from before
+    /// ids were kept go by the Backend's `label`.
+    public func backend(of entry: HistoryEntry, label: (BackendConfig) -> String) -> BackendConfig? {
+        guard !entry.backendID.isEmpty else { return backends.first { label($0) == entry.backend } }
+        guard let config = backend(id: entry.backendID), config.isOnDevice || !entry.backendWasLocal else { return nil }
+        return config
+    }
+
     /// Whether the panel still asks which words the user already knows.
     public var asksAboutLevel: Bool { !hasChosenLevel && myLevel == 0 }
 
