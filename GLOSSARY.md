@@ -93,3 +93,13 @@ The HSK band at or below which words count as already known.
 **Workspace**:
 The user-visible folder holding Context, Terms and Vocabulary as plain files.
 _Avoid_: Config dir, data folder
+
+## Feedback
+
+**Feedback**:
+Anything a user chooses to send about Kandong: a *Suggestion*, a *Problem report* or a *Crash report*. Nothing is sent until the user sends it.
+_Avoid_: Ticket, telemetry
+
+**Crash report**:
+Feedback about Kandong quitting unexpectedly, offered the next time it opens.
+_Avoid_: Crash log (the file macOS writes), diagnostics

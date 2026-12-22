@@ -85,6 +85,12 @@ Kandong's shortcuts only work while it's open. The Result panel asks once whethe
 
 From 0.4.0, Kandong updates itself. It checks GitHub for a new version once a day, downloads it in the background and installs it when Kandong quits; **Restart to Update** in the menu bar installs it straight away, and **Check for Updates…** checks now. Both can be turned off in **Settings → Updates**. Nothing about your Mac is sent. Updates don't need **Open Anyway** again. Homebrew installs update the same way (the cask is marked `auto_updates`).
 
+## Feedback
+
+**Send Feedback…** in the menu bar reports a problem or suggests something; no GitHub account needed. To report a wrong reading or translation, click the Backend's name in the panel and choose **Report a Problem…**, which can include that Lookup if you tick the box. If Kandong quits unexpectedly, its menu offers to send a crash report the next time it's open.
+
+Nothing is sent until you click **Send**, and the window shows what goes with it: the Kandong and macOS versions, your Mac's model and the kind of Backend. Feedback goes to a private repo that only Kandong's developer can read.
+
 ## AI backends
 
 Kandong uses **Apple Intelligence** by default, so there's nothing to sign in to and text stays on this Mac. You can use a ChatGPT Plus or Pro plan, Claude, a local model through LM Studio or Ollama, any OpenAI-compatible API, or a coding agent instead. Set them up in the **AI** section of the main window; [docs/backends.md](docs/backends.md) covers each one, including what leaves your Mac.

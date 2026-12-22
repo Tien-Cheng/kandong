@@ -28,7 +28,7 @@ struct PanelHeader: View {
                     .help("Read the text aloud (Space)")
                     .accessibilityLabel("Read aloud")
             }
-            BackendBadge(model: model, session: session)
+            BackendBadge(model: model, controller: controller, session: session)
             Button { controller.togglePin() } label: {
                 Image(systemName: controller.isPinned ? "pin.fill" : "pin")
             }
@@ -66,6 +66,7 @@ struct PanelHeader: View {
 /// Which Backend answered; click to ask another one or make this one the default.
 private struct BackendBadge: View {
     let model: AppModel
+    let controller: ResultPanelController
     let session: LookupSession
 
     var body: some View {
@@ -94,6 +95,14 @@ private struct BackendBadge: View {
                 Button("Make \(config.name) the Default") { model.settings.defaultBackendID = config.id }
             }
             Button("AI Settings…") { AppDelegate.shared?.showMainWindow(tab: .ai) }
+            if AppDelegate.shared?.canSendFeedback == true {
+                Divider()
+                Button("Report a Problem…") {
+                    // The panel floats, so it would cover the window.
+                    if !controller.isPinned { controller.close() }
+                    AppDelegate.shared?.showFeedback(about: session)
+                }
+            }
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: isLocal ? "desktopcomputer" : "cloud")

@@ -16,6 +16,17 @@ struct SettingsView: View {
             if let updater = AppDelegate.shared?.updater {
                 UpdatesSection(updater: updater)
             }
+            if AppDelegate.shared?.canSendFeedback == true {
+                Section {
+                    LabeledContent("Report a problem or suggest something") {
+                        Button("Send Feedback…") { AppDelegate.shared?.showFeedback() }
+                    }
+                } header: {
+                    Text("Feedback")
+                } footer: {
+                    Text("Goes privately to Kandong's developer. Nothing is sent until you click Send.")
+                }
+            }
         }
         .formStyle(.grouped)
     }
