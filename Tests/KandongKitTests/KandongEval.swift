@@ -38,7 +38,7 @@ struct KandongEval {
 
     /// 多音字: the bracketed character must read as given in context. The first 12 the dictionary gets
     /// wrong (一行 can't be fixed by choosing: CC-CEDICT only reads it yī xíng); the rest it gets right,
-    /// so a Backend can only make them worse.
+    /// so a Backend can only make them worse, bar the pair at the end.
     static let polyphones: [(String, String)] = [
         ("我[还]没吃饭。", "hái"), ("你[还]好吗？", "hái"), ("这样[行]不行？", "xíng"), ("这一[行]字写错了。", "háng"),
         ("你[得]早点儿来。", "děi"), ("我昨天睡了一[觉]。", "jiào"), ("吃完[了]吗？", "le"), ("他睡[着]了。", "zháo"),
@@ -50,6 +50,8 @@ struct KandongEval {
         ("你[都]来了。", "dōu"), ("他[会]来的。", "huì"), ("我[只]有一个。", "zhǐ"), ("一[只]猫。", "zhī"),
         ("天气很[好]。", "hǎo"), ("我们[种]了很多树。", "zhòng"), ("他[和]我一起去。", "hé"), ("这是[假]的。", "jiǎ"),
         ("他[哄]孩子睡觉。", "hǒng"), ("这题很[难]。", "nán"), ("把门[背]上。", "bēi"),
+        // The same word read two ways: only the first is wrong.
+        ("上次的钱我[还]没还你。", "hái"), ("上次的钱我还没[还]你。", "huán"),
     ]
 
     struct Check {
