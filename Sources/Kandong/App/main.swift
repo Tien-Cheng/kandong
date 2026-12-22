@@ -50,6 +50,15 @@ MainActor.assumeIsolated {
         }
         app.run()
     }
+    if let flag = CommandLine.arguments.firstIndex(of: "--render-readme") {
+        let folder = CommandLine.arguments.dropFirst(flag + 1).first ?? "readme-snapshots"
+        app.setActivationPolicy(.prohibited)
+        Task { @MainActor in
+            await PanelSnapshots.renderReadme(to: URL(fileURLWithPath: folder))
+            exit(0)
+        }
+        app.run()
+    }
     // A debug flag this build doesn't know must not start the real app, with its shortcuts and History.
     if let unknown = CommandLine.arguments.dropFirst().first(where: { $0.hasPrefix("--") }) {
         print("Unknown option \(unknown)")

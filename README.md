@@ -2,45 +2,50 @@
 
 # Kandong 看懂
 
-A macOS menu-bar tool for learning Chinese from the text you meet every day. Highlight Chinese anywhere — or snap a screen region, or copy an image — and get:
+Read the Chinese that's already on your screen. Highlight it in any Mac app, or snap a region of the screen, and Kandong shows how it's read, what each word means and what it says, without leaving the app you're in.
 
-- **Reading**: the text with tone-coloured pinyin above each character (instant, offline)
-- **Words**: each word with pinyin, gloss and HSK level; ★ to save it to your Vocabulary
-- **Translation**: natural English from your AI backend, steered by your Terms and Context
-- **Explain**: on-demand grammar and usage notes
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/lookup-dark.png"><img src="docs/images/lookup-light.png" width="528" alt="Kandong’s panel for 上次的钱我还没还你，今晚我请你吃火锅，行吗？ with tone-coloured pinyin above each character, an English translation and a list of new words"></picture>
 
-Highlight English instead and it shows how to say it in Chinese. See [GLOSSARY.md](GLOSSARY.md) for the vocabulary used in the code and [docs/adr](docs/adr) for the main decisions.
+**[Install](#install)** · [Use](#use) · [AI backends](docs/backends.md) · [Build from source](#build-from-source)
 
 ## Install
 
-Needs macOS 26+ (on macOS 26, screenshots are read with on-device OCR rather than by the model). Translation works out of the box with Apple Intelligence (turn it on in System Settings → Apple Intelligence & Siri).
+Needs macOS 26 or later.
+
+1. **Download** Kandong from [the latest release](https://github.com/Tien-Cheng/kandong/releases/latest): `Kandong.dmg`, or the `.zip` for 0.9.0 and earlier. Open it and move **Kandong** to **Applications**.
+2. **Open Kandong.** macOS blocks it the first time and says "Kandong.app" Not Opened. Click **Done**, not **Move to Trash**.
+3. **Allow it.** Go to **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to Kandong. Confirm with **Open Anyway** and your password.
+4. **Grant Accessibility** when Kandong asks, so it can read the text you highlight. It asks for **Screen Recording** when you first capture a region.
+
+<img src="docs/images/first-launch.svg" width="880" alt="Step 2: in the “Kandong.app” Not Opened message, click Done, not Move to Trash. Step 3: in System Settings, Privacy &amp; Security, click Open Anyway.">
+
+**Why the warning?** Apple only vouches for apps from developers who pay for its yearly programme, and Kandong is a free project that doesn't. The code is all here, and you can [build it yourself](#build-from-source). You only do this once; updates open normally.
+
+**No Open Anyway button?** It only appears for about an hour after macOS blocks the app. Open Kandong again, click **Done**, and go back to Privacy & Security.
+
+Translation works out of the box with Apple Intelligence: turn it on in **System Settings → Apple Intelligence & Siri**, or [use another AI](docs/backends.md).
+
+### Homebrew
 
 ```sh
 brew install --cask tien-cheng/tap/kandong
 ```
 
-Or download `Kandong-<version>.zip` from [Releases](https://github.com/Tien-Cheng/kandong/releases) and move **Kandong.app** to Applications.
+macOS blocks the first launch here too, so follow steps 2 to 4.
 
-Kandong isn't notarized by Apple (that needs a paid developer account), so macOS blocks the first launch: open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**. Then grant **Accessibility** (to read selected text and the tap key). **Screen Recording** is needed for region capture. Releases are all signed with the same certificate, so these permissions carry over when you update.
+## What you get
 
-### Open at login
+- **Reading**: the text with tone-coloured pinyin above each character (instant, offline)
+- **Words**: each word with pinyin, gloss and HSK level; ★ to save it to your Vocabulary
+- **Translation**: natural English from your AI backend, steered by your Terms and Context
+- **Explain**: on-demand grammar and usage notes
+- **English → Chinese**: highlight English instead and it shows how to say it in Chinese
 
-Kandong's shortcuts only work while it's open. The Result panel asks once whether to open it when you log in; change it any time with **Open Kandong at login** in **Settings → General** (off until you turn it on). This needs Kandong to be in Applications. It also appears in **System Settings → General → Login Items**, and if you turn it off there, turn it back on there.
+| Click a word | Explain | English → Chinese |
+|---|---|---|
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/word-dark.png"><img src="docs/images/word-light.png" width="280" alt="The word 还 selected, with a card showing its reading hái, HSK 1, its meaning and a Save button"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/explain-dark.png"><img src="docs/images/explain-light.png" width="280" alt="An explanation of 还没还, 请 and 行吗 below the translation"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/reverse-dark.png"><img src="docs/images/reverse-light.png" width="280" alt="An English message with its Chinese version, 行！我七点前到，别点太辣的。"></picture> |
 
-### Updates
-
-From 0.4.0, Kandong updates itself. It checks GitHub for a new version once a day, downloads it in the background and installs it when Kandong quits; **Restart to Update** in the menu bar installs it straight away, and **Check for Updates…** checks now. Both can be turned off in **Settings → Updates**. Nothing about your Mac is sent. Updates don't need **Open Anyway** again. Homebrew installs update the same way (the cask is marked `auto_updates`).
-
-## Build from source
-
-Needs the Xcode Command Line Tools (full Xcode isn't required).
-
-```sh
-scripts/make-signing-identity.sh   # once: stable self-signed identity, so permissions survive rebuilds
-scripts/build-app.sh --install     # downloads dictionary data, builds, installs to ~/Applications, launches
-```
-
-Tests: `swift test`. Backend eval (多音字, Translation fidelity, Reverse, Explain, latency): `KANDONG_LIVE=1 KANDONG_EVAL_BACKEND=apple swift test --filter KandongEval`; set `KANDONG_EVAL_BACKEND` to an LM Studio model to evaluate it, e.g. `KANDONG_EVAL_BACKEND='lmstudio:google/gemma-4-e4b'`. Releases are built by GitHub Actions; see [RELEASING.md](RELEASING.md).
+It also reads images: capture a screen region or copy a picture. On macOS 26, that uses on-device OCR rather than the model.
 
 ## Use
 
@@ -72,28 +77,17 @@ In the panel, click a word (or use ← →) to see what it means and save it to 
 
 Lookups can also be scripted: `open "kandong://lookup?text=你好"`, `kandong://clipboard`, `kandong://selection`, `kandong://capture`, each optionally with `&local=1`.
 
+## Open at login
+
+Kandong's shortcuts only work while it's open. The Result panel asks once whether to open it when you log in; change it any time with **Open Kandong at login** in **Settings → General** (off until you turn it on). This needs Kandong to be in Applications. It also appears in **System Settings → General → Login Items**, and if you turn it off there, turn it back on there.
+
+## Updates
+
+From 0.4.0, Kandong updates itself. It checks GitHub for a new version once a day, downloads it in the background and installs it when Kandong quits; **Restart to Update** in the menu bar installs it straight away, and **Check for Updates…** checks now. Both can be turned off in **Settings → Updates**. Nothing about your Mac is sent. Updates don't need **Open Anyway** again. Homebrew installs update the same way (the cask is marked `auto_updates`).
+
 ## AI backends
 
-Pick and set up Backends in the **AI** section of the main window. Each one shows whether it's ready and, if not, a button to fix it.
-
-- **Apple Intelligence** (default) runs Apple's on-device model: nothing to install or sign in to, and text stays on this Mac. Turn it on in System Settings → Apple Intelligence & Siri. It reads screenshots itself; text too long for it is translated in parts.
-- **ChatGPT** connects directly to an eligible ChatGPT Plus or Pro plan. Open **AI → ChatGPT → Continue with ChatGPT**, finish sign-in and consent in your browser, then choose **Use ChatGPT by default** if you want it to answer normal Lookups. No Codex installation or API key is required. Text and any images you send go to OpenAI; the ⇧ shortcut still uses your Local backend. You can switch saved accounts, reconnect, sign out, or open **Manage usage** in the same settings.
-- **Add Backend** for Claude, Antigravity, Cursor, Grok Build, LM Studio, Ollama, OpenRouter, OpenAI, or any OpenAI-compatible or ACP agent. Local servers keep text on this Mac; keys for hosted APIs are stored in the Keychain. Vision models are detected for LM Studio, OpenRouter, Anthropic and ACP agents, so screenshots go to the model; for text-only models, Kandong reads images with Apple's on-device OCR.
-- **Coding agents (ACP)**. Kandong can discover Antigravity (`agy`), Cursor (`agent` / `cursor-agent`) and Grok Build (`grok`), or run a custom command. Sign in through the CLI (`agy login`, `agent login`, `grok login`); Kandong never reads or stores CLI credentials. Each CLI runs in a private empty folder with no client filesystem/terminal capabilities, Antigravity permission-deny settings, and all client tool/permission requests rejected. Kandong also requests Ask mode and tools-off when the CLI offers them, but may proceed with the Lookup if the CLI declines or ignores those requests. Kandong cannot OS-sandbox an external CLI, so only use trusted ones. Because these CLIs call cloud models, they cannot be used as the Local backend (⇧).
-- **LM Studio**: install [LM Studio](https://lmstudio.ai) and start its server, then add an LM Studio Backend and click **Download** next to the model recommended for your Mac's memory: Gemma 4 E4B with 16 GB or more, Gemma 4 12B with 32 GB or more. The list lives in [`models.json`](models.json), so it can change without a new release.
-- **Reading corrections**: the dictionary's pinyin comes first. Each Backend sets how the AI may change it for the context (多音字 like 还 hái/huán):
-  - **Choose** (Apple Intelligence and local models): the AI picks one of the dictionary's own readings.
-  - **Free** (ChatGPT and hosted models): the AI corrects any reading.
-  - **Off**: the dictionary's readings stand.
-
-  Changed readings are marked "context reading". Reverse Lookups get them too: once the Chinese is in, the same Backend is asked how it reads, and the Reading updates.
-- **Thinking**: each Backend sets how much its model thinks before answering, separately for translating and explaining. Local models translate with thinking off, since it makes small models slow and can stall them. Kandong leaves sampling settings (temperature and so on) to LM Studio and Ollama, which use each model's recommended ones, and stops a reply that runs too long or repeats itself.
-
-If a Backend can't answer, the panel says why and offers the others; click the Backend badge in the panel header to try another one at any time.
-
-ChatGPT plan usage follows OpenAI's [open-source sign-in flow](https://developers.openai.com/siwc/token-sharing-open-source). Signing in and permission to use the plan are separate: if consent is missing, choose **Enable ChatGPT plan usage**. Usage-limit errors link to [ChatGPT usage settings](https://chatgpt.com/settings/usage). Kandong never switches to another backend or billing method automatically. Tokens stay in your Mac's login Keychain; account labels and preferences stay in Kandong's settings. Image capability detection is conservative when the account's model catalog omits it; choose **Reads images → Yes** for a model that supports images, or use on-device OCR.
-
-The former Codex Backend has been replaced by ChatGPT. Existing Codex default selections move to ChatGPT; connect once through **Continue with ChatGPT** if you haven't already. Other backend selections, saved ChatGPT accounts and preferences are preserved. Kandong does not import or modify Codex CLI credentials, and old Codex model/path settings are discarded because the direct ChatGPT account has its own model catalog.
+Kandong uses **Apple Intelligence** by default, so there's nothing to sign in to and text stays on this Mac. You can use a ChatGPT Plus or Pro plan, Claude, a local model through LM Studio or Ollama, any OpenAI-compatible API, or a coding agent instead. Set them up in the **AI** section of the main window; [docs/backends.md](docs/backends.md) covers each one, including what leaves your Mac.
 
 ## Workspace: Context, Terms, Vocabulary
 
@@ -105,6 +99,19 @@ Plain files in `~/.config/kandong/` (the folder can be changed in Settings). Edi
 - `dictionaries/`: add-on dictionaries in CC-CEDICT format (`简体 简体 [pin1 yin1] /meaning/`), whose words are read as words and passed to the AI as a glossary. **Settings → Dictionaries → Technical terms** downloads the [CSET-ETO Chinese Technical Glossary](https://glossary.eto.tech) (about 15,000 AI, chip and science terms; CC BY-NC 4.0, so non-commercial use only) and converts it here. Add your own files too.
 
 History, repeat-sighting counts and the AI's answers are kept in `~/Library/Application Support/Kandong/history.sqlite` (90 days by default). Looking up the same text again with the same model, Context, Terms and Thinking shows the earlier answer at once; **Regenerate**, in the menu on the Backend's name in the panel (or beside an Explanation), asks again. Deleting a History entry deletes its answers too.
+
+## Build from source
+
+Needs the Xcode Command Line Tools (full Xcode isn't required).
+
+```sh
+scripts/make-signing-identity.sh   # once: stable self-signed identity, so permissions survive rebuilds
+scripts/build-app.sh --install     # downloads dictionary data, builds, installs to ~/Applications, launches
+```
+
+Tests: `swift test`. Backend eval (多音字, Translation fidelity, Reverse, Explain, latency): `KANDONG_LIVE=1 KANDONG_EVAL_BACKEND=apple swift test --filter KandongEval`; set `KANDONG_EVAL_BACKEND` to an LM Studio model to evaluate it, e.g. `KANDONG_EVAL_BACKEND='lmstudio:google/gemma-4-e4b'`. Releases are built by GitHub Actions; see [RELEASING.md](RELEASING.md).
+
+See [GLOSSARY.md](GLOSSARY.md) for the vocabulary used in the code and [docs/adr](docs/adr) for the main decisions. The pictures above come from `scripts/make-screenshots.sh`.
 
 ## Data
 

@@ -10,13 +10,23 @@ import KandongKit
 @MainActor
 enum PanelSnapshots {
     static func render(to folder: URL) async {
+        await render(scenarios, to: folder)
+    }
+
+    /// `Kandong --render-readme <folder>` (debug builds only): the README's pictures, on a transparent
+    /// page so they suit GitHub's light and dark themes. `scripts/make-screenshots.sh` runs it.
+    static func renderReadme(to folder: URL) async {
+        await render(readmeScenarios, to: folder, forReadme: true)
+    }
+
+    private static func render(_ scenarios: [Scenario], to folder: URL, forReadme: Bool = false) async {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let lmStudio = BackendConfig.openAI(.lmStudio, id: "lmstudio", name: "LM Studio")
         for scenario in scenarios {
             var settings = AppSettings()
             settings.backends = [.appleIntelligence, .chatGPT, lmStudio]
             settings.myLevel = scenario.myLevel
-            settings.hasChosenLevel = scenario.myLevel != 0
+            settings.hasChosenLevel = scenario.myLevel != 0 || forReadme
             settings.readingTypeface = scenario.typeface
             settings.hasAnsweredOpenAtLogin = !scenario.asksOpenAtLogin
             let workspace = FileManager.default.temporaryDirectory.appendingPathComponent("kandong-snapshot-\(UUID().uuidString)")
@@ -28,8 +38,8 @@ enum PanelSnapshots {
             }
             let controller = ResultPanelController(model: model)
             let session = LookupSession(source: scenario.source)
-            session.backend = lmStudio
-            session.backendLabel = "LM Studio · google/gemma-4-12b"
+            session.backend = forReadme ? .appleIntelligence : lmStudio
+            session.backendLabel = forReadme ? "Apple Intelligence" : "LM Studio · google/gemma-4-12b"
             session.backendIsLocal = true
             session.mayAskOpenAtLogin = !settings.asksAboutLevel
             scenario.fill(session, engine)
@@ -37,17 +47,34 @@ enum PanelSnapshots {
             controller.selectedWordID = scenario.selectWord.flatMap { word in session.analysis?.words.first { $0.text == word }?.id }
             for (suffix, appearance) in scenario.appearances {
                 let dark = suffix.hasPrefix("dark")
-                let view = ResultView(model: model, controller: controller)
+                let shape = RoundedRectangle(cornerRadius: ResultPanelController.cornerRadius)
+                let panel = ResultView(model: model, controller: controller)
                     .frame(width: 480, height: scenario.height)
-                    .background { GlassStandIn(dark: dark) }
-                    .clipShape(RoundedRectangle(cornerRadius: ResultPanelController.cornerRadius))
-                    .padding(24)
-                    .background(Backdrop())
-                    .environment(\.colorScheme, dark ? .dark : .light)
+                    .background {
+                        if forReadme { PlainGlass(dark: dark) } else { GlassStandIn(dark: dark) }
+                    }
+                    .clipShape(shape)
+                let view = Group {
+                    if forReadme {
+                        panel
+                            .overlay { shape.strokeBorder(dark ? Color.white.opacity(0.16) : Color.black.opacity(0.12)) }
+                            .padding(24)
+                    } else {
+                        panel.padding(24).background(Backdrop())
+                    }
+                }
+                .environment(\.colorScheme, dark ? .dark : .light)
                 // Drawn by AppKit (not ImageRenderer), so scroll views and native controls render.
                 let host = NSHostingView(rootView: view)
                 host.appearance = NSAppearance(named: appearance)
                 host.frame = NSRect(x: 0, y: 0, width: 528, height: scenario.height + 48)
+                // Never shown: a window only so the README's text is drawn at Retina scale.
+                let window = forReadme ? RetinaWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: true) : nil
+                window?.isReleasedWhenClosed = false
+                window?.isOpaque = false
+                window?.backgroundColor = .clear
+                window?.contentView = host
+                defer { window?.close() }
                 host.layoutSubtreeIfNeeded()
                 try? await Task.sleep(for: .milliseconds(300))
                 host.layoutSubtreeIfNeeded()
@@ -141,6 +168,41 @@ enum PanelSnapshots {
         ("风吹过来的时候，我们谁也没有说话，只是一直笑", "When the wind came, neither of us spoke, we just kept laughing"),
         ("等到天黑了，路灯亮了，我才想起来要跟你说再见", "Only when it was dark and the street lamps lit did I remember to say goodbye"),
         ("雨停了，月亮出来了，明天会是一个晴天", "The rain has stopped, the moon is out, tomorrow will be sunny"),
+    ]
+
+    /// A friend's message: 还 is hái ("still") and then huán ("to pay back").
+    private static func readMessage(_ session: LookupSession, _ engine: LookupEngine) {
+        session.sourceText = "上次的钱我还没还你，今晚我请你吃火锅，行吗？"
+        var analysis = engine.offline(session.sourceText)
+        let choices = ReadingChoice.all(in: analysis).filter { $0.word == "还" }
+        if let first = choices.first, let second = choices.last {
+            analysis = engine.applyReadings([first.key: "hái", second.key: "huán"], to: analysis)
+        }
+        session.analysis = analysis
+        session.translation = "I still haven't paid you back for last time. Let me treat you to hotpot tonight, OK?"
+        session.status = .done
+    }
+
+    private static let readmeScenarios: [Scenario] = [
+        Scenario(name: "lookup", myLevel: 1, height: 460, fill: readMessage),
+        Scenario(name: "word", myLevel: 1, selectWord: "还", height: 460, fill: readMessage),
+        Scenario(name: "explain", myLevel: 1, height: 460) { session, engine in
+            readMessage(session, engine)
+            session.explanation = """
+            - **还没还**: the same character twice. 还没 (hái méi) is "still haven't"; the second 还 (huán) is "to pay back".
+            - **请**: 请你吃… means "treat you to…", so the speaker is paying.
+            - **行吗**: a casual "is that OK?" on the end of a suggestion.
+            """
+        },
+        Scenario(name: "reverse", myLevel: 1, height: 460) { session, engine in
+            session.direction = .reverse
+            session.sourceText = "Sure! I'll be there before seven. Don't order anything too spicy."
+            let chinese = "行！我七点前到，别点太辣的。"
+            session.analysis = engine.offline(chinese)
+            session.translation = chinese
+            session.note = "Casual; fits a message to a friend."
+            session.status = .done
+        },
     ]
 
     private static let scenarios: [Scenario] = [
@@ -273,6 +335,18 @@ enum PanelSnapshots {
             session.status = .translating
         },
     ]
+}
+
+/// A window that is always Retina, whatever display is attached.
+private final class RetinaWindow: NSWindow {
+    override var backingScaleFactor: CGFloat { 2 }
+}
+
+/// The panel's glass over a plain page, for the README.
+private struct PlainGlass: View {
+    let dark: Bool
+
+    var body: some View { dark ? Color(white: 0.2) : Color(white: 0.91) }
 }
 
 /// Stands in for the panel's Liquid Glass in snapshots.
