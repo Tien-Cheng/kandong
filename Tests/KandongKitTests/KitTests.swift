@@ -276,7 +276,7 @@ struct CorrectionTests {
     @Test func recordsSearchesAndPrunes() throws {
         let store = try HistoryStore.inMemory()
         let old = store.record(source: .selection, direction: .learn, text: "旧的", date: Date().addingTimeInterval(-100 * 86_400))
-        let id = store.record(source: .clipboard, direction: .learn, text: "你好")
+        let id = try #require(store.record(source: .clipboard, direction: .learn, text: "你好"))
         store.setTranslation(id: id, translation: "Hello", backend: "Codex")
         #expect(store.recent(matching: "Hello").map(\.id) == [id])
         store.prune(olderThanDays: 90)

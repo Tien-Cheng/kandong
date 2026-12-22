@@ -62,7 +62,7 @@ import CryptoKit
         config.openAI?.baseURL = "https://example.com/v1"
         let base = OpenAICompatibleBackend(config: config, apiKey: "k", urlSession: OpenRouterStubProtocol.session())
         let store = try HistoryStore.inMemory()
-        let id = store.record(source: .selection, direction: .learn, text: "你好")
+        let id = try #require(store.record(source: .selection, direction: .learn, text: "你好"))
         nonisolated(unsafe) var looks = 0
         OpenRouterStubProtocol.setHandler { request in
             if request.url!.path.hasSuffix("/models") {

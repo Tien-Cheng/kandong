@@ -19,29 +19,23 @@ public final class ReusingBackend: AIBackend, @unchecked Sendable {
     private let lookupText: String
     /// Its History entry; without one, nothing is kept.
     private let lookupID: Int64?
-    /// Regenerate: always asks, and replaces what was kept once `commit` says it all worked.
-    private let regenerates: Bool
+    /// Set to always ask, and replace what was kept.
+    private let regeneration: Regeneration?
 
     private let lock = NSLock()
     /// Who would answer the requests that were measured and not sent yet, by what they ask.
     private var models: [String: (value: AnsweringModel?, at: ContinuousClock.Instant)] = [:]
     /// Finished replies nobody has accepted yet, by what was asked.
     private var finished: [String: (key: String, reply: String)] = [:]
-    /// Regenerate: the new answers, and what was asked for, until `commit`.
-    private var staged: [String: String] = [:]
-    private var superseded: Set<String> = []
-    /// Regenerate: part of what's shown isn't worth keeping, so the old answers stay.
-    private var isSpoiled = false
-    private var isCommitted = false
     private var hasAsked = false
     private var oldestReused: Date?
 
-    public init(_ base: AIBackend, store: HistoryStore, lookupText: String, lookupID: Int64?, regenerates: Bool = false) {
+    public init(_ base: AIBackend, store: HistoryStore, lookupText: String, lookupID: Int64?, regeneration: Regeneration? = nil) {
         self.base = base
         self.store = store
         self.lookupText = lookupText
         self.lookupID = lookupID
-        self.regenerates = regenerates
+        self.regeneration = regeneration
     }
 
     public var label: String { base.label }
@@ -55,11 +49,11 @@ public final class ReusingBackend: AIBackend, @unchecked Sendable {
 
     public func fits(_ request: AIRequest) async -> Bool? {
         // It was answered before, so it fits; measuring may be slow.
-        if !regenerates, let key = await key(for: request, isSending: false)?.key, store.hasAnswer(for: key) { return true }
+        if regeneration == nil, let key = await key(for: request, isSending: false)?.key, store.hasAnswer(for: key) { return true }
         let fits = await base.fits(request)
         // It will be asked another way, though it was answered whole before.
-        if regenerates, fits == false, let key = await key(for: request, isSending: false)?.key {
-            lock.withLock { if !isCommitted { superseded.insert(key) } }
+        if let regeneration, fits == false, let asking = await key(for: request, isSending: false) {
+            regeneration.supersede(asking.key)
         }
         return fits
     }
@@ -74,31 +68,17 @@ public final class ReusingBackend: AIBackend, @unchecked Sendable {
 
     /// Keeps the reply to `request`, now that it has been read; a Regenerate's waits for `commit`.
     public func accept(_ request: AIRequest, isKeepable: Bool) {
-        let ready: [String: String] = lock.withLock {
-            guard let answer = finished.removeValue(forKey: Self.content(of: request)) else { return [:] }
-            guard isKeepable else { isSpoiled = true; return [:] }
-            guard regenerates, !isCommitted else { return [answer.key: answer.reply] }
-            staged[answer.key] = answer.reply
-            return [:]
-        }
-        if !ready.isEmpty, let lookupID { store.keepAnswers(ready, lookupText: lookupText, lookupID: lookupID) }
+        guard let answer = lock.withLock({ finished.removeValue(forKey: Self.content(of: request)) }) else { return }
+        guard isKeepable else { regeneration?.spoil(); return }
+        if let regeneration, regeneration.stage(answer.reply, for: answer.key) { return }
+        if let lookupID { store.keepAnswers([answer.key: answer.reply], lookupText: lookupText, lookupID: lookupID) }
     }
 
-    /// Regenerate: the whole of it worked, so the new answers replace the old. That includes old answers
-    /// to requests that this time had to be asked in parts, or they would come back. If some of it
-    /// isn't worth keeping, nothing changes. What's accepted from here on (how the new Translation's
-    /// words read) is kept at once.
+    /// Regenerate: the whole of it worked, so the new answers replace the old. What's accepted from
+    /// here on (how the new Translation's words read) is kept at once.
     public func commit() {
-        guard regenerates else { return }
-        let change: (new: [String: String], old: Set<String>)? = lock.withLock {
-            guard !isCommitted else { return nil }
-            isCommitted = true
-            defer { staged = [:]; superseded = [] }
-            return isSpoiled || staged.isEmpty ? nil : (staged, superseded)
-        }
-        if let change, let lookupID {
-            store.keepAnswers(change.new, replacing: change.old, lookupText: lookupText, lookupID: lookupID)
-        }
+        guard let change = regeneration?.finish(), let lookupID else { return }
+        store.keepAnswers(change.new, replacing: change.old, lookupText: lookupText, lookupID: lookupID)
     }
 
     // MARK: Plumbing
@@ -113,21 +93,24 @@ public final class ReusingBackend: AIBackend, @unchecked Sendable {
                     let asking = await key(for: request, isSending: true)
                     let key = asking?.key
                     try Task.checkCancellation()
-                    if !regenerates, let key, let answer = store.answer(for: key) {
+                    if regeneration == nil, let key, let answer = store.answer(for: key) {
                         lock.withLock { oldestReused = min(oldestReused ?? answer.date, answer.date) }
                         continuation.yield(answer.reply)
                         return continuation.finish()
                     }
-                    lock.withLock {
-                        hasAsked = true
-                        if let key { superseded.insert(key) }
+                    lock.withLock { hasAsked = true }
+                    if let asking {
+                        regeneration?.supersede(asking.key, answeredBy: asking.model)
+                    } else {
+                        // No telling whose answer this will be, so it can't take the old one's place.
+                        regeneration?.spoil()
                     }
                     let incomplete = Flag()
                     var asked = request
                     asked.model = asking?.model.found
-                    asked.onIncomplete = { [self] in
+                    asked.onIncomplete = { [regeneration] in
                         incomplete.set()
-                        lock.withLock { isSpoiled = true }
+                        regeneration?.spoil()
                         request.onIncomplete?()
                     }
                     var reply = ""
@@ -179,6 +162,52 @@ public final class ReusingBackend: AIBackend, @unchecked Sendable {
             hash.update(data: Data(part.utf8))
         }
         return hash.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// The new answers of a Regenerate until all of it is in. An Explanation's parts are asked for one at
+/// a time, each through a `ReusingBackend` of its own with the account and settings of the moment;
+/// this is what they share.
+public final class Regeneration: @unchecked Sendable {
+    private let lock = NSLock()
+    private var staged: [String: String] = [:]
+    /// What was asked for, including what had to be asked in parts this time: the old answers to it go,
+    /// or they would come back.
+    private var superseded: Set<String> = []
+    private var model: AnsweringModel?
+    /// Some of what's shown isn't worth keeping, or not all of it is one model's: the old answers stay.
+    private var isSpoiled = false
+    private var isFinished = false
+
+    public init() {}
+
+    func supersede(_ key: String, answeredBy asked: AnsweringModel? = nil) {
+        lock.withLock {
+            guard !isFinished else { return }
+            superseded.insert(key)
+            guard let asked else { return }
+            if let model, model.identity != asked.identity { isSpoiled = true }
+            model = asked
+        }
+    }
+
+    func spoil() { lock.withLock { isSpoiled = true } }
+
+    /// False once it's finished: nothing is held back any more.
+    func stage(_ reply: String, for key: String) -> Bool {
+        lock.withLock {
+            if !isFinished { staged[key] = reply }
+            return !isFinished
+        }
+    }
+
+    /// The change to make, once; nil if the old answers stay.
+    func finish() -> (new: [String: String], old: Set<String>)? {
+        lock.withLock {
+            guard !isFinished else { return nil }
+            isFinished = true
+            return isSpoiled || staged.isEmpty ? nil : (staged, superseded)
+        }
     }
 }
 

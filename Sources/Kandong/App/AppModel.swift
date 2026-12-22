@@ -280,8 +280,8 @@ final class AppModel {
     }
 
     /// The Backend for one Lookup or Explanation, which reuses what it answered before.
-    private func reusingBackend(for config: BackendConfig, session: LookupSession, regenerates: Bool) -> ReusingBackend {
-        ReusingBackend(backend(for: config), store: history, lookupText: session.sourceText, lookupID: session.historyID, regenerates: regenerates)
+    private func reusingBackend(for config: BackendConfig, session: LookupSession, regeneration: Regeneration? = nil) -> ReusingBackend {
+        ReusingBackend(backend(for: config), store: history, lookupText: session.sourceText, lookupID: session.historyID, regeneration: regeneration)
     }
 
     func openAICredential(for config: BackendConfig) -> (apiKey: String?, isOpenRouterOAuthKey: Bool) {
@@ -1020,7 +1020,7 @@ final class AppModel {
         session.direction = direction ?? Direction.of(text)
         session.status = .translating
         session.historyID = history.record(source: session.source, direction: session.direction, text: text, config: config)
-        let backend = reusingBackend(for: config, session: session, regenerates: regenerates)
+        let backend = reusingBackend(for: config, session: session, regeneration: regenerates ? Regeneration() : nil)
 
         session.tasks.append(Task {
             guard let engine = await readyEngine() else {
@@ -1245,7 +1245,7 @@ final class AppModel {
         }
         // The Backend this Lookup used unless the user picked another, never a silent switch.
         let chosen = config ?? settings.latest(of: session.backend)
-        let backend = reusingBackend(for: chosen, session: session, regenerates: false)
+        let backend = reusingBackend(for: chosen, session: session)
         session.backend = chosen
         session.isBackendMissing = false
         session.backendQuestion = nil
@@ -1268,7 +1268,7 @@ final class AppModel {
         }
         if let config { session.explanationBackend = config }
         let chosen = session.explanationBackend ?? session.backend
-        let backend = reusingBackend(for: settings.latest(of: chosen), session: session, regenerates: regenerates)
+        let backend = reusingBackend(for: settings.latest(of: chosen), session: session, regeneration: regenerates ? Regeneration() : nil)
         let isLearn = session.direction == .learn
         let chinese = isLearn ? state.passage.text : state.translation ?? state.passage.text
         let english = isLearn ? state.translation : state.passage.text
@@ -1305,13 +1305,15 @@ final class AppModel {
         // The Backend this Lookup used (its current settings if it still exists), never a silent
         // switch to another one: a Local Lookup's text must stay on this Mac.
         let chosen = session.explanationBackend ?? session.backend
-        let current = settings.latest(of: chosen)
         // A Regenerate goes on through the parts still to come, and replaces the old Explanation once
-        // they're all in. Another Backend, changed settings or an ordinary Retry ends it, and the old one stays.
-        let ongoing = config == nil && session.explanationError == nil && !regenerates ? session.explanationRegeneration : nil
-        let backend = ongoing.flatMap { $0.config == current ? $0.backend : nil }
-            ?? reusingBackend(for: current, session: session, regenerates: regenerates)
-        session.explanationRegeneration = regenerates ? (backend, current) : ongoing.flatMap { $0.config == current ? $0 : nil }
+        // they're all in. Another Backend or an ordinary Retry ends it, and the old one stays.
+        if regenerates {
+            session.explanationRegeneration = Regeneration()
+        } else if config != nil || session.explanationError != nil {
+            session.explanationRegeneration = nil
+        }
+        let regeneration = session.explanationRegeneration
+        let backend = reusingBackend(for: settings.latest(of: chosen), session: session, regeneration: regeneration)
         session.isExplaining = true
         session.explanationError = nil
         let translation = session.direction == .learn ? session.translation : session.sourceText

@@ -89,13 +89,15 @@ public final class HistoryStore: @unchecked Sendable {
 
     // MARK: Lookups
 
+    /// The entry's id; nil if it couldn't be saved.
     @discardableResult
-    public func record(source: LookupSource, direction: Direction, text: String, config: BackendConfig? = nil, date: Date = Date()) -> Int64 {
+    public func record(source: LookupSource, direction: Direction, text: String, config: BackendConfig? = nil, date: Date = Date()) -> Int64? {
         locked {
-            run("INSERT INTO lookups (created_at, source, direction, text, backend_id, backend_local) VALUES (?, ?, ?, ?, ?, ?)",
+            // Checked: after a failure, the last id is still another entry's.
+            let isSaved = run("INSERT INTO lookups (created_at, source, direction, text, backend_id, backend_local) VALUES (?, ?, ?, ?, ?, ?)",
                 [.double(date.timeIntervalSince1970), .text(source.rawValue), .text(direction.rawValue), .text(text),
                  .text(config?.id ?? ""), .int(config?.isOnDevice == true ? 1 : 0)])
-            let id = sqlite3_last_insert_rowid(db)
+            let id = isSaved ? sqlite3_last_insert_rowid(db) : nil
             deleteExpiredAnswers(now: date)
             return id
         }
@@ -197,8 +199,9 @@ public final class HistoryStore: @unchecked Sendable {
     func keepAnswers(_ answers: [String: String], replacing old: Set<String> = [], lookupText: String, lookupID: Int64, date: Date = Date()) {
         let time = date.timeIntervalSince1970
         locked {
-            guard !query("SELECT 1 FROM lookups WHERE id = ?", [.int(lookupID)], { _ in true }).isEmpty, run("BEGIN IMMEDIATE", []) else { return }
-            let isDone = old.allSatisfy { run("DELETE FROM answers WHERE key = ?", [.text($0)]) }
+            guard run("BEGIN IMMEDIATE", []) else { return }
+            let isDone = !query("SELECT 1 FROM lookups WHERE id = ? AND text = ?", [.int(lookupID), .text(lookupText)], { _ in true }).isEmpty
+                && old.allSatisfy { run("DELETE FROM answers WHERE key = ?", [.text($0)]) }
                 && answers.allSatisfy { key, reply in
                     run("INSERT OR REPLACE INTO answers (key, lookup_text, reply, answered_at, last_used) VALUES (?, ?, ?, ?, ?)",
                         [.text(key), .text(lookupText), .text(reply), .double(time), .double(time)])

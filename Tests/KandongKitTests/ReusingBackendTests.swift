@@ -48,11 +48,11 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
 
     init() {
         let store = store
-        ids = Dictionary(uniqueKeysWithValues: ["你好", "再见"].map { ($0, store.record(source: .selection, direction: .learn, text: $0)) })
+        ids = Dictionary(uniqueKeysWithValues: ["你好", "再见"].map { ($0, store.record(source: .selection, direction: .learn, text: $0)!) })
     }
 
     private func reusing(_ text: String = "你好", regenerates: Bool = false) -> ReusingBackend {
-        ReusingBackend(base, store: store, lookupText: text, lookupID: ids[text], regenerates: regenerates)
+        ReusingBackend(base, store: store, lookupText: text, lookupID: ids[text], regeneration: regenerates ? Regeneration() : nil)
     }
 
     /// Asks through a new wrapper, as each Lookup does, and accepts the reply.
@@ -185,8 +185,11 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
     @Test func partsReplaceTheOldOnesOnlyTogether() async throws {
         let parts = ["1", "2"].map { AIRequest(system: "s", user: $0, task: .explain) }
         for part in parts { try await ask(part) }
-        let backend = reusing(regenerates: true)
+        let regeneration = Regeneration()
+        var backend = reusing()
         for (index, part) in parts.enumerated() {
+            // Each with a wrapper of its own, as the account or settings may have changed.
+            backend = ReusingBackend(base, store: store, lookupText: "你好", lookupID: ids["你好"], regeneration: regeneration)
             #expect(try await ask(part) == "reply \(index + 1)")
             _ = try await backend.complete(part)
             backend.accept(part, isKeepable: true)
@@ -197,11 +200,45 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
         #expect(try await ask(parts[1]) == "reply 4")
     }
 
+    /// Partway through, the model changes or can't be told: the parts don't belong together.
+    @Test(arguments: ["model-b", nil]) func partsOfDifferentModelsReplaceNothing(second: String?) async throws {
+        let parts = ["1", "2"].map { AIRequest(system: "s", user: $0, task: .explain) }
+        for part in parts { try await ask(part) }
+        let backend = reusing(regenerates: true)
+        for (part, model) in zip(parts, ["model-a", second]) {
+            base.model = model
+            _ = try await backend.complete(part)
+            backend.accept(part, isKeepable: true)
+        }
+        backend.commit()
+        base.model = "model-a"
+        #expect(try await ask(parts[0]) == "reply 1")
+        #expect(try await ask(parts[1]) == "reply 2")
+    }
+
+    /// Another process has the database: the Lookup isn't saved, so nothing is kept in another's name.
+    @Test func aLookupThatWasntSavedKeepsNothing() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString)/history.sqlite")
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let store = try HistoryStore(url: url)
+        let first = try #require(store.record(source: .selection, direction: .learn, text: "A"))
+        var db: OpaquePointer?
+        sqlite3_open(url.path, &db)
+        defer { sqlite3_close(db) }
+        sqlite3_exec(db, "BEGIN IMMEDIATE", nil, nil, nil)
+        #expect(store.record(source: .selection, direction: .learn, text: "B") == nil)
+        sqlite3_exec(db, "COMMIT", nil, nil, nil)
+        store.keepAnswers(["b": "about B"], lookupText: "B", lookupID: first)
+        #expect(store.answerCount == 0)
+        store.keepAnswers(["a": "about A"], lookupText: "A", lookupID: first)
+        #expect(store.answerCount == 1)
+    }
+
     @Test func aReplacementThatFailsHalfwayIsUndone() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString)/history.sqlite")
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         let store = try HistoryStore(url: url)
-        let id = store.record(source: .selection, direction: .learn, text: "x")
+        let id = try #require(store.record(source: .selection, direction: .learn, text: "x"))
         store.keepAnswers(["a": "old a", "b": "old b"], lookupText: "x", lookupID: id)
         var db: OpaquePointer?
         sqlite3_open(url.path, &db)
@@ -340,7 +377,7 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
     /// Nothing would be left to delete them by.
     @Test func answersGoWithTheLastEntryOfTheirText() {
         let store = try! HistoryStore.inMemory()
-        let id = store.record(source: .selection, direction: .learn, text: "旧", date: Date().addingTimeInterval(-100 * Self.day))
+        let id = store.record(source: .selection, direction: .learn, text: "旧", date: Date().addingTimeInterval(-100 * Self.day))!
         store.keepAnswers(["a": "recent"], lookupText: "旧", lookupID: id)
         store.prune(olderThanDays: 90)
         #expect(store.answerCount == 0)
@@ -372,7 +409,7 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
 @Suite struct ReopenedBackendTests {
     private func entry(_ config: BackendConfig?, label: String) throws -> HistoryEntry {
         let store = try HistoryStore.inMemory()
-        let id = store.record(source: .selection, direction: .learn, text: "你好")
+        let id = try #require(store.record(source: .selection, direction: .learn, text: "你好"))
         store.setTranslation(id: id, translation: "Hello", backend: label, config: config)
         return try #require(store.recent().first)
     }
@@ -395,7 +432,8 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
 
     @Test func entriesWithoutAnIDGoByLabel() throws {
         let settings = AppSettings()
-        #expect(settings.backend(of: try entry(nil, label: "ChatGPT")) { $0.name }?.id == "chatgpt")
+        // Something on this Mac may have had that name.
+        #expect(settings.backend(of: try entry(nil, label: "ChatGPT")) { $0.name } == nil)
         #expect(settings.backend(of: try entry(nil, label: "Gone")) { $0.name } == nil)
         #expect(settings.backend(of: try entry(nil, label: "LM Studio")) { $0.name }?.id == "lmstudio")
         // It may have been on this Mac when it answered.
@@ -439,6 +477,7 @@ private final class NumberedBackend: AIBackend, @unchecked Sendable {
         #expect(Prompts.answersReadings(#"{"readings": {"w1": "hái"}}"#, to: choose))
         #expect(Prompts.answersReadings(#"{"readings": {"w1": "Hái "}}"#, to: choose))
         #expect(!Prompts.answersReadings(#"{"readings": {"w1": "bogus"}}"#, to: choose))
+        #expect(!Prompts.answersReadings(#"{"readings": {"w1": "hái", "w2": 2}}"#, to: choose))
         #expect(!Prompts.answersReadings("{}", to: choose))
         #expect(!Prompts.answersReadings(#"{"readings": {}}"#, to: choose))
         let correct = AIRequest(system: "", user: "", schema: Prompts.readingCorrectionsSchema)
@@ -503,7 +542,7 @@ struct ReusedLookupTests {
     }
 
     private func reusing(regenerates: Bool = false) -> ReusingBackend {
-        ReusingBackend(base, store: store, lookupText: text, lookupID: store.recent().first?.id, regenerates: regenerates)
+        ReusingBackend(base, store: store, lookupText: text, lookupID: store.recent().first?.id, regeneration: regenerates ? Regeneration() : nil)
     }
 
     @Test func aTermOrContextChangesTheAnswerOnlyWhereItApplies() async throws {
@@ -577,22 +616,30 @@ struct ReusedLookupTests {
         let analysis = engine.offline(long)
         let wanted = analysis.passages.map(\.passage)
         #expect(wanted.count == 3)
-        let drops = Switch()
+        let drops = Switch(), malformed = Switch()
         base.reply = { _, request in
             let keys = request.user.matches(of: #/\[(p\d+)\]/#).map { String($0.1) }
             let kept = drops.isOn && keys.count > 1 ? Array(keys.dropLast()) : keys
             let english = String(repeating: "word ", count: 40)
-            return #"{"passages": {"# + kept.map { #""\#($0)": "\#(english)""# }.joined(separator: ", ") + "}}"
+            return #"{"passages": {"# + kept.map { #""\#($0)": "\#(english)""# }.joined(separator: ", ") + (malformed.isOn ? #"}, "readingCorrections": [{}]}"# : "}}")
         }
+        // Good Translations, but corrections that can't be read.
+        malformed.isOn = true
+        base.readingMode = .free
+        for _ in 0..<2 { #expect(try await engine.learnPassages(analysis, wanted: wanted, backend: reusing()).replies.texts.count == 3) }
+        #expect(base.asked == 2)
+        malformed.isOn = false
+        base.readingMode = .off
+        let earlier = base.asked
         drops.isOn = true
         #expect(try await engine.learnPassages(analysis, wanted: wanted, backend: reusing()).replies.texts.count == 3)
-        #expect(base.asked == 2)
+        #expect(base.asked == earlier + 2)
         // The incomplete reply wasn't kept, so the whole text is asked for again.
         drops.isOn = false
         #expect(try await engine.learnPassages(analysis, wanted: wanted, backend: reusing()).replies.texts.count == 3)
-        #expect(base.asked == 3)
+        #expect(base.asked == earlier + 3)
         #expect(try await engine.learnPassages(analysis, wanted: wanted, backend: reusing()).replies.texts.count == 3)
-        #expect(base.asked == 3)
+        #expect(base.asked == earlier + 3)
     }
 }
 

@@ -414,7 +414,7 @@ public struct LookupEngine: Sendable {
                 keep(parsed.texts)
                 // Only one that translated all it was asked for; what's missing is asked for again.
                 if batch.allSatisfy({ result.texts[$0.id] != nil }) {
-                    backend.accept(request, isKeepable: batch.allSatisfy { passage in
+                    backend.accept(request, isKeepable: Prompts.answersReadings(reply, to: request) && batch.allSatisfy { passage in
                         let text = result.texts[passage.id] ?? ""
                         return direction == .learn ? Self.isKeepable(english: text, source: passage.text) : Self.isKeepable(chinese: text, source: passage.text)
                     })

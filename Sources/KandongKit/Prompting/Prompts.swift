@@ -450,8 +450,10 @@ public enum Prompts {
         guard case .object(let asked)? = request.schema?["properties"] else { return true }
         let object = try? decode(JSONValue.self, from: reply)
         if let choices = asked["readings"] {
+            // Anything in it that isn't text makes `LearnReply` drop all of it.
+            guard case .object(let given)? = object?["readings"], given.values.allSatisfy({ $0.string != nil }) else { return false }
             return (choices["required"]?.array ?? []).compactMap(\.string).allSatisfy { key in
-                guard let reading = object?["readings"]?[key]?.string else { return false }
+                guard let reading = given[key]?.string else { return false }
                 return choices["properties"]?[key]?["enum"]?.array?.contains { $0.string.map { isSameReading($0, reading) } ?? false } ?? false
             }
         }
