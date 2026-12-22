@@ -45,12 +45,14 @@ func render(scale: CGFloat, to path: String) throws {
     draw("macOS will block Kandong the first time", 18, .bold, in: NSRect(x: 52, y: 230, width: 540, height: 26))
     draw("That's expected: it isn't notarized by Apple. You only do this once.", 13, .regular, muted, in: NSRect(x: 52, y: 256, width: 540, height: 20))
 
+    draw("See each step in pictures: **kandong.tiencheng.dev/install**", 13, .regular, muted, in: NSRect(x: 52, y: 274, width: 540, height: 20))
+
     let steps = [
         "Open Kandong from Applications. When macOS says “Not Opened”, click **Done** (not Move to Trash or Bin).",
         "Open **System Settings → Privacy & Security** and scroll down to Security.",
         "Next to Kandong, click **Open Anyway**, then **Open Anyway** again.",
     ]
-    var y: CGFloat = 288
+    var y: CGFloat = 304
     for (index, step) in steps.enumerated() {
         blue.setFill()
         NSBezierPath(ovalIn: NSRect(x: 52, y: y, width: 24, height: 24)).fill()
@@ -58,7 +60,7 @@ func render(scale: CGFloat, to path: String) throws {
         number.draw(at: NSPoint(x: 64 - number.size().width / 2, y: y + 12 - number.size().height / 2))
         let height: CGFloat = index == 0 ? 40 : 20
         draw(step, 14, in: NSRect(x: 88, y: y + 3, width: 500, height: height))
-        y += height + 14
+        y += height + 10
     }
     try bitmap.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path))
 }
