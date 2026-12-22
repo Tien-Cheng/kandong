@@ -185,6 +185,53 @@ struct CorrectionTests {
         #expect(corrected.words.first?.definitions.first == "still")
     }
 
+    @Test func correctsOneOccurrenceOfARepeatedWord() async throws {
+        let analyzer = TestData.analyzer!
+        let engine = LookupEngine(analyzer: analyzer, workspace: Workspace(path: NSTemporaryDirectory()))
+        let analysis = analyzer.analyze("上次的钱我还没还你，今晚我请你吃火锅，行吗？")
+        let both = analysis.words.filter { $0.text == "还" }
+        let first = try #require(both.first), second = try #require(both.last)
+        #expect(both.map(\.pinyin) == ["huán", "huán"])
+
+        let request = Prompts.learn(text: analysis.source, analysis: analysis, context: "", terms: [], readings: .free)
+        #expect(request.user.contains("还#\(first.id) [huán] in 我还没"), "each 还 is listed, with the words around it:\n\(request.user)")
+        #expect(request.user.contains("还#\(second.id) [huán] in 没还你"))
+        #expect(!request.user.contains("\n还 [huán]"))
+        #expect(request.user.contains("\n火锅 [huǒ guō]"), "other words are listed as before")
+
+        func readings(_ corrections: String) async throws -> [String] {
+            let reply = #"{"translation": "I still haven't paid you back.", "readingCorrections": [\#(corrections)]}"#
+            return try await engine.learn(analysis, backend: CannedBackend(reply: reply, readingMode: .free)).analysis
+                .words.filter { $0.text == "还" }.map(\.pinyin)
+        }
+        let one = #"{"word": "还#\#(first.id)", "pinyin": "hái"}"#
+        #expect(try await readings(one) == ["hái", "huán"])
+        #expect(try await readings(#"{"word": "还", "pinyin": "hái"}"#) == ["hái", "hái"], "a plain word still means every one")
+        let kept = #"{"word": "还#\#(second.id)", "pinyin": "huán"}"#
+        #expect(try await readings(kept + #", {"word": "还", "pinyin": "hái"}"#) == ["hái", "huán"], "a label wins over the plain word")
+        #expect(try await readings(#"{"word": "还#999", "pinyin": "hái"}"#) == ["huán", "huán"], "no such word: nothing changes")
+        #expect(try await readings(#"{"word": "行#\#(first.id)", "pinyin": "háng"}"#) == ["huán", "huán"], "nor for another word's number")
+    }
+
+    @Test func labelsRepeatedWordsInPassagesAndReverseButNotInParts() throws {
+        let analyzer = TestData.analyzer!
+        let source = "我还没吃饭。\n\n请把书还给我。"
+        // Too short to be split by itself.
+        let passages = [Passage(id: 0, text: "我还没吃饭。", leading: ""), Passage(id: 1, text: "请把书还给我。", leading: "\n\n")]
+        let whole = analyzer.analyze(passages, source: source)
+        let ids = whole.words.filter { $0.text == "还" }.map(\.id)
+        #expect(ids.count == 2)
+        let both = Prompts.learn(passages: passages, count: passages.count, analysis: whole, context: "", terms: [], askForCorrections: true, preceding: nil)
+        #expect(ids.allSatisfy { both.user.contains("还#\($0) [huán]") }, "ids are the whole text's, so any batch's answer finds its word")
+
+        let analysis = analyzer.analyze("他还没还我钱。")
+        let reverse = try #require(Prompts.readings(of: analysis, english: "He still hasn't paid me back.", mode: .free))
+        #expect(analysis.words.filter { $0.text == "还" }.allSatisfy { reverse.user.contains("还#\($0.id) [huán]") })
+
+        let part = Prompts.learn(text: "他还没", analysis: analysis, context: "", terms: [], readings: .free)
+        #expect(!part.user.contains("#"), "a part isn't asked about words it may not contain")
+    }
+
     @Test func appliesContextualCorrection() throws {
         let analyzer = TestData.analyzer!
         let engine = LookupEngine(analyzer: analyzer, workspace: Workspace(path: NSTemporaryDirectory()))

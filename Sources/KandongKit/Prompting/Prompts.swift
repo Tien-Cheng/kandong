@@ -3,8 +3,16 @@ import Foundation
 /// What the Backend returns for a Learn Lookup.
 public struct LearnReply: Codable, Hashable, Sendable {
     public struct ReadingCorrection: Codable, Hashable, Sendable {
+        /// As the prompt listed it: "还" for every 还, or "还#3" for the one whose Segment id is 3.
         public var word: String
         public var pinyin: String
+
+        /// The word without its label, and the Segment id the label names.
+        var target: (word: String, id: Int?) {
+            let text = word.trimmingCharacters(in: .whitespaces)
+            guard let mark = text.lastIndex(of: "#"), let id = Int(text[text.index(after: mark)...]) else { return (text, nil) }
+            return (String(text[..<mark]), id)
+        }
     }
 
     public var translation: String
@@ -174,8 +182,29 @@ public enum Prompts {
     readingCorrections: the user gives dictionary pinyin for each word. List only words whose \
     pinyin is WRONG in this context (多音字 such as 了, 行, 得, 长, 重, 还, 着, 地). Give the correct \
     pinyin with tone marks, one space between syllables, citation tones (no tone sandhi). \
-    Usually this list is empty.
+    A word that comes up more than once is listed once for each place, with a number (还#3) and the \
+    words around it: judge each place by itself, and give the word with its number, exactly as \
+    listed. Usually this list is empty.
     """
+
+    /// `ReadingMode.free`: the words and their dictionary readings, for the model to correct. A word
+    /// with more than one reading that comes up again is listed at each place, labelled with its
+    /// Segment id, since each can be read differently (我还没还你). `eachPlace` is false for a part of
+    /// `analysis`, which can't be asked about places it doesn't contain.
+    private static func dictionaryReadings(_ analysis: OfflineAnalysis, eachPlace: Bool = true) -> String {
+        let segments = analysis.segments
+        let counts = Dictionary(analysis.words.map { ($0.text, 1) }, uniquingKeysWith: +)
+        let isLabelled = { (word: Segment) in eachPlace && counts[word.text, default: 0] > 1 && !word.alternativeReadings.isEmpty }
+        let unique = Set(analysis.uniqueWords.map(\.id))
+        return segments.indices.compactMap { index -> String? in
+            let word = segments[index]
+            guard word.isWord else { return nil }
+            guard isLabelled(word) else { return unique.contains(word.id) ? "\(word.text) [\(word.pinyin)]" : nil }
+            let around = segments[max(index - 1, 0)...min(index + 1, segments.count - 1)].map(\.text).joined()
+                .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            return "\(word.text)#\(word.id) [\(word.pinyin)] in \(around)"
+        }.joined(separator: "\n")
+    }
 
     private static let choiceInstructions = """
     readings: the user lists the words that can be read more than one way (多音字 such as 还, 行, 得, \
@@ -258,7 +287,7 @@ public enum Prompts {
             return AIRequest(system: system + "Reply with one JSON object and nothing else: {\(example)}", user: user,
                              schema: passagesSchema(.learn, keys, then: nil), expectedReplyLength: length)
         }
-        user += "\n\nDictionary pinyin:\n" + part.uniqueWords.map { "\($0.text) [\($0.pinyin)]" }.joined(separator: "\n")
+        user += "\n\nDictionary pinyin:\n" + dictionaryReadings(part)
         return AIRequest(
             system: system + "Reply with one JSON object and nothing else:\n{\(example), \"readingCorrections\": [{\"word\": string, \"pinyin\": string}]}\n\n" + correctionsInstructions,
             user: user, schema: passagesSchema(.learn, keys, then: ("readingCorrections", correctionsProperty)), expectedReplyLength: length
@@ -370,8 +399,7 @@ public enum Prompts {
         case .off:
             return AIRequest(system: translateSystem, user: user, schema: translationSchema, expectedReplyLength: replyLength(text), streamField: "translation")
         case .free:
-            let list = analysis.uniqueWords.map { "\($0.text) [\($0.pinyin)]" }.joined(separator: "\n")
-            user += "\n\nDictionary pinyin:\n\(list)"
+            user += "\n\nDictionary pinyin:\n" + dictionaryReadings(analysis, eachPlace: text == analysis.source)
             return AIRequest(system: learnSystem, user: user, schema: learnSchema, expectedReplyLength: replyLength(text), streamField: "translation")
         case .choose:
             break
@@ -405,8 +433,7 @@ public enum Prompts {
         guard mode != .off, !choices.isEmpty else { return nil }
         let user = "English:\n\(english)\n\nChinese:\n\(analysis.source)\n\n"
         if mode == .free {
-            let list = analysis.uniqueWords.map { "\($0.text) [\($0.pinyin)]" }.joined(separator: "\n")
-            return AIRequest(system: readingCorrectionsSystem, user: user + "Dictionary pinyin:\n\(list)", schema: readingCorrectionsSchema)
+            return AIRequest(system: readingCorrectionsSystem, user: user + "Dictionary pinyin:\n" + dictionaryReadings(analysis), schema: readingCorrectionsSchema)
         }
         let list = choices.map { "\($0.key) \($0.word): \($0.options.joined(separator: " | "))" }.joined(separator: "\n")
         return AIRequest(

@@ -790,17 +790,20 @@ public struct LookupEngine: Sendable {
     }
 
     /// Replaces dictionary readings the AI says are wrong in context, keeping the old one as an alternative.
+    /// A correction for one place (还#3) changes only that one, and wins there over one for the word.
     public func applyCorrections(_ corrections: [LearnReply.ReadingCorrection], to analysis: OfflineAnalysis) -> OfflineAnalysis {
         var result = analysis
+        let labelled = Set(corrections.compactMap(\.target.id))
         for correction in corrections {
-            let word = correction.word.trimmingCharacters(in: .whitespaces)
+            let (word, id) = correction.target
             var syllables = correction.pinyin.split(whereSeparator: { $0 == " " || $0 == "'" }).map { Syllable(marked: String($0)) }
             if syllables.count != word.count, let aligned = analyzer.align(text: word, transcription: correction.pinyin) {
                 syllables = aligned
             }
             guard !syllables.isEmpty else { continue }
             for index in result.segments.indices where result.segments[index].isWord
-                && (result.segments[index].text == word || result.segments[index].original == word) {
+                && (result.segments[index].text == word || result.segments[index].original == word)
+                && (id.map { result.segments[index].id == $0 } ?? !labelled.contains(result.segments[index].id)) {
                 let old = result.segments[index]
                 guard Pinyin.display(syllables).lowercased() != old.pinyin.lowercased() else { continue }
                 result.segments[index] = analyzer.reread(old, as: syllables)
