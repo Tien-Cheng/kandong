@@ -253,6 +253,15 @@ public struct AnthropicBackend: AIBackend {
         return collected
     }
 
+    public func answeringModel(for task: AITask) async -> String? {
+        var model = settings.model
+        if model.isEmpty {
+            guard let first = try? resolveModel(in: await models()) else { return nil }
+            model = first.id
+        }
+        return Self.identity("anthropic", baseURL, model, config.reasoning[task])
+    }
+
     private func resolveModel(in catalog: [AnthropicModel]) throws -> AnthropicModel {
         guard let model = settings.model.isEmpty ? catalog.first : catalog.first(where: { $0.id == settings.model }) else {
             throw BackendError.noModel(

@@ -190,6 +190,7 @@ enum PanelSnapshots {
             session.analysis = engine.offline(session.sourceText)
             session.translation = "He still hasn't paid me back."
             session.status = .done
+            session.reusedDate = Date(timeIntervalSince1970: 1_765_500_000)
             session.explanation = "- **Grammar**: 还没 (hái méi) is \"still hasn't\"; the second **还** (huán) is \"to give back\".\n- **Words**: 还钱 (huán qián), to pay money back, e.g. 我明天还你钱。"
         },
         Scenario(name: "explained-table", myLevel: 3, height: 640) { session, engine in

@@ -143,6 +143,15 @@ public struct ChatGPTBackend: AIBackend {
         }
     }
 
+    public func answeringModel(for task: AITask) async -> String? {
+        var model = settings.model
+        if model.isEmpty {
+            guard let first = try? resolveModel(in: await models()) else { return nil }
+            model = first.id
+        }
+        return Self.identity("chatgpt", model, settings.reasoning[task])
+    }
+
     private func resolveModel(in catalog: [ChatGPTModel]) throws -> ChatGPTModel {
         guard let model = settings.model.isEmpty ? catalog.first : catalog.first(where: { $0.id == settings.model }) else {
             throw BackendError.noModel(name: "ChatGPT", hint: settings.model.isEmpty

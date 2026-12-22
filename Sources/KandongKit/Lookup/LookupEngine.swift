@@ -249,6 +249,7 @@ public struct LookupEngine: Sendable {
         let reply: LearnReply
         do {
             reply = try Prompts.parseReadings(try await backend.complete(request))
+            backend.accept(request)
         } catch BackendError.contextTooLong {
             return analysis
         }
@@ -306,6 +307,7 @@ public struct LookupEngine: Sendable {
             // Stopped while measuring: nothing more is sent.
             try Task.checkCancellation()
             let reply = try Prompts.parseReadings(try await backend.complete(request))
+            backend.accept(request)
             result = applyReadings(reply.readings, to: result)
             await progress(result, Set(batch.map(\.id)))
         }
@@ -406,6 +408,8 @@ public struct LookupEngine: Sendable {
                 }
                 let parsed = try Prompts.parsePassages(reply, direction)
                 keep(parsed.texts)
+                // Only one that translated all it was asked for; what's missing is asked for again.
+                if batch.allSatisfy({ result.texts[$0.id] != nil }) { backend.accept(request) }
                 result.corrections += parsed.corrections
                 if result.note.isEmpty { result.note = parsed.note }
                 await progress?(PassageProgress(texts: result.texts))
@@ -523,7 +527,24 @@ public struct LookupEngine: Sendable {
     public func explain(_ text: String, translation: String?, backend: AIBackend, thinking: ThinkingHandler? = nil) -> AsyncThrowingStream<String, Error> {
         var request = explainRequest(text, translation: translation)
         request.onThinking = thinking
-        return backend.respond(to: request)
+        let asked = request
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    var text = ""
+                    for try await delta in backend.respond(to: asked) {
+                        text += delta
+                        continuation.yield(delta)
+                    }
+                    try Task.checkCancellation()
+                    if !Prompts.visibleText(text).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { backend.accept(asked) }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
     }
 
     private func explainRequest(_ text: String, translation: String?) -> AIRequest {
@@ -600,7 +621,9 @@ public struct LookupEngine: Sendable {
                 if pace.isDue() { await show() }
             }
             await show()
-            return try parse(reply, part)
+            let parsed = try parse(reply, part)
+            backend.accept(request)
+            return parsed
         }
 
         var step = steps[steps.count - 1]

@@ -155,6 +155,11 @@ public struct OpenAICompatibleBackend: AIBackend {
 
     public var readingMode: ReadingMode { config.readingMode }
 
+    public func answeringModel(for task: AITask) async -> String? {
+        guard let model = try? await resolveModel() else { return nil }
+        return Self.identity("openai-compatible", baseURL, model, config.reasoning[task])
+    }
+
     /// Seconds a request may take in all. Thinking models can reason for minutes and a stuck one never
     /// stops, so this is a hard limit, with more time for longer texts.
     static func deadline(for request: AIRequest) -> Int {
@@ -313,11 +318,11 @@ public struct OpenAICompatibleBackend: AIBackend {
         }
         let who = "\(name) · \(model)"
         let detector = RepetitionDetector()
-        var reply = "", thinking = "", replyLength = 0, checked = 0, thought = false
+        var reply = "", thinking = "", replyLength = 0, checked = 0, thought = false, ended = false
         for try await line in bytes.lines {
             guard line.hasPrefix("data:") else { continue }
             let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
-            if payload == "[DONE]" { break }
+            if payload == "[DONE]" { ended = true; break }
             guard let json = try? JSONValue.decode(Data(payload.utf8)) else { continue }
             if let message = json["error"]?["message"]?.string {
                 if Self.isContextOverflow(status: 400, body: message) { throw BackendError.contextTooLong }
@@ -344,7 +349,10 @@ public struct OpenAICompatibleBackend: AIBackend {
             if choice?["finish_reason"]?.string == "length" {
                 throw BackendError.cutOff(name: who)
             }
+            if choice?["finish_reason"]?.string != nil { ended = true }
         }
+        // The server hung up without saying it was finished.
+        if !ended { request.onIncomplete?() }
         return .done
     }
 }

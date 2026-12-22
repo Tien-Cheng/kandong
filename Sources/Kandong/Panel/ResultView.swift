@@ -259,11 +259,7 @@ struct ExplanationSection: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                if let other = session.explanationBackend, other.id != session.backendID {
-                    SectionTitle("Explanation · \(other.name)")
-                } else {
-                    SectionTitle("Explanation")
-                }
+                ExplanationHeading(session: session, isExplaining: session.isExplaining) { model.regenerateExplanation(of: session) }
                 MarkdownText(markdown: Prompts.unfenced(Prompts.visibleText(session.explanation)), typeface: model.settings.readingTypeface)
                 if session.isExplanationThinking {
                     ProgressRow(text: "Thinking before it answers…")

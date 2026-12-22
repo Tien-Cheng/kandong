@@ -104,7 +104,7 @@ Plain files in `~/.config/kandong/` (the folder can be changed in Settings). Edi
 - `vocabulary.csv`: saved words with the sentence they came from. Anki can import it directly.
 - `dictionaries/`: add-on dictionaries in CC-CEDICT format (`简体 简体 [pin1 yin1] /meaning/`), whose words are read as words and passed to the AI as a glossary. **Settings → Dictionaries → Technical terms** downloads the [CSET-ETO Chinese Technical Glossary](https://glossary.eto.tech) (about 15,000 AI, chip and science terms; CC BY-NC 4.0, so non-commercial use only) and converts it here. Add your own files too.
 
-History and repeat-sighting counts are kept in `~/Library/Application Support/Kandong/history.sqlite` (90 days by default).
+History, repeat-sighting counts and the AI's answers are kept in `~/Library/Application Support/Kandong/history.sqlite` (90 days by default). Looking up the same text again with the same model, Context, Terms and Thinking shows the earlier answer at once; **Regenerate**, in the menu on the Backend's name in the panel (or beside an Explanation), asks again. Deleting a History entry deletes its answers too.
 
 ## Data
 

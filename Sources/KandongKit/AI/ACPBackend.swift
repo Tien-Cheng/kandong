@@ -52,6 +52,17 @@ public struct ACPBackend: AIBackend {
         }
     }
 
+    public func answeringModel(for task: AITask) async -> String? {
+        guard let spec = try? launchSpec() else { return nil }
+        var model = settings.model
+        if model.isEmpty {
+            // The agent's own default, which may have been changed outside Kandong since the last session.
+            guard let current = try? await capabilities(refresh: true).currentModelID, !current.isEmpty else { return nil }
+            model = current
+        }
+        return Self.identity("acp", spec.executable.path, spec.arguments.joined(separator: " "), model, settings.reasoning[task])
+    }
+
     public func status() async -> BackendStatus {
         await status(refresh: false)
     }
@@ -144,6 +155,7 @@ public struct ACPBackend: AIBackend {
                         }
                     }
 
+                    if stopReason != "end_turn" { request.onIncomplete?() }
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: mapError(error))

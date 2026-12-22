@@ -118,11 +118,7 @@ private struct PassageExplanation: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if state.isExplained {
-                if let other = session.explanationBackend, other.id != session.backendID {
-                    SectionTitle("Explanation · \(other.name)")
-                } else {
-                    SectionTitle("Explanation")
-                }
+                ExplanationHeading(session: session, isExplaining: state.isExplaining) { model.explain(state, of: session, regenerates: true) }
                 MarkdownText(markdown: Prompts.unfenced(Prompts.visibleText(state.explanation)), typeface: model.settings.readingTypeface)
             }
             if state.isThinking {
@@ -133,7 +129,7 @@ private struct PassageExplanation: View {
             if let error = state.explanationError {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(error).font(.callout).foregroundStyle(Sheet.corrected).textSelection(.enabled)
-                    Button("Retry") { model.explain(state, of: session) }
+                    Button("Retry") { model.explain(state, of: session, regenerates: state.regenerates) }
                         .controlSize(.small)
                 }
             }

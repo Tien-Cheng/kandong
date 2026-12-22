@@ -16,6 +16,8 @@ public struct AIRequest: Sendable {
     public var task: AITask
     /// Called once if the model starts thinking before it answers, so the UI can say so.
     public var onThinking: (@Sendable () async -> Void)?
+    /// Called if the reply stopped early in a way that isn't an error: it can be shown, not reused.
+    public var onIncomplete: (@Sendable () -> Void)?
 
     public init(
         system: String, user: String, image: Data? = nil, schema: JSONValue? = nil, expectedReplyLength: Int = 500,
@@ -90,6 +92,11 @@ public protocol AIBackend: Sendable {
     func respond(to request: AIRequest) -> AsyncThrowingStream<String, Error>
     /// Streams the whole reply so far after each step; the last one is the reply.
     func snapshots(of request: AIRequest) -> AsyncThrowingStream<String, Error>
+    /// Where a request for `task` would go, which model would answer it, and how much that would
+    /// think: answers are reused only while this stays the same. Nil when it can't be told.
+    func answeringModel(for task: AITask) async -> String?
+    /// Hears that the reply to `request` was read and is good.
+    func accept(_ request: AIRequest)
 }
 
 extension AIBackend {
@@ -98,6 +105,13 @@ extension AIBackend {
     public func fits(_ request: AIRequest) async -> Bool? { nil }
 
     public func status() async -> BackendStatus { .ready("") }
+
+    public func answeringModel(for task: AITask) async -> String? { nil }
+
+    public func accept(_ request: AIRequest) {}
+
+    /// `answeringModel(for:)` from its parts.
+    static func identity(_ parts: String...) -> String { parts.joined(separator: "\u{1F}") }
 
     public func snapshots(of request: AIRequest) -> AsyncThrowingStream<String, Error> {
         let deltas = respond(to: request)

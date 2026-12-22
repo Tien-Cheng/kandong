@@ -20,6 +20,8 @@ final class PassageState: Identifiable {
     var isExplaining = false
     var isThinking = false
     var explanationError: String?
+    /// Whether the last Explanation asked for was a new one, so Retry asks for that again.
+    @ObservationIgnored var regenerates = false
 
     nonisolated var id: Int { passage.id }
 
@@ -89,6 +91,8 @@ final class LookupSession: Identifiable {
     var hidesSourcePassages = false
     /// Shown again from History: the stored Translation with the dictionary's readings.
     var isReopened = false
+    /// When the Translation was first given, if it's a Reused answer.
+    var reusedDate: Date?
     /// Whether the panel may ask about opening at login: the question about My level was answered before.
     var mayAskOpenAtLogin = false
     /// Message shown instead of a Result (e.g. "No selection").
@@ -105,6 +109,8 @@ final class LookupSession: Identifiable {
     var explanationError: String?
     /// A long text is explained one part at a time; nil until the first Explain.
     var explanationParts: ExplanationParts?
+    /// The user asked for a new Explanation, so none of its parts may be a Reused answer.
+    @ObservationIgnored var regeneratesExplanation = false
 
     /// Whether some of the text is still to be explained (or a part failed and can be retried).
     var hasMoreToExplain: Bool {

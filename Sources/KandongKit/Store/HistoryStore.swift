@@ -14,7 +14,7 @@ public struct HistoryEntry: Identifiable, Hashable, Sendable {
     public let passages: [String]
 }
 
-/// History of Lookups and Encounter counts, in SQLite under Application Support
+/// History of Lookups, Encounter counts and the answers that can be reused, in SQLite under Application Support
 /// (kept out of the Workspace so the app never races an agent editing the CSVs).
 public final class HistoryStore: @unchecked Sendable {
     private var db: OpaquePointer?
@@ -47,6 +47,14 @@ public final class HistoryStore: @unchecked Sendable {
                 count INTEGER NOT NULL,
                 last_seen REAL NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS answers (
+                key TEXT PRIMARY KEY,
+                lookup_text TEXT NOT NULL,
+                reply TEXT NOT NULL,
+                answered_at REAL NOT NULL,
+                last_used REAL NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS answers_lookup ON answers(lookup_text);
             """)
         // Added after the first release.
         let columns = query("PRAGMA table_info(lookups)", []) { Self.string($0, 1) }
@@ -111,13 +119,49 @@ public final class HistoryStore: @unchecked Sendable {
         }
     }
 
+    /// Deletes a Lookup, and every answer about its text.
     public func delete(id: Int64) {
-        locked { run("DELETE FROM lookups WHERE id = ?", [.int(id)]) }
+        locked {
+            run("DELETE FROM answers WHERE lookup_text = (SELECT text FROM lookups WHERE id = ?)", [.int(id)])
+            run("DELETE FROM lookups WHERE id = ?", [.int(id)])
+        }
     }
 
     public func prune(olderThanDays days: Int, now: Date = Date()) {
         let cutoff = now.addingTimeInterval(-Double(days) * 86_400).timeIntervalSince1970
-        locked { run("DELETE FROM lookups WHERE created_at < ?", [.double(cutoff)]) }
+        locked {
+            run("DELETE FROM lookups WHERE created_at < ?", [.double(cutoff)])
+            run("DELETE FROM answers WHERE last_used < ?", [.double(cutoff)])
+        }
+    }
+
+    // MARK: Reused answers
+
+    func hasAnswer(for key: String) -> Bool {
+        locked { !query("SELECT 1 FROM answers WHERE key = ?", [.text(key)]) { _ in true }.isEmpty }
+    }
+
+    /// The answer kept for `key` and when it was given; using it keeps it for longer.
+    func answer(for key: String, now: Date = Date()) -> (reply: String, date: Date)? {
+        locked {
+            let found = query("SELECT reply, answered_at FROM answers WHERE key = ?", [.text(key)]) { row in
+                (reply: Self.string(row, 0), date: Date(timeIntervalSince1970: sqlite3_column_double(row, 1)))
+            }.first
+            if found != nil { run("UPDATE answers SET last_used = ? WHERE key = ?", [.double(now.timeIntervalSince1970), .text(key)]) }
+            return found
+        }
+    }
+
+    func keepAnswer(_ reply: String, for key: String, lookupText: String, date: Date = Date()) {
+        let time = date.timeIntervalSince1970
+        locked {
+            run("INSERT OR REPLACE INTO answers (key, lookup_text, reply, answered_at, last_used) VALUES (?, ?, ?, ?, ?)",
+                [.text(key), .text(lookupText), .text(reply), .double(time), .double(time)])
+        }
+    }
+
+    func forgetAnswers(for keys: Set<String>) {
+        locked { for key in keys { run("DELETE FROM answers WHERE key = ?", [.text(key)]) } }
     }
 
     // MARK: Encounters

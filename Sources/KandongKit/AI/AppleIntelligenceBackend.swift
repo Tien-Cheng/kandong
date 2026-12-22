@@ -142,6 +142,11 @@ public struct AppleIntelligenceBackend: AIBackend {
         }
     }
 
+    /// The model has no name or version of its own; it comes with macOS.
+    public func answeringModel(for task: AITask) async -> String? {
+        Self.identity("apple-intelligence", ProcessInfo.processInfo.operatingSystemVersionString)
+    }
+
     public func supportsImages() async -> Bool {
         // Image input is new in macOS 27; on 26, screenshots fall back to on-device OCR.
         guard #available(macOS 27, *) else { return false }

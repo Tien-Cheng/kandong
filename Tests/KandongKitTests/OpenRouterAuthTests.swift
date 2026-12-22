@@ -27,6 +27,29 @@ import CryptoKit
         #expect(OAuthPKCE.codeChallenge(for: verifier) == query["code_challenge"])
     }
 
+    /// A server that hangs up partway: what came is shown, but isn't an answer to reuse. Without a
+    /// model set, answers belong to the first one the server lists.
+    @Test func marksAStreamThatJustStopsAndNamesTheFirstModel() async throws {
+        var config = BackendConfig.openAI(.other)
+        config.openAI?.baseURL = "https://example.com/v1"
+        let backend = OpenAICompatibleBackend(config: config, apiKey: "k", urlSession: OpenRouterStubProtocol.session())
+        let piece = "data: {\"choices\":[{\"delta\":{\"content\":\"Hel\"}}]}\n\n"
+        for (ending, isIncomplete) in [("", true), ("data: [DONE]\n\n", false), ("data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n", false)] {
+            OpenRouterStubProtocol.setHandler { request in
+                request.url!.path.hasSuffix("/models")
+                    ? (200, #"{"data": [{"id": "first"}, {"id": "second"}]}"#, "application/json") : (200, piece + ending, "text/event-stream")
+            }
+            nonisolated(unsafe) var marked = false
+            var request = AIRequest(system: "s", user: "u", task: .explain)
+            request.onIncomplete = { marked = true }
+            #expect(try await backend.complete(request) == "Hel")
+            #expect(marked == isIncomplete)
+        }
+        #expect(await backend.answeringModel(for: .explain)?.contains("first") == true)
+        OpenRouterStubProtocol.setHandler { _ in (200, #"{"data": [{"id": "second"}]}"#, "application/json") }
+        #expect(await backend.answeringModel(for: .explain)?.contains("second") == true)
+    }
+
     @Test func wrongCallbackPathIsRejectedWith404AndListenerKeepsWaiting() async throws {
         let fixture = OpenRouterAuthFixture()
         let auth = OpenRouterAuth(urlSession: fixture.network())
