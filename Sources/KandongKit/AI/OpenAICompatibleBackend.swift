@@ -155,6 +155,15 @@ public struct OpenAICompatibleBackend: AIBackend {
 
     public var readingMode: ReadingMode { config.readingMode }
 
+    public func answeringModel(for task: AITask) async -> AnsweringModel? {
+        var model = settings.model
+        if model.isEmpty {
+            guard let first = try? await availableModels().first, first.contains(where: { !$0.isWhitespace }) else { return nil }
+            model = first
+        }
+        return AnsweringModel("openai-compatible", baseURL, model, config.reasoning[task], found: settings.model.isEmpty ? model : nil)
+    }
+
     /// Seconds a request may take in all. Thinking models can reason for minutes and a stuck one never
     /// stops, so this is a hard limit, with more time for longer texts.
     static func deadline(for request: AIRequest) -> Int {
@@ -217,7 +226,8 @@ public struct OpenAICompatibleBackend: AIBackend {
 
     private func answer(_ request: AIRequest, continuation: AsyncThrowingStream<String, Error>.Continuation) async throws {
         let lmStudioModels = isLMStudio ? try? await LMStudio.models(baseURL: baseURL) : nil
-        let model = try await resolveModel(lmStudioModels: lmStudioModels)
+        let model: String
+        if let found = request.model { model = found } else { model = try await resolveModel(lmStudioModels: lmStudioModels) }
         var options = options(for: request, model: model, lmStudioModels: lmStudioModels)
         while true {
             guard case .rejected(let status, let body) = try await stream(request, model: model, options: options, continuation: continuation) else { return }
@@ -313,11 +323,11 @@ public struct OpenAICompatibleBackend: AIBackend {
         }
         let who = "\(name) · \(model)"
         let detector = RepetitionDetector()
-        var reply = "", thinking = "", replyLength = 0, checked = 0, thought = false
+        var reply = "", thinking = "", replyLength = 0, checked = 0, thought = false, ended = false, finish: String?
         for try await line in bytes.lines {
             guard line.hasPrefix("data:") else { continue }
             let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
-            if payload == "[DONE]" { break }
+            if payload == "[DONE]" { ended = true; break }
             guard let json = try? JSONValue.decode(Data(payload.utf8)) else { continue }
             if let message = json["error"]?["message"]?.string {
                 if Self.isContextOverflow(status: 400, body: message) { throw BackendError.contextTooLong }
@@ -344,7 +354,10 @@ public struct OpenAICompatibleBackend: AIBackend {
             if choice?["finish_reason"]?.string == "length" {
                 throw BackendError.cutOff(name: who)
             }
+            if let reason = choice?["finish_reason"]?.string, !reason.isEmpty { finish = reason }
         }
+        // Stopped for another reason (a content filter, say), or hung up without saying it was finished.
+        if finish.map({ $0 != "stop" }) ?? !ended { request.onIncomplete?() }
         return .done
     }
 }

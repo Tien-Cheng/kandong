@@ -16,6 +16,10 @@ public struct AIRequest: Sendable {
     public var task: AITask
     /// Called once if the model starts thinking before it answers, so the UI can say so.
     public var onThinking: (@Sendable () async -> Void)?
+    /// The model that must answer, when it was just looked up because none is set (`AnsweringModel.found`).
+    public var model: String?
+    /// Called if the reply stopped early in a way that isn't an error: it can be shown, not reused.
+    public var onIncomplete: (@Sendable () -> Void)?
 
     public init(
         system: String, user: String, image: Data? = nil, schema: JSONValue? = nil, expectedReplyLength: Int = 500,
@@ -74,6 +78,20 @@ public enum BackendStatus: Equatable, Sendable {
     }
 }
 
+/// Who would answer a request: answers are reused only while this stays the same.
+public struct AnsweringModel: Equatable, Sendable {
+    /// Where the request would go, the model, and how much it would think.
+    public var identity: String
+    /// The model, if it had to be looked up. The request must then be sent to this very one: looked
+    /// up again, it may be another by then.
+    public var found: String?
+
+    init(_ identity: String..., found: String? = nil) {
+        self.identity = identity.joined(separator: "\u{1F}")
+        self.found = found
+    }
+}
+
 /// The AI answering a Lookup.
 public protocol AIBackend: Sendable {
     /// Short label for the panel badge, e.g. "ChatGPT · gpt-6.1-sol".
@@ -90,6 +108,10 @@ public protocol AIBackend: Sendable {
     func respond(to request: AIRequest) -> AsyncThrowingStream<String, Error>
     /// Streams the whole reply so far after each step; the last one is the reply.
     func snapshots(of request: AIRequest) -> AsyncThrowingStream<String, Error>
+    /// Who would answer a request for `task`; nil when it can't be told.
+    func answeringModel(for task: AITask) async -> AnsweringModel?
+    /// Hears that the reply to `request` was read and used, and whether it's good enough to show again.
+    func accept(_ request: AIRequest, isKeepable: Bool)
 }
 
 extension AIBackend {
@@ -98,6 +120,10 @@ extension AIBackend {
     public func fits(_ request: AIRequest) async -> Bool? { nil }
 
     public func status() async -> BackendStatus { .ready("") }
+
+    public func answeringModel(for task: AITask) async -> AnsweringModel? { nil }
+
+    public func accept(_ request: AIRequest, isKeepable: Bool) {}
 
     public func snapshots(of request: AIRequest) -> AsyncThrowingStream<String, Error> {
         let deltas = respond(to: request)

@@ -94,6 +94,15 @@ enum PanelSnapshots {
         session.status = .done
     }
 
+    /// Reopened from History after its Backend was removed, with Explain just pressed.
+    private static func missBackend(_ session: LookupSession) {
+        session.isReopened = true
+        session.isBackendMissing = true
+        session.backend = BackendConfig(id: "", name: "Ollama · qwen3", type: .openAICompatible)
+        session.backendLabel = "Ollama · qwen3"
+        session.backendQuestion = { _, _ in }
+    }
+
     private static let article = [
         ("新能源汽车今年的销量又创下了新的纪录。根据行业协会上周公布的数据，前十个月国内一共卖出了1280万辆，比去年同期增长了32%，其中纯电动车占了六成以上。",
          "New-energy vehicle sales have set another record this year. According to figures the industry association released last week, 12.8 million were sold in China in the first ten months, up 32% on the same period last year, and more than 60% of them were fully electric."),
@@ -190,7 +199,16 @@ enum PanelSnapshots {
             session.analysis = engine.offline(session.sourceText)
             session.translation = "He still hasn't paid me back."
             session.status = .done
+            session.reusedDate = Date(timeIntervalSince1970: 1_765_500_000)
             session.explanation = "- **Grammar**: 还没 (hái méi) is \"still hasn't\"; the second **还** (huán) is \"to give back\".\n- **Words**: 还钱 (huán qián), to pay money back, e.g. 我明天还你钱。"
+        },
+        Scenario(name: "backend-missing", myLevel: 3, height: 480) { session, engine in
+            openAtLogin(session, engine)
+            missBackend(session)
+        },
+        Scenario(name: "long-backend-missing", myLevel: 3, height: 760) { session, engine in
+            readArticle(session, engine)
+            missBackend(session)
         },
         Scenario(name: "explained-table", myLevel: 3, height: 640) { session, engine in
             session.sourceText = "为每个 Backend 按需启动一个预热的子进程，"

@@ -192,6 +192,7 @@ public struct LookupEngine: Sendable {
                 if Self.isUntranslated(english: parsed.translation, source: part) { throw BackendError.untranslated }
                 return parsed
             },
+            isKeepable: { Self.isKeepable(english: $0.translation, source: $1) },
             progress: { replies, total, current in
                 await progress?(LookupProgress(completedParts: replies.count, totalParts: total,
                                                translation: Self.join(replies.map { ($0.text, $0.reply.translation) }, separator: " ", then: current)))
@@ -226,6 +227,7 @@ public struct LookupEngine: Sendable {
                 if !parsed.chinese.containsHan, Self.needsTranslation(english: part) { throw BackendError.untranslated }
                 return parsed
             },
+            isKeepable: { Self.isKeepable(chinese: $0.chinese, source: $1) },
             progress: { replies, total, current in
                 await progress?(LookupProgress(completedParts: replies.count, totalParts: total,
                                                translation: Self.join(replies.map { ($0.text, $0.reply.chinese) }, separator: "", then: current)))
@@ -248,7 +250,9 @@ public struct LookupEngine: Sendable {
         try Task.checkCancellation()
         let reply: LearnReply
         do {
-            reply = try Prompts.parseReadings(try await backend.complete(request))
+            let text = try await backend.complete(request)
+            reply = try Prompts.parseReadings(text)
+            backend.accept(request, isKeepable: Prompts.answersReadings(text, to: request))
         } catch BackendError.contextTooLong {
             return analysis
         }
@@ -305,7 +309,9 @@ public struct LookupEngine: Sendable {
             guard let request = Prompts.readings(of: part, english: english, mode: .choose), await backend.fits(request) != false else { continue }
             // Stopped while measuring: nothing more is sent.
             try Task.checkCancellation()
-            let reply = try Prompts.parseReadings(try await backend.complete(request))
+            let text = try await backend.complete(request)
+            let reply = try Prompts.parseReadings(text)
+            backend.accept(request, isKeepable: Prompts.answersReadings(text, to: request))
             result = applyReadings(reply.readings, to: result)
             await progress(result, Set(batch.map(\.id)))
         }
@@ -406,6 +412,13 @@ public struct LookupEngine: Sendable {
                 }
                 let parsed = try Prompts.parsePassages(reply, direction)
                 keep(parsed.texts)
+                // Only one that translated all it was asked for; what's missing is asked for again.
+                if batch.allSatisfy({ result.texts[$0.id] != nil }) {
+                    backend.accept(request, isKeepable: Prompts.answersReadings(reply, to: request) && batch.allSatisfy { passage in
+                        let text = result.texts[passage.id] ?? ""
+                        return direction == .learn ? Self.isKeepable(english: text, source: passage.text) : Self.isKeepable(chinese: text, source: passage.text)
+                    })
+                }
                 result.corrections += parsed.corrections
                 if result.note.isEmpty { result.note = parsed.note }
                 await progress?(PassageProgress(texts: result.texts))
@@ -523,7 +536,24 @@ public struct LookupEngine: Sendable {
     public func explain(_ text: String, translation: String?, backend: AIBackend, thinking: ThinkingHandler? = nil) -> AsyncThrowingStream<String, Error> {
         var request = explainRequest(text, translation: translation)
         request.onThinking = thinking
-        return backend.respond(to: request)
+        let asked = request
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    var text = ""
+                    for try await delta in backend.respond(to: asked) {
+                        text += delta
+                        continuation.yield(delta)
+                    }
+                    try Task.checkCancellation()
+                    backend.accept(asked, isKeepable: !Self.isBlank(Prompts.visibleText(text)))
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
     }
 
     private func explainRequest(_ text: String, translation: String?) -> AIRequest {
@@ -575,6 +605,7 @@ public struct LookupEngine: Sendable {
         thinking: ThinkingHandler? = nil,
         request: (_ part: String, _ preceding: String?, PromptStep) -> AIRequest,
         parse: (_ reply: String, _ part: String) throws -> Reply,
+        isKeepable: (Reply, _ part: String) -> Bool,
         progress: (_ done: [(text: String, reply: Reply)], _ total: Int?, _ current: String?) async -> Void
     ) async throws -> [(text: String, reply: Reply)] {
         var done: [(text: String, reply: Reply)] = []
@@ -600,7 +631,9 @@ public struct LookupEngine: Sendable {
                 if pace.isDue() { await show() }
             }
             await show()
-            return try parse(reply, part)
+            let parsed = try parse(reply, part)
+            backend.accept(request, isKeepable: isKeepable(parsed, part) && Prompts.answersReadings(reply, to: request))
+            return parsed
         }
 
         var step = steps[steps.count - 1]
@@ -675,6 +708,26 @@ public struct LookupEngine: Sendable {
         return copied || cutShort
     }
 
+    /// Whether a Translation is worth showing again. Stricter than `isUntranslated`, which lets a few
+    /// characters copied back be shown: asking again may do better.
+    static func isKeepable(english reply: String, source: String) -> Bool {
+        guard !isBlank(reply) else { return false }
+        let sourceHan = source.filter(\.isHan).count
+        guard sourceHan > 0, reply.filter(\.isHan).count >= sourceHan else { return true }
+        // All the Chinese is still there: only English added to it says it was translated.
+        let latin: (String) -> Int = { $0.filter { $0.isLetter && !$0.isHan }.count }
+        return latin(reply) > latin(source)
+    }
+
+    static func isKeepable(chinese reply: String, source: String) -> Bool {
+        guard !isBlank(reply) else { return false }
+        // Changing only the punctuation isn't translating it.
+        let words: (String) -> String = { $0.filter { $0.isLetter || $0.isNumber } }
+        return words(reply) != words(source) || !needsTranslation(english: String(source.map { $0.isHan ? " " : $0 }))
+    }
+
+    private static func isBlank(_ text: String) -> Bool { text.allSatisfy(\.isWhitespace) }
+
     /// Whether English has words to translate, beyond URLs, @mentions, #hashtags and numbers that are
     /// kept as they are.
     static func needsTranslation(english: String) -> Bool {
@@ -722,12 +775,8 @@ public struct LookupEngine: Sendable {
             guard key.hasPrefix("w"), let id = Int(key.dropFirst()),
                   let index = result.segments.firstIndex(where: { $0.id == id && $0.isWord }) else { continue }
             let old = result.segments[index]
-            // Tone marks matter (dé, děi, de), spacing and case don't.
-            let same = { (a: String, b: String) in
-                a.precomposedStringWithCanonicalMapping.lowercased().filter { !$0.isWhitespace }
-                    == b.precomposedStringWithCanonicalMapping.lowercased().filter { !$0.isWhitespace }
-            }
-            guard !same(reading, old.pinyin), let match = old.alternativeReadings.first(where: { same($0, reading) }) else { continue }
+            guard !Prompts.isSameReading(reading, old.pinyin),
+                  let match = old.alternativeReadings.first(where: { Prompts.isSameReading($0, reading) }) else { continue }
             var syllables = match.split(separator: " ").map { Syllable(marked: String($0)) }
             if syllables.count != old.text.count, let aligned = analyzer.align(text: old.text, transcription: match) {
                 syllables = aligned

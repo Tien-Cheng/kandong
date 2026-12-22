@@ -604,10 +604,10 @@ private actor Reports {
 @Suite struct PassageHistoryTests {
     @Test func keepsPassages() throws {
         let store = try HistoryStore.inMemory()
-        let id = store.record(source: .selection, direction: .learn, text: "长")
+        let id = try #require(store.record(source: .selection, direction: .learn, text: "长"))
         store.setTranslation(id: id, translation: "One. Two.", backend: "B", passages: ["One.", "", "Two."])
         #expect(store.recent().first?.passages == ["One.", "", "Two."])
-        let short = store.record(source: .selection, direction: .learn, text: "短", date: Date().addingTimeInterval(5))
+        let short = try #require(store.record(source: .selection, direction: .learn, text: "短", date: Date().addingTimeInterval(5)))
         store.setTranslation(id: short, translation: "Short", backend: "B")
         #expect(store.recent().first?.passages == [])
     }

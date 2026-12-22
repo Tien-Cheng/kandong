@@ -89,6 +89,13 @@ final class LookupSession: Identifiable {
     var hidesSourcePassages = false
     /// Shown again from History: the stored Translation with the dictionary's readings.
     var isReopened = false
+    /// The Backend that answered it is gone, or no longer on this Mac.
+    var isBackendMissing = false
+    /// What to do once the user says which Backend to use instead.
+    /// Given the session, rather than holding on to it.
+    var backendQuestion: (@MainActor (LookupSession, BackendConfig) -> Void)?
+    /// When the Translation was first given, if it's a Reused answer.
+    var reusedDate: Date?
     /// Whether the panel may ask about opening at login: the question about My level was answered before.
     var mayAskOpenAtLogin = false
     /// Message shown instead of a Result (e.g. "No selection").
@@ -105,6 +112,8 @@ final class LookupSession: Identifiable {
     var explanationError: String?
     /// A long text is explained one part at a time; nil until the first Explain.
     var explanationParts: ExplanationParts?
+    /// A Regenerate of the Explanation with parts still to come.
+    @ObservationIgnored var explanationRegeneration: Regeneration?
 
     /// Whether some of the text is still to be explained (or a part failed and can be retried).
     var hasMoreToExplain: Bool {

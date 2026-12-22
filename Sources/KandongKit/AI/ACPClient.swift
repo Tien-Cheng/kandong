@@ -101,6 +101,8 @@ public enum ACPError: LocalizedError, Equatable, Sendable {
 
 /// Events streamed by an active ACP `session/prompt` turn.
 enum ACPTurnEvent: Sendable {
+    /// The session's model, before it answers.
+    case answering(model: String?)
     case text(String)
     case thought
 }
@@ -320,6 +322,7 @@ actor ACPProcess {
         try Task.checkCancellation()
         guard generation == turn else { throw ACPError.processExited("ACP server stopped.") }
         cachedCapabilities = activeCaps
+        onEvent(.answering(model: activeCaps.currentModelID))
         sessionHandlers[sessionID] = onEvent
         let response = try await request("session/prompt", [
             "sessionId": .string(sessionID),

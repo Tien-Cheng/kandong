@@ -52,6 +52,18 @@ public struct ACPBackend: AIBackend {
         }
     }
 
+    public func answeringModel(for task: AITask) async -> AnsweringModel? {
+        guard let spec = try? launchSpec() else { return nil }
+        var model = settings.model
+        if model.isEmpty {
+            // The agent's own default, which may have been changed outside Kandong since the last session.
+            guard let current = try? await capabilities(refresh: true).currentModelID, !current.isEmpty else { return nil }
+            model = current
+        }
+        return AnsweringModel("acp", spec.executable.path, spec.arguments.joined(separator: " "), model, settings.reasoning[task],
+                              found: settings.model.isEmpty ? model : nil)
+    }
+
     public func status() async -> BackendStatus {
         await status(refresh: false)
     }
@@ -106,6 +118,8 @@ public struct ACPBackend: AIBackend {
                                     if state.append(delta) {
                                         continuation.yield(delta)
                                     }
+                                case .answering(let model):
+                                    state.model = model
                                 case .thought:
                                     state.markThinking()
                                 }
@@ -144,6 +158,9 @@ public struct ACPBackend: AIBackend {
                         }
                     }
 
+                    // The agent's default isn't forced on it (not every agent takes a model by name), so
+                    // one that changed since it was looked up answers, but not for reuse.
+                    if stopReason != "end_turn" || (request.model != nil && state.model != request.model) { request.onIncomplete?() }
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: mapError(error))
@@ -249,6 +266,7 @@ private final class StreamState: @unchecked Sendable {
     private var notifiedThinking = false
     private var buffer = ""
     private var repeating = false
+    private var answering: String?
 
     init(source: String, onThinking: (@Sendable () async -> Void)?) {
         self.source = source
@@ -257,6 +275,12 @@ private final class StreamState: @unchecked Sendable {
 
     var accumulated: String {
         lock.withLock { buffer }
+    }
+
+    /// The model of the session that answers.
+    var model: String? {
+        get { lock.withLock { answering } }
+        set { lock.withLock { answering = newValue } }
     }
 
     var isRepeating: Bool {

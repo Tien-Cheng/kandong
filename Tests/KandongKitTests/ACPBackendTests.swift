@@ -493,6 +493,38 @@ struct ACPBackendTests {
         await pool.stopAll()
     }
 
+    @Test func aReplyCutShortIsMarkedIncomplete() async throws {
+        let pool = ACPProcessPool()
+        for (mode, expected) in [("max-tokens", true), ("ok", false)] {
+            let marked = Marked()
+            var request = AIRequest(system: "Explain", user: "你好", task: .explain)
+            request.onIncomplete = { marked.set() }
+            _ = try await makeFakeBackend(id: mode, mode: mode, pool: pool).complete(request)
+            #expect(marked.isSet == expected, "\(mode)")
+        }
+        await pool.stopAll()
+    }
+
+    @Test func theAgentsOwnModelTellsAnswersApart() async throws {
+        let pool = ACPProcessPool()
+        let backend = makeFakeBackend(mode: "ok", pool: pool)
+        #expect(backend.settings.model.isEmpty)
+        let model = try await backend.capabilities().currentModelID
+        let identity = await backend.answeringModel(for: .translate)
+        #expect(model != nil)
+        #expect(identity?.found == model)
+        // One that's no longer the default still answers, but not for reuse.
+        for (expected, isMarked) in [(model, false), ("another", true)] {
+            let marked = Marked()
+            var request = AIRequest(system: "Translate", user: "你好")
+            request.model = expected
+            request.onIncomplete = { marked.set() }
+            #expect(try await backend.complete(request).contains("Hello world"))
+            #expect(marked.isSet == isMarked)
+        }
+        await pool.stopAll()
+    }
+
     @Test func explicitRefreshReprobesWhileOrdinaryCallsUseCache() async throws {
         let pool = ACPProcessPool()
         defer { Task { await pool.stopAll() } }
@@ -612,4 +644,11 @@ struct LiveACPTests {
             }
         }
     }
+}
+
+private final class Marked: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+    func set() { lock.withLock { value = true } }
+    var isSet: Bool { lock.withLock { value } }
 }

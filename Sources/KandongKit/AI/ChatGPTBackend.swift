@@ -143,6 +143,15 @@ public struct ChatGPTBackend: AIBackend {
         }
     }
 
+    public func answeringModel(for task: AITask) async -> AnsweringModel? {
+        var model = settings.model
+        if model.isEmpty {
+            guard let first = try? resolveModel(in: await models()) else { return nil }
+            model = first.id
+        }
+        return AnsweringModel("chatgpt", model, settings.reasoning[task], found: settings.model.isEmpty ? model : nil)
+    }
+
     private func resolveModel(in catalog: [ChatGPTModel]) throws -> ChatGPTModel {
         guard let model = settings.model.isEmpty ? catalog.first : catalog.first(where: { $0.id == settings.model }) else {
             throw BackendError.noModel(name: "ChatGPT", hint: settings.model.isEmpty
@@ -193,9 +202,10 @@ public struct ChatGPTBackend: AIBackend {
         let operation = Task {
             try Task.checkCancellation()
             if let generation = credential.generation { try await validate?(credential.accountID, generation) }
-            let model = try resolveModel(in: await catalog(token: credential.token))
+            let model: String
+            if let found = request.model { model = found } else { model = try resolveModel(in: await catalog(token: credential.token)).id }
             if let generation = credential.generation { try await validate?(credential.accountID, generation) }
-            try await stream(request, model: model.id, token: credential.token, continuation: continuation)
+            try await stream(request, model: model, token: credential.token, continuation: continuation)
             if let generation = credential.generation { try await validate?(credential.accountID, generation) }
         }
         cancellation.install(operation)

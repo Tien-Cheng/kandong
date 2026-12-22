@@ -140,7 +140,7 @@ struct SettingsView: View {
         } header: {
             Text("History")
         } footer: {
-            Text("Lookups and how often you meet saved words are kept on this Mac only.")
+            Text("Lookups, the AI's answers (reused when you look the same thing up again) and how often you meet saved words are kept on this Mac only. Deleting a lookup from History deletes its answers too.")
         }
     }
 

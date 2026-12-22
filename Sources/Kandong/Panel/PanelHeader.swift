@@ -70,8 +70,14 @@ private struct BackendBadge: View {
 
     var body: some View {
         let isLocal = session.backendIsLocal
-        let where_ = isLocal ? "Text stays on this Mac" : "Text is sent to \(session.backendLabel)"
+        let where_ = session.isBackendMissing ? "No longer set up" : isLocal ? "Text stays on this Mac" : "Text is sent to \(session.backendLabel)"
+        let answered = session.reusedDate.map { "Answered \($0.formatted(.dateTime.day().month(.abbreviated)))" }
         Menu {
+            Section {
+                if let answered { Text(answered) }
+                Button("Regenerate") { model.regenerate(session) }
+                    .disabled(!model.canRegenerate(session))
+            }
             Section("Try with") {
                 ForEach(model.settings.backends.filter { $0.id != session.backendID }) { config in
                     Button {
@@ -104,8 +110,8 @@ private struct BackendBadge: View {
         .menuIndicator(.hidden)
         .frame(maxWidth: 160)
         .fixedSize(horizontal: false, vertical: true)
-        .help("\(session.backendLabel) · \(where_). Click to try another Backend.")
-        .accessibilityLabel("Answered by \(session.backend.name). \(where_)")
+        .help("\(session.backendLabel) · \(where_).\(answered.map { " \($0)." } ?? "") Click to regenerate or try another Backend.")
+        .accessibilityLabel("Answered by \(session.backend.name). \(where_)\(answered.map { ". \($0)" } ?? "")")
         .task { if model.statuses.isEmpty { await model.refreshStatuses() } }
     }
 }

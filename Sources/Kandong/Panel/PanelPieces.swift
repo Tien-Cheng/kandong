@@ -119,6 +119,30 @@ struct SectionTitle: View {
     }
 }
 
+/// An Explanation's heading, with a button to ask for a new one.
+struct ExplanationHeading: View {
+    let session: LookupSession
+    let isExplaining: Bool
+    let regenerate: () -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let other = session.explanationBackend, other.id != session.backendID {
+                SectionTitle("Explanation · \(other.name)")
+            } else {
+                SectionTitle("Explanation")
+            }
+            Spacer(minLength: 4)
+            Button("Regenerate", systemImage: "arrow.clockwise", action: regenerate)
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .controlSize(.small)
+                .disabled(isExplaining || session.status == .translating)
+                .help("Regenerate this explanation")
+        }
+    }
+}
+
 struct ProgressRow: View {
     let text: String
 

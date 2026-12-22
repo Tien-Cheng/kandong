@@ -46,6 +46,14 @@ A natural rendering of the whole text in the other language; a long text's is ke
 Grammar and usage notes about the text, or about one Passage of a long text, produced only when asked for.
 _Avoid_: Analysis, breakdown
 
+**Reused answer**:
+An earlier answer (a Translation, its readings or an Explanation) shown again because the same model was asked exactly the same thing.
+_Avoid_: Cached result, saved answer (Save is for Vocabulary)
+
+**Regenerate**:
+Ask the Backend again and replace the Reused answer.
+_Avoid_: Refresh, retry (asking again after a failure)
+
 **Pass-through token**:
 A non-Chinese fragment (English word, @mention, hashtag, URL) left untouched: no pinyin, no gloss.
 

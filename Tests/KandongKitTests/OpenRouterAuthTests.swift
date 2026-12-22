@@ -27,6 +27,62 @@ import CryptoKit
         #expect(OAuthPKCE.codeChallenge(for: verifier) == query["code_challenge"])
     }
 
+    /// A server that hangs up partway: what came is shown, but isn't an answer to reuse. Without a
+    /// model set, answers belong to the first one the server lists.
+    @Test func marksAStreamThatJustStopsAndNamesTheFirstModel() async throws {
+        var config = BackendConfig.openAI(.other)
+        config.openAI?.baseURL = "https://example.com/v1"
+        let backend = OpenAICompatibleBackend(config: config, apiKey: "k", urlSession: OpenRouterStubProtocol.session())
+        let piece = "data: {\"choices\":[{\"delta\":{\"content\":\"Hel\"}}]}\n\n"
+        for (ending, isIncomplete) in [("", true), ("data: [DONE]\n\n", false), ("data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n", false),
+                                       ("data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"content_filter\"}]}\n\ndata: [DONE]\n\n", true)] {
+            OpenRouterStubProtocol.setHandler { request in
+                request.url!.path.hasSuffix("/models")
+                    ? (200, #"{"data": [{"id": "first"}, {"id": "second"}]}"#, "application/json") : (200, piece + ending, "text/event-stream")
+            }
+            nonisolated(unsafe) var marked = false
+            var request = AIRequest(system: "s", user: "u", task: .explain)
+            request.onIncomplete = { marked = true }
+            #expect(try await backend.complete(request) == "Hel")
+            #expect(marked == isIncomplete)
+        }
+        #expect(await backend.answeringModel(for: .explain)?.found == "first")
+        OpenRouterStubProtocol.setHandler { _ in (200, #"{"data": [{"id": "second"}]}"#, "application/json") }
+        #expect(await backend.answeringModel(for: .explain)?.found == "second")
+        // Not a name, or not a list: no telling who would answer.
+        for (status, body) in [(200, #"{"data": [{"id": ""}]}"#), (200, #"{"data": [{"id": " "}]}"#), (500, #"{"data": [{"id": "first"}]}"#)] {
+            OpenRouterStubProtocol.setHandler { _ in (status, body, "application/json") }
+            #expect(await backend.answeringModel(for: .explain) == nil)
+        }
+    }
+
+    /// The first model listed changes with every look: the answer must still be kept under its own model.
+    @Test func neverReusesAnotherModelsAnswer() async throws {
+        var config = BackendConfig.openAI(.other)
+        config.openAI?.baseURL = "https://example.com/v1"
+        let base = OpenAICompatibleBackend(config: config, apiKey: "k", urlSession: OpenRouterStubProtocol.session())
+        let store = try HistoryStore.inMemory()
+        let id = try #require(store.record(source: .selection, direction: .learn, text: "你好"))
+        nonisolated(unsafe) var looks = 0
+        OpenRouterStubProtocol.setHandler { request in
+            if request.url!.path.hasSuffix("/models") {
+                looks += 1
+                return (200, #"{"data": [{"id": "\#(["A", "B", "A"][(looks - 1) % 3])"}]}"#, "application/json")
+            }
+            let model = (try? JSONValue.decode(request.httpBody ?? Data()))?["model"]?.string ?? "?"
+            return (200, "data: {\"choices\":[{\"delta\":{\"content\":\"from \(model)\"}}]}\n\ndata: [DONE]\n\n", "text/event-stream")
+        }
+        let request = AIRequest(system: "s", user: "u")
+        for expected in ["from A", "from B", "from A"] {
+            let backend = ReusingBackend(base, store: store, lookupText: "你好", lookupID: id)
+            #expect(try await backend.complete(request) == expected)
+            backend.accept(request, isKeepable: true)
+        }
+        // One look each, and the third was a Reused answer.
+        #expect(looks == 3)
+        #expect(OpenRouterStubProtocol.requests().filter { $0.url!.path.hasSuffix("/chat/completions") }.count == 2)
+    }
+
     @Test func wrongCallbackPathIsRejectedWith404AndListenerKeepsWaiting() async throws {
         let fixture = OpenRouterAuthFixture()
         let auth = OpenRouterAuth(urlSession: fixture.network())
