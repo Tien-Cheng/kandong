@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v0.1.0 to build, sign and publish Kandong-0.1.0.zip as a GitHub Release, then
+# Push a tag like v0.1.0 to build, sign and publish Kandong-0.1.0.zip and Kandong.dmg as a GitHub Release, then
 # point the Homebrew cask at it. Tags with a "-" (v0.2.0-beta.1) skip the cask. See RELEASING.md.
 on:
   push:
@@ -38,6 +38,13 @@ jobs:
           ditto -c -k --keepParent build/Kandong.app "$zip"
           shasum -a 256 "$zip" > "$zip.sha256"
           echo "zip=$zip" >> "$GITHUB_OUTPUT"
+      # For people installing the first time: its window shows how to get past Gatekeeper. The name has
+      # no version, so releases/latest/download/Kandong.dmg is always the newest.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Package the disk image
+        run: scripts/make-dmg.sh build/Kandong.app Kandong.dmg
       - name: Sign the update for Sparkle
         # Installed copies update from releases/latest/download/appcast.xml; prereleases get none.
         if: ${{ !contains(github.ref_name, '-') }}
@@ -63,9 +70,12 @@ jobs:
           cat > notes.md <<'NOTES'
           ## Install
 
-          1. Unzip and move **Kandong.app** to Applications.
-          2. Open it once. macOS blocks it because it isn't notarized, so go to **System Settings → Privacy & Security** and click **Open Anyway**.
-          3. Grant **Accessibility** when asked (and **Screen Recording** for region capture).
+          1. Download **Kandong.dmg** below, open it and drag **Kandong** to **Applications**.
+          2. Open Kandong. macOS blocks it the first time because it isn't notarized by Apple. Click **Done**, not **Move to Trash**.
+          3. Go to **System Settings → Privacy & Security**, scroll down to **Security**, click **Open Anyway** and confirm.
+          4. Grant **Accessibility** when asked (and **Screen Recording** for region capture).
+
+          Stuck? [See the steps with pictures](https://github.com/Tien-Cheng/kandong#install).
 
           Updating: Kandong 0.4.0 and later update themselves (menu bar → Check for Updates…). For earlier versions, quit Kandong and replace the app. Permissions carry over between releases.
 
@@ -74,7 +84,7 @@ jobs:
           prerelease=() appcast=()
           [[ "$GITHUB_REF_NAME" == *-* ]] && prerelease=(--prerelease)
           [[ -f appcast.xml ]] && appcast=(appcast.xml)
-          gh release create "$GITHUB_REF_NAME" "$ZIP" "$ZIP.sha256" "${appcast[@]}" "${prerelease[@]}" \
+          gh release create "$GITHUB_REF_NAME" Kandong.dmg "$ZIP" "$ZIP.sha256" "${appcast[@]}" "${prerelease[@]}" \
             --title "Kandong ${GITHUB_REF_NAME}" --notes-file notes.md --generate-notes --verify-tag
       - name: Check out the Homebrew tap
         if: ${{ !contains(github.ref_name, '-') }}
@@ -97,6 +107,7 @@ jobs:
           # Kandong updates itself (Sparkle), so brew shouldn't count it as outdated.
           grep -q '^  auto_updates true' Casks/kandong.rb || perl -pi -e 's/^(  depends_on macos: .*)$/  auto_updates true\n$1/' Casks/kandong.rb
           sed -i '' -E "s/^    Translations .*/    Translations use Apple Intelligence (turn it on in System Settings); ChatGPT and LM Studio also work./" Casks/kandong.rb
+          sed -i '' -E "s/^    Open it once, then go to .*/    Open it, click \"Done\" (not \"Move to Trash\"), then go to System Settings → Privacy \& Security and click \"Open Anyway\"./" Casks/kandong.rb
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "kandong $version"

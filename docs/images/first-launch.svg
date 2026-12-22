@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="410" viewBox="0 0 880 410" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Opening Kandong the first time</title>
+  <desc id="d">Illustration. First, in the message saying Kandong was not opened, click Done, not Move to Trash. Then, in System Settings, Privacy and Security, click Open Anyway next to Kandong.</desc>
+  <rect x=".5" y=".5" width="879" height="409" rx="16" fill="#eef1f6" stroke="#d5dae3"/>
+
+  <circle cx="42" cy="40" r="14" fill="#2160c8"/><text x="42" y="45" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+  <text x="66" y="46" font-size="17" font-weight="700" fill="#1a1f2b">Click Done</text>
+  <rect x="58" y="74" width="280" height="306" rx="20" fill="#fff" stroke="#cbd1dc"/>
+  <rect x="82" y="96" width="50" height="50" rx="12" fill="#1a2130"/>
+  <path d="M98 115l9 8 9-8" fill="none" stroke="#4d8eff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="82" y="176" font-size="15" font-weight="700" fill="#1a1f2b">“Kandong.app” Not Opened</text>
+  <text font-size="13" fill="#4b5260"><tspan x="82" y="200">Apple could not verify “Kandong.app”</tspan><tspan x="82" y="219">is free of malware that may harm your</tspan><tspan x="82" y="238">Mac or compromise your privacy.</tspan></text>
+  <rect x="82" y="262" width="232" height="36" rx="18" fill="#dfe3ea"/>
+  <text x="198" y="285" font-size="14" fill="#6b7280" text-anchor="middle">Move to Trash</text>
+  <rect x="82" y="312" width="232" height="36" rx="18" fill="#dfe3ea"/>
+  <rect x="77" y="307" width="242" height="46" rx="23" fill="none" stroke="#2160c8" stroke-width="3"/>
+  <text x="198" y="335" font-size="14" font-weight="700" fill="#1a1f2b" text-anchor="middle">Done</text>
+
+  <circle cx="412" cy="40" r="14" fill="#2160c8"/><text x="412" y="45" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+  <text x="436" y="46" font-size="17" font-weight="700" fill="#1a1f2b">Click Open Anyway</text>
+  <rect x="398" y="74" width="454" height="306" rx="16" fill="#fff" stroke="#cbd1dc"/>
+  <path d="M398 90a16 16 0 0 1 16-16h106v306H414a16 16 0 0 1-16-16z" fill="#f4f6f9"/>
+  <path d="M520 74v306" stroke="#dde1e8"/>
+  <circle cx="418" cy="94" r="5" fill="#c3c9d4"/><circle cx="434" cy="94" r="5" fill="#c3c9d4"/><circle cx="450" cy="94" r="5" fill="#c3c9d4"/>
+  <g fill="#d5dae3"><rect x="414" y="124" width="70" height="9" rx="4.5"/><rect x="414" y="150" width="84" height="9" rx="4.5"/><rect x="414" y="176" width="60" height="9" rx="4.5"/><rect x="414" y="254" width="76" height="9" rx="4.5"/><rect x="414" y="280" width="64" height="9" rx="4.5"/></g>
+  <rect x="406" y="200" width="106" height="36" rx="8" fill="#2160c8"/>
+  <text font-size="12" font-weight="600" fill="#fff"><tspan x="414" y="215">Privacy</tspan><tspan x="414" y="230">&amp; Security</tspan></text>
+  <text x="540" y="108" font-size="15" font-weight="700" fill="#1a1f2b">Privacy &amp; Security</text>
+  <g fill="#e6e9ef"><rect x="540" y="126" width="292" height="30" rx="8"/><rect x="540" y="164" width="292" height="30" rx="8"/></g>
+  <text x="540" y="230" font-size="14" font-weight="700" fill="#1a1f2b">Security</text>
+  <rect x="540" y="244" width="292" height="112" rx="10" fill="#f4f6f9" stroke="#dde1e8"/>
+  <text font-size="13" fill="#4b5260"><tspan x="556" y="270">“Kandong.app” was blocked to</tspan><tspan x="556" y="288">protect your Mac.</tspan></text>
+  <rect x="700" y="310" width="116" height="30" rx="8" fill="#dfe3ea"/>
+  <rect x="695" y="305" width="126" height="40" rx="12" fill="none" stroke="#2160c8" stroke-width="3"/>
+  <text x="758" y="330" font-size="13" font-weight="700" fill="#1a1f2b" text-anchor="middle">Open Anyway</text>
+</svg>

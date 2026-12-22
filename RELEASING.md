@@ -1,12 +1,18 @@
 # Releasing
 
-Pushing a `v*` tag runs [`release.yml`](.github/workflows/release.yml): it tests, builds `Kandong.app`, signs it with the "Kandong Self-Signed" certificate, publishes `Kandong-<version>.zip` as a GitHub Release with an `appcast.xml` for self-update (see [ADR 0007](docs/adr/0007-self-update-with-sparkle.md)), and updates the cask in [Tien-Cheng/homebrew-tap](https://github.com/Tien-Cheng/homebrew-tap). Installed copies (0.4.0 and later) find the new release within a day through `releases/latest/download/appcast.xml`.
+Pushing a `v*` tag runs [`release.yml`](.github/workflows/release.yml): it tests, builds `Kandong.app`, signs it with the "Kandong Self-Signed" certificate, publishes `Kandong-<version>.zip` and `Kandong.dmg` as a GitHub Release with an `appcast.xml` for self-update (see [ADR 0007](docs/adr/0007-self-update-with-sparkle.md)), and updates the cask in [Tien-Cheng/homebrew-tap](https://github.com/Tien-Cheng/homebrew-tap). Installed copies (0.4.0 and later) find the new release within a day through `releases/latest/download/appcast.xml`.
 
 ```sh
 git tag v0.2.0 && git push origin v0.2.0
 ```
 
 Tags with a `-` (`v0.2.0-beta.1`) are published as prereleases with no appcast, and leave the cask alone, so installed copies don't update to them.
+
+## The disk image
+
+`Kandong.dmg` is for installing by hand: its window shows how to get past Gatekeeper (`scripts/make-dmg.sh`; edit the steps in `scripts/dmg/make-background.swift`). Its name has no version, so `releases/latest/download/Kandong.dmg` always works. Self-update and Homebrew use the zip.
+
+To test the first launch as a new user, download the DMG in a browser, which marks it as quarantined; one built locally isn't blocked.
 
 ## macOS 26
 
