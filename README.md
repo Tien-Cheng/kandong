@@ -6,13 +6,13 @@ Read the Chinese that's already on your screen. Highlight it in any Mac app, or 
 
 <img src="docs/images/hero.png" width="720" alt="A chat with 上次的钱我还没还你，今晚我请你吃火锅，行吗？ highlighted, and Kandong’s panel below it with tone-coloured pinyin, the translation “I still haven’t paid you back for last time. How about I treat you to hot pot tonight?” and two new words">
 
-**[Install](#install)** · [Use](#use) · [AI backends](docs/backends.md) · [Build from source](#build-from-source)
+**[Install](#install)** · [Website](https://kandong.tiencheng.dev) · [Use](#use) · [AI backends](docs/backends.md) · [Build from source](#build-from-source)
 
 ## Install
 
-Needs macOS 26 or later.
+Needs macOS 26 or later. New to this? [The install page](https://kandong.tiencheng.dev/install/) has a picture of each step.
 
-1. **Download** Kandong from [the latest release](https://github.com/Tien-Cheng/kandong/releases/latest): `Kandong.dmg`, or the `.zip` for 0.9.0 and earlier. Open it and move **Kandong** to **Applications**.
+1. **Download** [Kandong.dmg](https://github.com/Tien-Cheng/kandong/releases/latest/download/Kandong.dmg). Open it and move **Kandong** to **Applications**.
 2. **Open Kandong.** macOS blocks it the first time and says "Kandong.app" Not Opened. Click **Done**, not **Move to Trash** (or **Move to Bin**).
 3. **Allow it.** Go to **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to Kandong. Click **Open Anyway** again in the message that follows, and enter your password if asked.
 4. **Grant Accessibility** when Kandong asks, so it can read the text you highlight. It asks for **Screen Recording** when you first capture a region.
