@@ -39,6 +39,24 @@ jobs:
           path: Kandong.zip
           retention-days: 1
 
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+
   # Kandong supports macOS 26 but needs Xcode 27 to build, and no hosted runner has both, so the
   # build above is launched on macOS 26 to catch anything 27-only that's linked unconditionally.
   launch-macos-26:

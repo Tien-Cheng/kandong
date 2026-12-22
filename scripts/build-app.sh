@@ -79,6 +79,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>SUEnableAutomaticChecks</key><true/>
   <key>SUAutomaticallyUpdate</key><true/>
   <key>SUScheduledCheckInterval</key><integer>86400</integer>
+  <key>KandongReportURL</key><string>${KANDONG_REPORT_URL:-https://kandong-reports.tiencheng-oh.workers.dev}</string>
   <key>NSHumanReadableCopyright</key><string>Dictionary: CC-CEDICT (CC BY-SA 4.0). HSK lists: complete-hsk-vocabulary (MIT).</string>
 </dict>
 </plist>

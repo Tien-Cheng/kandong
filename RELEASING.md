@@ -33,6 +33,18 @@ Secrets on this repo (Settings → Secrets and variables → Actions):
 | `TAP_DEPLOY_KEY` | Private half of an SSH key whose public half is a **write** deploy key on `Tien-Cheng/homebrew-tap`. |
 | `SPARKLE_ED_PRIVATE_KEY` | Sparkle's EdDSA private key, which signs each update. Export it with Sparkle's `generate_keys --account kandong -x key.txt`, then `gh secret set SPARKLE_ED_PRIVATE_KEY < key.txt` and delete the file. |
 
+## The feedback relay
+
+Feedback goes through a Cloudflare Worker, `kandong-reports` (`worker/`), which files it as issues on the private `Tien-Cheng/kandong-reports` (see [ADR 0012](docs/adr/0012-feedback-through-a-relay.md)). Releases don't deploy it. After changing it, **deploy it before releasing an app that needs the change**:
+
+```sh
+cd worker && pnpm install && pnpm test && pnpm run deploy
+```
+
+- **The token:** the `GITHUB_TOKEN` secret is a fine-grained token with only Issues: read and write, on only `kandong-reports`. When it expires, Feedback fails with "Kandong's report service isn't working right now": make a new one and run `pnpm wrangler secret put GITHUB_TOKEN`.
+- **Spam:** set `ACCEPTING_REPORTS` to `"false"` in `wrangler.jsonc` and deploy.
+- **Its address** is in every installed copy (`KandongReportURL` in `scripts/build-app.sh`), so it has to keep working. To try a local relay, run `pnpm dev` and build with `KANDONG_REPORT_URL=http://localhost:8787`.
+
 ## The update key
 
 Installed copies only accept an update signed by the EdDSA key whose public half is `SUPublicEDKey` in `scripts/build-app.sh`. The private half is in your login Keychain (account `kandong`, created by Sparkle's `generate_keys`). **Don't lose it either:** without it, installed copies can't update, and users would have to download a new version by hand. Back it up with `generate_keys --account kandong -x` and store the file somewhere safe. Sparkle's tools come in its release tarball (`Sparkle-2.10.0.tar.xz`, `bin/`).

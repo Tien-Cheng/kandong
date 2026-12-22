@@ -1,0 +1,280 @@
+{"app_name":"Kandong","timestamp":"2026-10-13 08:24:09.00 +0800","app_version":"0.1.0","slice_uuid":"99d4c613-6aa9-3571-abd3-0e4e4cdabce9","build_version":"10","platform":1,"bundleID":"com.tiencheng.kandong","share_with_app_devs":0,"is_first_party":0,"bug_type":"309","os_version":"macOS 27.0.1 (26A434)","roots_installed":0,"name":"Kandong","incident_id":"71929B95-ECF8-4DC1-9B9E-6380AF70BCB4"}
+{
+ "incident": "71929B95-ECF8-4DC1-9B9E-6380AF70BCB4",
+ "cpuType": "ARM-64",
+ "exception": {
+  "codes": "0x0000000000000001, 0x0000000102b3ace8",
+  "rawCodes": [
+   1,
+   4340296936
+  ],
+  "type": "EXC_BREAKPOINT",
+  "signal": "SIGTRAP"
+ },
+ "termination": {
+  "flags": 0,
+  "code": 5,
+  "namespace": "SIGNAL",
+  "indicator": "Trace/BPT trap: 5",
+  "byProc": "exc handler",
+  "byPid": 36973
+ },
+ "faultingThread": 0,
+ "threads": [
+  {
+   "triggered": true,
+   "id": 27791094,
+   "queue": "com.apple.main-thread",
+   "frames": [
+    {
+     "imageOffset": 27880,
+     "sourceFile": "/<compiler-generated>",
+     "symbol": "Swift runtime failure: Unexpectedly found nil while implicitly unwrapping an Optional value",
+     "imageIndex": 0,
+     "symbolLocation": 0,
+     "inline": true
+    },
+    {
+     "imageOffset": 27880,
+     "sourceLine": 57,
+     "sourceFile": "AppDelegate.swift",
+     "symbol": "specialized AppDelegate.application(_:open:)",
+     "imageIndex": 0,
+     "symbolLocation": 4840
+    },
+    {
+     "imageOffset": 15072,
+     "sourceFile": "/<compiler-generated>",
+     "symbol": "AppDelegate.application(_:open:)",
+     "imageIndex": 0,
+     "symbolLocation": 8,
+     "inline": true
+    },
+    {
+     "imageOffset": 15072,
+     "sourceLine": 42,
+     "sourceFile": "/<compiler-generated>",
+     "symbol": "@objc AppDelegate.application(_:open:)",
+     "imageIndex": 0,
+     "symbolLocation": 84
+    },
+    {
+     "imageOffset": 4099880,
+     "symbol": "withWindowOrderingObserverHeuristic",
+     "symbolLocation": 320,
+     "imageIndex": 2
+    },
+    {
+     "imageOffset": 4098772,
+     "symbol": "-[NSApplication(NSAppleEventHandling) _openURLs:requestedBySourceApp:completionHandler:]",
+     "symbolLocation": 988,
+     "imageIndex": 2
+    },
+    {
+     "imageOffset": 4104372,
+     "symbol": "__60-[NSApplication(NSAppleEventHandling) _handleAEGetURLEvent:]_block_invoke",
+     "symbolLocation": 108,
+     "imageIndex": 2
+    },
+    {
+     "imageOffset": 4042944,
+     "symbol": "__102-[NSApplication _reopenWindowsAsNecessaryIncludingRestorableState:withFullFidelity:completionHandler:]_block_invoke",
+     "symbolLocation": 96,
+     "imageIndex": 2
+    },
+    {
+     "imageOffset": 1413048,
+     "symbol": "__97-[NSDocumentController(NSInternal) _autoreopenDocumentsIgnoringExpendable:withCompletionHandler:]_block_invoke_3",
+     "symbolLocation": 176,
+     "imageIndex": 2
+    },
+    {
+     "imageOffset": 1411216,
+     "symbol": "-[NSDocumentController(NSInternal) _autoreopenDocumentsIgnoringExpendable:withCompletionHandler:]",
+     "symbolLocation": 644,
+     "imageIndex": 2
+    },
+    {
+     "imageOffset": 4042792,
+     "symbol": "-[NSApplication _reopenWindowsAsNecessaryIncludingRestorableState:withFullFidelity:completionHandler:]",
+     "symbolLocation": 472,
+     "imageIndex": 2
+    },
+    {
+     "imageOffset": 4104240,
+     "symbol": "-[NSApplication(NSAppleEventHandling) _handleAEGetURLEvent:]",
+     "symbolLocation": 160,
+     "imageIndex": 2
+    },
+    {
+     "imageOffset": 260952,
+     "symbol": "-[NSApplication(NSAppleEventHandling) _handleCoreEvent:withReplyEvent:]",
+     "symbolLocation": 684,
+     "imageIndex": 2
+    },
+    {
+     "imageOffset": 205324,
+     "symbol": "-[NSAppleEventManager dispatchRawAppleEvent:withRawReply:handlerRefCon:]",
+     "symbolLocation": 316,
+     "imageIndex": 3
+    },
+    {
+     "imageOffset": 204804,
+     "symbol": "_NSAppleEventManagerGenericHandler",
+     "symbolLocation": 80,
+     "imageIndex": 3
+    },
+    {
+     "imageOffset": 46396,
+     "imageIndex": 4
+    },
+    {
+     "imageOffset": 44956,
+     "imageIndex": 4
+    },
+    {
+     "imageOffset": 18956,
+     "symbol": "aeProcessAppleEvent",
+     "symbolLocation": 484,
+     "imageIndex": 4
+    },
+    {
+     "imageOffset": 91220,
+     "symbol": "AEProcessAppleEvent",
+     "symbolLocation": 68,
+     "imageIndex": 5
+    },
+    {
+     "imageOffset": 235456,
+     "symbol": "_DPSNextEvent",
+     "symbolLocation": 1288,
+     "imageIndex": 2
+    },
+    {
+     "imageOffset": 9115464,
+     "symbol": "-[NSApplication(NSEventRouting) _nextEventMatchingEventMask:untilDate:inMode:dequeue:]",
+     "symbolLocation": 780,
+     "imageIndex": 2
+    },
+    {
+     "imageOffset": 9114220,
+     "symbol": "-[NSApplication(NSEventRouting) nextEventMatchingMask:untilDate:inMode:dequeue:]",
+     "symbolLocation": 292,
+     "imageIndex": 2
+    },
+    {
+     "imageOffset": 182540,
+     "symbol": "-[NSApplication run]",
+     "symbolLocation": 396,
+     "imageIndex": 2
+    },
+    {
+     "imageOffset": 7172,
+     "sourceLine": 9,
+     "sourceFile": "main.swift",
+     "symbol": "closure #1 in ",
+     "imageIndex": 0,
+     "symbolLocation": 100
+    },
+    {
+     "imageOffset": 7340,
+     "sourceFile": "/<compiler-generated>",
+     "symbol": "specialized thunk for @callee_guaranteed () -> (@out A, @error @owned Error)",
+     "imageIndex": 0,
+     "symbolLocation": 16,
+     "inline": true
+    },
+    {
+     "imageOffset": 7340,
+     "sourceFile": "/<compiler-generated>",
+     "symbol": "partial apply for specialized thunk for @callee_guaranteed () -> (@out A, @error @owned Error)",
+     "imageIndex": 0,
+     "symbolLocation": 16,
+     "inline": true
+    },
+    {
+     "imageOffset": 7340,
+     "sourceFile": "/<compiler-generated>",
+     "symbol": "specialized closure #1 in static MainActor.assumeIsolated<A>(_:file:line:)",
+     "imageIndex": 0,
+     "symbolLocation": 16,
+     "inline": true
+    },
+    {
+     "imageOffset": 7340,
+     "sourceFile": "/<compiler-generated>",
+     "symbol": "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+     "symbolLocation": 132,
+     "imageIndex": 0
+    },
+    {
+     "imageOffset": 7048,
+     "sourceLine": 4,
+     "sourceFile": "main.swift",
+     "symbol": "main",
+     "imageIndex": 0,
+     "symbolLocation": 72
+    },
+    {
+     "imageOffset": 204416,
+     "symbol": "start",
+     "symbolLocation": 6688,
+     "imageIndex": 6
+    }
+   ]
+  }
+ ],
+ "usedImages": [
+  {
+   "name": "Kandong",
+   "path": "/Users/USER/*/Kandong.app/Contents/MacOS/Kandong",
+   "arch": "arm64"
+  },
+  {
+   "name": "libobjc-trampolines.dylib",
+   "path": "/usr/lib/libobjc-trampolines.dylib",
+   "arch": "arm64e"
+  },
+  {
+   "name": "AppKit",
+   "path": "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+   "arch": "arm64e"
+  },
+  {
+   "name": "Foundation",
+   "path": "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+   "arch": "arm64e"
+  },
+  {
+   "name": "AE",
+   "path": "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/AE.framework/Versions/A/AE",
+   "arch": "arm64e"
+  },
+  {
+   "name": "HIToolbox",
+   "path": "/System/Library/Frameworks/Carbon.framework/Versions/A/Frameworks/HIToolbox.framework/Versions/A/HIToolbox",
+   "arch": "arm64e"
+  },
+  {
+   "name": "dyld",
+   "path": "/usr/lib/dyld",
+   "arch": "arm64e"
+  },
+  {},
+  {
+   "name": "libsystem_kernel.dylib",
+   "path": "/usr/lib/system/libsystem_kernel.dylib",
+   "arch": "arm64e"
+  },
+  {
+   "name": "CoreFoundation",
+   "path": "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+   "arch": "arm64e"
+  },
+  {
+   "name": "libsystem_pthread.dylib",
+   "path": "/usr/lib/system/libsystem_pthread.dylib",
+   "arch": "arm64e"
+  }
+ ]
+}

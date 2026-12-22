@@ -12,6 +12,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let windowState = MainWindowState()
     /// Sparkle, once launched (nil when running from `swift run`).
     private(set) var updater: Updater?
+    /// Where Feedback goes (nil when running from `swift run`).
+    private let reportClient = Reporting.client
+    private lazy var feedbackWindow = reportClient.map(FeedbackWindowController.init)
+    private lazy var crashWindow = reportClient.map(FeedbackWindowController.init)
+    private var crashInbox: CrashInbox?
 
     // The model exists before launch finishes: a kandong:// link that launched the app arrives
     // between will- and didFinishLaunching.
@@ -21,7 +26,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        setUpEditMenu()
         setUpStatusItem()
+        if canSendFeedback { watchForCrashes() }
         if Updater.isAvailable { updater = Updater() }
         if !Permissions.accessibilityGranted {
             // Opened at login, Kandong keeps quiet: the menu says what's missing.
@@ -89,17 +96,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func setUpStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        let image = NSImage(systemSymbolName: "character.book.closed.zh", accessibilityDescription: "Kandong")
-            ?? NSImage(systemSymbolName: "character.bubble", accessibilityDescription: "Kandong")
-        image?.isTemplate = true
-        statusItem.button?.image = image
+        statusItem.button?.image = StatusIcon.image(hasDot: false)
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
     }
 
+    /// Never shown, since Kandong has no menu bar of its own, but without it ⌘C, ⌘V and ⌘Z do nothing
+    /// in Kandong's text fields.
+    private func setUpEditMenu() {
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let item = NSMenuItem()
+        item.submenu = edit
+        let menu = NSMenu()
+        // The first item is always the app's own menu.
+        menu.addItem(NSMenuItem())
+        menu.addItem(item)
+        NSApp.mainMenu = menu
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        guard let crashInbox, crashInbox.hasUnseen else { return }
+        crashInbox.markSeen()
+        statusItem.button?.image = StatusIcon.image(hasDot: false)
+    }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        if crashInbox?.crashes.isEmpty == false {
+            menu.addItem(menuItem("⚠︎ Kandong quit unexpectedly. Report…", #selector(reportCrash)))
+            menu.addItem(.separator())
+        }
         let hotkeys = model.settings.hotkeys
         func item(_ title: String, _ action: HotkeyAction, local: Bool = false) -> NSMenuItem {
             let menuItem = NSMenuItem(title: title, action: #selector(runAction(_:)), keyEquivalent: "")
@@ -132,6 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             menu.addItem(menuItem("Check for Updates…", #selector(checkForUpdates)))
         }
+        if canSendFeedback { menu.addItem(menuItem("Send Feedback…", #selector(sendFeedback))) }
         if !Permissions.accessibilityGranted {
             menu.addItem(menuItem("⚠︎ Accessibility needed…", #selector(openSettings)))
         }
@@ -167,6 +201,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func quit() { NSApp.terminate(nil) }
     @objc private func checkForUpdates() { updater?.checkForUpdates() }
     @objc private func restartToUpdate() { updater?.restartToUpdate() }
+
+    // MARK: Feedback
+
+    var canSendFeedback: Bool { reportClient != nil }
+
+    @objc private func sendFeedback() { showFeedback() }
+
+    /// Opens Send Feedback, about `session` if it's given. What was already written stays.
+    func showFeedback(about session: LookupSession? = nil) {
+        guard let feedbackWindow else { return }
+        let system = Reporting.systemInfo(backend: session?.backend ?? model.settings.backend(local: false))
+        if let session, let draft = feedbackWindow.draft, draft.status != .sent, draft.status != .sending {
+            draft.kind = .problem
+            draft.lookup = session.excerpt
+            draft.includesLookup = false
+            draft.system = system
+        }
+        feedbackWindow.show {
+            let draft = FeedbackDraft(system: system)
+            draft.lookup = session?.excerpt
+            return draft
+        }
+    }
+
+    /// Looks for crashes once Kandong has settled, and again later if macOS was still writing the report.
+    private func watchForCrashes() {
+        let inbox = CrashInbox()
+        crashInbox = inbox
+        Task {
+            for delay in [3, 60] where inbox.crashes.isEmpty {
+                try? await Task.sleep(for: .seconds(delay))
+                inbox.check()
+                statusItem.button?.image = StatusIcon.image(hasDot: inbox.hasUnseen)
+            }
+        }
+    }
+
+    @objc private func reportCrash() {
+        guard let crashInbox, !crashInbox.crashes.isEmpty else { return }
+        crashWindow?.show({
+            FeedbackDraft(system: Reporting.systemInfo(backend: model.settings.backend(local: false)), crashes: crashInbox.crashes)
+        }, onResolve: { crashInbox.resolve() })
+    }
 
     // MARK: Main window
 

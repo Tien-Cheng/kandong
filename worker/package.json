@@ -1,0 +1,17 @@
+{
+  "name": "kandong-reports",
+  "private": true,
+  "type": "module",
+  "description": "Files Kandong's crash reports and feedback as GitHub issues. See docs/adr/0012-feedback-through-a-relay.md.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.11",
+    "wrangler": "4.151.0"
+  }
+}

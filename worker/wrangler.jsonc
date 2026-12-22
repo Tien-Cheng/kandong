@@ -1,0 +1,22 @@
+// The report relay: Kandong posts crash reports and feedback here, and it files them as issues
+// on GITHUB_REPO (private, so reporters' notes aren't public) with a fine-grained token (`wrangler secret put GITHUB_TOKEN`). See RELEASING.md.
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "kandong-reports",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-10-01",
+	"workers_dev": true,
+	"observability": { "enabled": true },
+	"vars": {
+		"GITHUB_REPO": "Tien-Cheng/kandong-reports",
+		// "false" turns reporting off (e.g. during spam) without a new app release.
+		"ACCEPTING_REPORTS": "true"
+	},
+	// Crash signature → issue number, so repeats of a crash land on one issue. Clear it when
+	// GITHUB_REPO changes, since the numbers belong to the old repo.
+	"kv_namespaces": [{ "binding": "CRASH_ISSUES", "id": "d63601db8bce45749bf24104ba9c2b2b" }],
+	"ratelimits": [
+		{ "name": "PER_IP_LIMITER", "namespace_id": "4201", "simple": { "limit": 3, "period": 60 } },
+		{ "name": "GLOBAL_LIMITER", "namespace_id": "4202", "simple": { "limit": 30, "period": 60 } }
+	]
+}

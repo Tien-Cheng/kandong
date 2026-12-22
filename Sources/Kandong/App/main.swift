@@ -59,6 +59,16 @@ MainActor.assumeIsolated {
         }
         app.run()
     }
+    if let flag = CommandLine.arguments.firstIndex(of: "--render-feedback") {
+        let arguments = CommandLine.arguments.dropFirst(flag + 1)
+        app.setActivationPolicy(.prohibited)
+        Task { @MainActor in
+            await ReportSnapshots.render(to: URL(fileURLWithPath: arguments.first ?? "feedback-snapshots"),
+                                         crash: arguments.dropFirst().first.map { URL(fileURLWithPath: $0) })
+            exit(0)
+        }
+        app.run()
+    }
     // A debug flag this build doesn't know must not start the real app, with its shortcuts and History.
     if let unknown = CommandLine.arguments.dropFirst().first(where: { $0.hasPrefix("--") }) {
         print("Unknown option \(unknown)")
