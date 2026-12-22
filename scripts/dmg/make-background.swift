@@ -3,6 +3,7 @@
 // Writes scripts/dmg/background.png and background@2x.png; run it after editing and commit both.
 import AppKit
 
+// Nothing below y = 425: Finder covers it with the path and status bars if the user shows them.
 let size = NSSize(width: 640, height: 500)
 let ink = NSColor(srgbRed: 0.10, green: 0.12, blue: 0.17, alpha: 1)
 let muted = NSColor(srgbRed: 0.35, green: 0.38, blue: 0.44, alpha: 1)
@@ -40,16 +41,16 @@ func render(scale: CGFloat, to path: String) throws {
     blue.setStroke(); arrow.stroke()
 
     NSColor.white.setFill()
-    NSBezierPath(roundedRect: NSRect(x: 28, y: 224, width: 584, height: 222), xRadius: 14, yRadius: 14).fill()
-    draw("macOS will block Kandong the first time", 18, .bold, in: NSRect(x: 52, y: 240, width: 540, height: 26))
-    draw("That's expected: it isn't notarized by Apple. You only do this once.", 13, .regular, muted, in: NSRect(x: 52, y: 266, width: 540, height: 20))
+    NSBezierPath(roundedRect: NSRect(x: 28, y: 214, width: 584, height: 206), xRadius: 14, yRadius: 14).fill()
+    draw("macOS will block Kandong the first time", 18, .bold, in: NSRect(x: 52, y: 230, width: 540, height: 26))
+    draw("That's expected: it isn't notarized by Apple. You only do this once.", 13, .regular, muted, in: NSRect(x: 52, y: 256, width: 540, height: 20))
 
     let steps = [
         "Open Kandong from Applications. When macOS says “Not Opened”, click **Done** (not Move to Trash).",
         "Open **System Settings → Privacy & Security** and scroll down to Security.",
         "Next to Kandong, click **Open Anyway**, then confirm.",
     ]
-    var y: CGFloat = 298
+    var y: CGFloat = 288
     for (index, step) in steps.enumerated() {
         blue.setFill()
         NSBezierPath(ovalIn: NSRect(x: 52, y: y, width: 24, height: 24)).fill()
@@ -57,7 +58,7 @@ func render(scale: CGFloat, to path: String) throws {
         number.draw(at: NSPoint(x: 64 - number.size().width / 2, y: y + 12 - number.size().height / 2))
         let height: CGFloat = index == 0 ? 40 : 20
         draw(step, 14, in: NSRect(x: 88, y: y + 3, width: 500, height: height))
-        y += height + 18
+        y += height + 14
     }
     try bitmap.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path))
 }
