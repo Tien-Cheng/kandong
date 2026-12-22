@@ -10,8 +10,9 @@ struct TranslationText: View {
             .font(.title3)
             .lineSpacing(2)
             .textSelection(.enabled)
+            // No accessibilityLabel: on selectable text, SwiftUI looks it up in an endless loop and crashes
+            // when VoiceOver, or anything else, reads the panel.
             .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityLabel("Translation: \(text)")
     }
 }
 
