@@ -27,7 +27,7 @@ Metro wayfinding. A sentence is a line, each character is a stop, and its sound 
 ## Rules
 
 - **Yellow means go, or you are here.** Only the Download plate, the train, shortcut keys and the "try it" band are yellow.
-- **The black plate is a side trip**, such as Star on GitHub. It never competes with Download.
+- **The black plate is a side trip**, such as Star on GitHub. It never competes with Download. Its outlined form (`.plate.quiet`) is for a second side trip beside it, such as Buy me a coffee.
 - **Blue fields are station signs.** Use them for the page's main message and the first-launch notice.
 - **Tone colours only mark tones**, always with the tone mark. On light ground they are slightly darker than the app's so small pinyin stays readable. On black they use the app's dark-mode values.
 - **A capsule-shaped stop is an interchange:** the same character with another sound in this sentence (还 hái, huán).

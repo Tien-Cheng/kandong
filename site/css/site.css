@@ -62,6 +62,9 @@ code { font: 500 .88em/1.5 ui-monospace, Menlo, monospace; }
 .plate { display: inline-flex; align-items: center; gap: .55em; justify-self: start; background: #14181d; color: #fff; border: 2px solid #14181d; border-radius: 8px; padding: .8em 1.1em .75em; font-weight: 800; font-size: 22px; line-height: 1; text-decoration: none; white-space: nowrap; }
 .plate svg { width: 1.2em; margin-top: -.15em; }
 .plate:hover { background: #2b333b; }
+.plate.quiet { background: transparent; color: var(--ink); }
+.plate.quiet:hover { background: var(--panel); }
+.plates { display: grid; gap: 12px; justify-self: start; } .plates .plate { justify-self: stretch; }
 @media (prefers-color-scheme: dark) { .plate { border-color: #6b7782; } }
 .star { padding: clamp(52px, 6vw, 88px) var(--edge); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 28px clamp(28px, 5vw, 80px); }
 .star p { margin-top: 14px; color: var(--soft); } .star b { color: var(--ink); }

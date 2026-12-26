@@ -6,7 +6,7 @@ Read the Chinese that's already on your screen. Highlight it in any Mac app, or 
 
 <img src="docs/images/hero.png" width="720" alt="A chat with 上次的钱我还没还你，今晚我请你吃火锅，行吗？ highlighted, and Kandong’s panel below it with tone-coloured pinyin, the translation “I still haven’t paid you back for last time. How about I treat you to hot pot tonight?” and two new words">
 
-**[Install](#install)** · [Website](https://kandong.tiencheng.dev) · [Use](#use) · [AI backends](docs/backends.md) · [Build from source](#build-from-source)
+**[Install](#install)** · [Website](https://kandong.tiencheng.dev) · [Use](#use) · [AI backends](docs/backends.md) · [Build from source](#build-from-source) · [Buy me a coffee](https://buymeacoffee.com/tiencheng)
 
 ## Install
 
