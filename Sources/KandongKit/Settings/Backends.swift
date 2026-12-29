@@ -3,6 +3,7 @@ import Foundation
 /// How Kandong talks to a Backend.
 public enum BackendType: String, Codable, Sendable {
     case appleIntelligence
+    case appleTranslate
     case chatGPT
     case anthropic
     case openAICompatible
@@ -171,6 +172,7 @@ public struct BackendConfig: Codable, Hashable, Sendable, Identifiable {
     }
 
     public static let appleIntelligence = BackendConfig(id: "apple-intelligence", name: "Apple Intelligence", type: .appleIntelligence)
+    public static let appleTranslate = BackendConfig(id: "apple-translate", name: "Apple Translate", type: .appleTranslate)
     public static let chatGPT = BackendConfig(id: "chatgpt", name: "ChatGPT", type: .chatGPT)
 
     /// A new native Claude (Anthropic Messages API) Backend.
@@ -195,8 +197,7 @@ public struct BackendConfig: Codable, Hashable, Sendable, Identifiable {
         )
     }
 
-    /// Apple Intelligence and ChatGPT are always there; the user adds and removes the rest.
-    public var isBuiltIn: Bool { type == .appleIntelligence || type == .chatGPT }
+    public var isBuiltIn: Bool { type == .appleIntelligence || type == .appleTranslate || type == .chatGPT }
 
     public var isLMStudio: Bool { preset == .lmStudio }
 
@@ -213,6 +214,7 @@ public struct BackendConfig: Codable, Hashable, Sendable, Identifiable {
     public var defaultReadingMode: ReadingMode {
         switch type {
         case .appleIntelligence: .choose
+        case .appleTranslate: .off
         case .chatGPT, .acp: .free
         case .anthropic, .openAICompatible: isOnDevice ? .choose : .free
         }
@@ -252,7 +254,7 @@ public struct BackendConfig: Codable, Hashable, Sendable, Identifiable {
     /// Whether text sent to it stays on this Mac.
     public var isOnDevice: Bool {
         switch type {
-        case .appleIntelligence: return true
+        case .appleIntelligence, .appleTranslate: return true
         case .chatGPT, .acp: return false
         case .anthropic:
             guard let host = anthropic.flatMap({ URL(string: $0.baseURL) })?.host else { return false }

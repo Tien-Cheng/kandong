@@ -350,7 +350,7 @@ struct CorrectionTests {
         let settings = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
         #expect(settings.defaultBackendID == "apple-intelligence")
         #expect(settings.localBackendID == "apple-intelligence")
-        #expect(settings.backends.map(\.id) == ["apple-intelligence", "chatgpt", "lmstudio"])
+        #expect(settings.backends.map(\.id) == ["apple-intelligence", "apple-translate", "chatgpt", "lmstudio"])
     }
 
     @Test func keepsExistingBackendChoices() throws {
@@ -362,7 +362,7 @@ struct CorrectionTests {
     @Test func turnsLegacyEndpointsIntoBackends() throws {
         let legacy = #"{"defaultBackend": "custom", "localBackend": "custom", "lmStudio": {"baseURL": "http://localhost:1234/v1", "model": "qwen3", "vision": "auto"}, "custom": {"baseURL": "http://localhost:11434/v1", "model": "gemma", "vision": "no"}}"#
         let settings = try JSONDecoder().decode(AppSettings.self, from: Data(legacy.utf8))
-        #expect(settings.backends.map(\.id) == ["apple-intelligence", "chatgpt", "lmstudio", "custom"])
+        #expect(settings.backends.map(\.id) == ["apple-intelligence", "apple-translate", "chatgpt", "lmstudio", "custom"])
         #expect(settings.backend(id: "lmstudio")?.openAI?.model == "qwen3")
         let custom = try #require(settings.backend(id: "custom"))
         #expect(custom.preset == .ollama)
@@ -389,8 +389,9 @@ struct CorrectionTests {
         settings.defaultBackendID = added.id
         settings.removeBackend(id: added.id)
         settings.removeBackend(id: "chatgpt")
+        settings.removeBackend(id: "apple-translate")
         #expect(settings.defaultBackendID == "apple-intelligence")
-        #expect(settings.backends.map(\.id) == ["apple-intelligence", "chatgpt", "lmstudio"], "built-ins can't be removed")
+        #expect(settings.backends.map(\.id) == ["apple-intelligence", "apple-translate", "chatgpt", "lmstudio"], "built-ins can't be removed")
     }
 
     @Test func aLookupOnThisMacNeverFollowsItsBackendElsewhere() {
@@ -431,7 +432,7 @@ struct CorrectionTests {
 
     @Test func keepsBuiltInsInAnEditedFile() throws {
         let settings = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"backends": [], "defaultBackendID": "gone"}"#.utf8))
-        #expect(settings.backends.map(\.id) == ["apple-intelligence", "chatgpt"])
+        #expect(settings.backends.map(\.id) == ["apple-intelligence", "apple-translate", "chatgpt"])
         #expect(settings.defaultBackendID == "apple-intelligence")
     }
 

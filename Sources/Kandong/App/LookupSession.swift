@@ -94,6 +94,7 @@ final class LookupSession: Identifiable {
     /// What to do once the user says which Backend to use instead.
     /// Given the session, rather than holding on to it.
     var backendQuestion: (@MainActor (LookupSession, BackendConfig) -> Void)?
+    var backendQuestionForExplanation = false
     /// When the Translation was first given, if it's a Reused answer.
     var reusedDate: Date?
     /// Whether the panel may ask about opening at login: the question about My level was answered before.
