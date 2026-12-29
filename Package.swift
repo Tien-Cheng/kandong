@@ -20,6 +20,7 @@ let package = Package(
             dependencies: ["KandongKit"],
             resources: [.copy("Fixtures")]
         ),
+        .testTarget(name: "KandongTests", dependencies: ["Kandong", "KandongKit"]),
     ],
     swiftLanguageModes: [.v5]
 )

@@ -105,6 +105,9 @@ private struct SessionView: View {
             OpenAtLoginQuestion(model: model, session: session)
             WordList(model: model, controller: controller, session: session)
         } else {
+            if session.backend.type == .appleTranslate, let translation = session.translation {
+                CopyButton(text: translation, label: session.direction == .learn ? "Copy translation" : "Copy Chinese")
+            }
             BackendQuestion(model: model, session: session)
         }
     }
@@ -205,7 +208,8 @@ private struct TranslationSection: View {
         case .failed(let message):
             FailureCard(model: model, session: session, config: session.backend, message: message)
         case .done, .readingImage:
-            if session.direction == .learn, let translation = session.translation {
+            if let translation = session.translation,
+               session.direction == .learn || (session.backend.type == .appleTranslate && session.analysis?.hasChinese != true) {
                 TranslationText(text: translation)
             }
             if let note = session.note {
@@ -264,7 +268,8 @@ struct ExplanationSection: View {
     var body: some View {
         if session.explanation.isEmpty && !session.isExplaining {
             if let error = session.explanationError {
-                FailureCard(model: model, session: session, config: session.explanationBackend ?? session.backend, message: error)
+                FailureCard(model: model, session: session, config: session.explanationBackend ?? session.backend,
+                            message: error, forExplanation: true)
             }
         } else {
             VStack(alignment: .leading, spacing: 6) {
@@ -300,13 +305,14 @@ struct BackendQuestion: View {
     var body: some View {
         if session.backendQuestion != nil {
             QuestionCard {
-                Text("Which Backend should get this text?").font(.callout.weight(.medium))
-                if !session.backendLabel.isEmpty {
+                Text(session.backendQuestionForExplanation ? "Which AI backend should explain this text?" : "Which Backend should get this text?")
+                    .font(.callout.weight(.medium))
+                if !session.backendLabel.isEmpty, session.isBackendMissing {
                     Text("\(session.backendLabel) is no longer set up, or may have changed since.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 FlowLayout(spacing: 6, lineSpacing: 6) {
-                    ForEach(model.settings.backends) { config in
+                    ForEach(model.settings.backends.filter { !session.backendQuestionForExplanation || $0.supportsExplanations }) { config in
                         Button {
                             model.answerBackendQuestion(session, with: config)
                         } label: {

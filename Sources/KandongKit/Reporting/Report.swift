@@ -29,6 +29,7 @@ extension BackendConfig {
     public var reportedKind: String {
         switch type {
         case .appleIntelligence: "Apple Intelligence"
+        case .appleTranslate: "Apple Translate"
         case .chatGPT: "ChatGPT"
         case .anthropic: "Anthropic"
         case .openAICompatible: preset.flatMap { $0 == .other ? nil : $0.displayName } ?? "OpenAI-compatible"

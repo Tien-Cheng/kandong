@@ -6,7 +6,7 @@ struct ChatGPTSettingsTests {
     @Test func replacesLegacyCodexWithDirectChatGPT() throws {
         let data = Data(#"{"backends":[{"id":"apple-intelligence","name":"Apple Intelligence","type":"appleIntelligence"},{"id":"codex","name":"Codex","type":"codex"}],"defaultBackendID":"codex","localBackendID":"apple-intelligence","codex":{"model":"saved-model","effort":"low"}}"#.utf8)
         let settings = try JSONDecoder().decode(AppSettings.self, from: data)
-        #expect(settings.backends.map(\.id) == ["apple-intelligence", "chatgpt"])
+        #expect(settings.backends.map(\.id) == ["apple-intelligence", "apple-translate", "chatgpt"])
         #expect(settings.defaultBackendID == "chatgpt")
         #expect(settings.localBackendID == "apple-intelligence")
         #expect(settings.chatGPT.accountID == nil)
@@ -29,6 +29,16 @@ struct ChatGPTSettingsTests {
         #expect(settings.backend(id: "chatgpt") != nil)
     }
 
+    @Test func appleTranslateCanBeSelectedForNormalAndLocalLookups() throws {
+        var settings = AppSettings()
+        settings.defaultBackendID = BackendConfig.appleTranslate.id
+        settings.localBackendID = BackendConfig.appleTranslate.id
+        let encoded = try JSONEncoder().encode(settings)
+        let restored = try JSONDecoder().decode(AppSettings.self, from: encoded)
+        #expect(restored.backend(local: false) == .appleTranslate)
+        #expect(restored.backend(local: true) == .appleTranslate)
+    }
+
     @Test func migratesCodexWithoutLosingCustomBackendsOrChatGPTPreferences() throws {
         let data = Data(#"""
         {
@@ -49,7 +59,7 @@ struct ChatGPTSettingsTests {
         }
         """#.utf8)
         let settings = try JSONDecoder().decode(AppSettings.self, from: data)
-        #expect(settings.backends.map(\.id) == ["apple-intelligence", "chatgpt", "private-gateway", "lmstudio"])
+        #expect(settings.backends.map(\.id) == ["apple-intelligence", "apple-translate", "chatgpt", "private-gateway", "lmstudio"])
         #expect(settings.defaultBackendID == "chatgpt")
         #expect(settings.localBackendID == "lmstudio")
         #expect(settings.backend(id: "chatgpt")?.readingModeSetting == .off)

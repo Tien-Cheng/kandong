@@ -240,7 +240,7 @@ public struct AppSettings: Codable, Hashable, Sendable {
         .lookupClipboard: KeyCombo(keyCode: 9, option: true, control: true),
     ]
 
-    static let defaultBackends: [BackendConfig] = [.appleIntelligence, .chatGPT, .openAI(.lmStudio, id: "lmstudio")]
+    static let defaultBackends: [BackendConfig] = [.appleIntelligence, .appleTranslate, .chatGPT, .openAI(.lmStudio, id: "lmstudio")]
 
     public init() {}
 
@@ -332,9 +332,12 @@ public struct AppSettings: Codable, Hashable, Sendable {
             // Built-ins always exist, even if an edited settings file lost them.
             let missing = [BackendConfig.appleIntelligence].filter { builtIn in !backends.contains { $0.id == builtIn.id } }
             self.backends = missing + backends
+            let index = self.backends.firstIndex(where: { $0.id == BackendConfig.appleIntelligence.id }).map { $0 + 1 } ?? 0
             if !self.backends.contains(where: { $0.id == BackendConfig.chatGPT.id }) {
-                let index = self.backends.firstIndex(where: { $0.id == BackendConfig.appleIntelligence.id }).map { $0 + 1 } ?? 0
                 self.backends.insert(stored.first(where: \.wasCodex)?.config ?? .chatGPT, at: index)
+            }
+            if !self.backends.contains(where: { $0.id == BackendConfig.appleTranslate.id }) {
+                self.backends.insert(.appleTranslate, at: index)
             }
             defaultBackendID = (try? c.decodeIfPresent(String.self, forKey: .defaultBackendID)) ?? d.defaultBackendID
             localBackendID = (try? c.decodeIfPresent(String.self, forKey: .localBackendID)) ?? d.localBackendID
@@ -362,7 +365,7 @@ public struct AppSettings: Codable, Hashable, Sendable {
         let legacy = try decoder.container(keyedBy: LegacyKeys.self)
         var lmStudio = BackendConfig.openAI(.lmStudio, id: "lmstudio")
         if let settings = try? legacy.decodeIfPresent(OpenAISettings.self, forKey: .lmStudio) { lmStudio.openAI = settings }
-        backends = [.appleIntelligence, .chatGPT, lmStudio]
+        backends = [.appleIntelligence, .appleTranslate, .chatGPT, lmStudio]
         let kinds = [LegacyKeys.defaultBackend, .localBackend].map { try? legacy.decodeIfPresent(String.self, forKey: $0) }
         // Old versions always saved the custom endpoint; if it's missing but chosen, use its old default.
         let customSettings = (try? legacy.decodeIfPresent(OpenAISettings.self, forKey: .custom))

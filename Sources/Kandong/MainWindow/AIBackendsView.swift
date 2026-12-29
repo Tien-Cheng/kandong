@@ -1,5 +1,6 @@
 import SwiftUI
 import KandongKit
+import Translation
 
 /// The AI section: which Backend answers Lookups, every Backend's status, and its settings.
 struct AIBackendsView: View {
@@ -49,8 +50,12 @@ struct AIBackendsView: View {
             }
 
             if let config = model.settings.backend(id: selectedID) {
-                BackendDetail(model: model, config: binding(for: config)) { selectedID = BackendConfig.appleIntelligence.id }
-                    .id(selectedID)
+                if config.type == .appleTranslate {
+                    AppleTranslateDetail(model: model)
+                } else {
+                    BackendDetail(model: model, config: binding(for: config)) { selectedID = BackendConfig.appleIntelligence.id }
+                        .id(selectedID)
+                }
             }
         }
         .formStyle(.grouped)
@@ -196,6 +201,42 @@ struct Chip: View {
 
 // MARK: - Detail
 
+private struct AppleTranslateDetail: View {
+    let model: AppModel
+    @State private var configuration: TranslationSession.Configuration?
+    @State private var downloadError: String?
+
+    var body: some View {
+        Section {
+            LabeledContent("Status", value: model.statuses[BackendConfig.appleTranslate.id]?.message ?? "Checking…")
+            if case .needsSetup? = model.statuses[BackendConfig.appleTranslate.id] {
+                Button(configuration == nil ? "Download languages…" : "Preparing languages…") {
+                    downloadError = nil
+                    configuration = AppleTranslate.downloadConfiguration
+                }
+                .disabled(configuration != nil)
+            }
+            if let downloadError {
+                Text(downloadError).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Apple Translate")
+        } footer: {
+            Text("Translates the whole selection between Simplified Chinese and English on this Mac once the languages are installed.")
+        }
+        .translationTask(configuration) { session in
+            do {
+                try await session.prepareTranslation()
+            } catch {
+                if !Task.isCancelled { downloadError = error.localizedDescription }
+            }
+            configuration = nil
+            await model.refreshStatuses(only: BackendConfig.appleTranslate.id)
+        }
+        .task { await model.refreshStatuses(only: BackendConfig.appleTranslate.id) }
+    }
+}
+
 private struct BackendDetail: View {
     @Bindable var model: AppModel
     @Binding var config: BackendConfig
@@ -219,7 +260,7 @@ private struct BackendDetail: View {
                 }
             }
             switch config.type {
-            case .appleIntelligence: EmptyView()
+            case .appleIntelligence, .appleTranslate: EmptyView()
             case .chatGPT: ChatGPTFields(model: model)
             case .anthropic: AnthropicFields(model: model, config: $config)
             case .acp: ACPFields(model: model, config: $config)
@@ -252,6 +293,8 @@ private struct BackendDetail: View {
 
     private var canTest: Bool {
         switch config.type {
+        case .appleTranslate:
+            return false
         case .appleIntelligence:
             return true
         case .chatGPT:
@@ -294,6 +337,8 @@ private struct BackendDetail: View {
 
     private var footer: String {
         switch config.type {
+        case .appleTranslate:
+            ""
         case .appleIntelligence:
             "Apple's model on this Mac: nothing to install or sign in to, and text never leaves this Mac. Needs Apple Intelligence turned on in System Settings."
         case .chatGPT:
@@ -314,9 +359,9 @@ private struct BackendDetail: View {
     }
 
     private func test() {
+        guard let backend = model.backend(for: config) else { return }
         testing = true
         testResult = ""
-        let backend = model.backend(for: config)
         let id = config.id
         Task {
             let started = Date()

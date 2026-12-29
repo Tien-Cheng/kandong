@@ -247,8 +247,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: Main window
 
-    func showMainWindow(tab: MainTab) {
+    func showMainWindow(tab: MainTab, backendID: String? = nil) {
         windowState.tab = tab
+        if let backendID { windowState.backendID = backendID }
         if mainWindow == nil {
             // The sidebar layout puts its toggle and title in the window's toolbar; without a real
             // toolbar it draws a stand-in strip over the top of the content.

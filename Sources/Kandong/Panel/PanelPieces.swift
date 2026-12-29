@@ -51,10 +51,13 @@ struct FailureCard: View {
     /// The Backend that failed.
     let config: BackendConfig
     let message: String
+    var forExplanation = false
 
     var body: some View {
         let status = model.statuses[config.id]
-        let alternatives = model.settings.backends.filter { $0.id != config.id && model.statuses[$0.id]?.isReady == true }
+        let alternatives = model.settings.backends.filter {
+            $0.id != config.id && model.statuses[$0.id]?.isReady == true && (!forExplanation || $0.supportsExplanations)
+        }
         VStack(alignment: .leading, spacing: 10) {
             Label {
                 Text(status.map { $0.isReady ? message : $0.message } ?? message)
@@ -68,7 +71,7 @@ struct FailureCard: View {
                     Button(model.title(for: fix)) { model.perform(fix) }
                         .buttonStyle(.borderedProminent)
                 }
-                Button("AI Settings…") { AppDelegate.shared?.showMainWindow(tab: .ai) }
+                Button("AI Settings…") { AppDelegate.shared?.showMainWindow(tab: .ai, backendID: config.id) }
             }
             .controlSize(.small)
             if !alternatives.isEmpty {
@@ -79,7 +82,11 @@ struct FailureCard: View {
                     FlowLayout(spacing: 6, lineSpacing: 6) {
                         ForEach(alternatives) { config in
                             Button {
-                                model.retry(session, with: config)
+                                if forExplanation {
+                                    model.explain(session, with: config)
+                                } else {
+                                    model.retry(session, with: config)
+                                }
                             } label: {
                                 Label(config.name, systemImage: config.isOnDevice ? "desktopcomputer" : "cloud")
                             }
