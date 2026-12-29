@@ -37,7 +37,7 @@ macOS blocks the first launch here too, so follow steps 2 to 4.
 
 - **Reading**: the text with tone-coloured pinyin above each character (instant, offline)
 - **Words**: each word with pinyin, gloss and HSK level; ★ to save it to your Vocabulary
-- **Translation**: natural English from your AI backend, steered by your Terms and Context
+- **Translation**: natural English for the selection. AI backends use your Terms and Context
 - **Explain**: on-demand grammar and usage notes
 - **English → Chinese**: highlight English instead and it shows how to say it in Chinese
 
@@ -59,7 +59,7 @@ It also reads images: capture a screen region or copy a picture. On macOS 26, th
 
 All shortcuts can be changed in Settings. Tap again while the panel is open to close it, or, for text that mixes Chinese and English, to say it all in Chinese instead (the 中 → EN button in the panel's header does the same).
 
-Text longer than a paragraph or so is shown in passages, each with its translation beneath it.
+Most backends show text longer than a paragraph in passages, each with its translation beneath it. Apple Translate shows one translation for the whole selection.
 
 In the panel, click a word (or use ← →) to see what it means and save it to your Vocabulary:
 
@@ -95,16 +95,18 @@ Nothing is sent until you click **Send**, and the window shows what goes with it
 
 Kandong uses **Apple Intelligence** by default, so there's nothing to sign in to and text stays on this Mac. You can use a ChatGPT Plus or Pro plan, Claude, a local model through LM Studio or Ollama, any OpenAI-compatible API, or a coding agent instead. Set them up in the **AI** section of the main window; [docs/backends.md](docs/backends.md) covers each one, including what leaves your Mac.
 
+For **Apple Translate**, choose it in **AI** and download the Simplified Chinese and English language packs. It translates on this Mac. Kandong uses dictionary pinyin without AI corrections, and Apple Translate skips your Terms and Context.
+
 ## Workspace: Context, Terms, Vocabulary
 
 Plain files in `~/.config/kandong/` (the folder can be changed in Settings). Edits — yours or your agents' — apply to the next lookup:
 
-- `context.md`: who you are and what you read. It is sent with every request.
+- `context.md`: who you are and what you read. Kandong includes it in AI prompts when space allows.
 - `terms.csv` (`chinese,english,note`): fixed translations for names, slang and set phrases.
 - `vocabulary.csv`: saved words with the sentence they came from. Anki can import it directly.
 - `dictionaries/`: add-on dictionaries in CC-CEDICT format (`简体 简体 [pin1 yin1] /meaning/`), whose words are read as words and passed to the AI as a glossary. **Settings → Dictionaries → Technical terms** downloads the [CSET-ETO Chinese Technical Glossary](https://glossary.eto.tech) (about 15,000 AI, chip and science terms; CC BY-NC 4.0, so non-commercial use only) and converts it here. Add your own files too.
 
-History, repeat-sighting counts and the AI's answers are kept in `~/Library/Application Support/Kandong/history.sqlite` (90 days by default). Looking up the same text again with the same model, Context, Terms and Thinking shows the earlier answer at once; **Regenerate**, in the menu on the Backend's name in the panel (or beside an Explanation), asks again. Deleting a History entry deletes its answers too.
+History, repeat-sighting counts and backend answers are kept in `~/Library/Application Support/Kandong/history.sqlite` (90 days by default). An AI lookup can reuse an earlier answer for the same request and model. **Regenerate**, in the menu on the Backend's name in the panel or beside an Explanation, asks again. Apple Translate makes a fresh request for each lookup. Open an entry from History to see its saved translation. Deleting a History entry deletes its answers too.
 
 ## Build from source
 

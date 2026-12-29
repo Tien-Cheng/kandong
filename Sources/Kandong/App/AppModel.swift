@@ -96,7 +96,7 @@ final class AppModel {
 
     /// A model that touches nothing outside itself, for rendering previews: `settings` as given, an
     /// empty Workspace in `workspacePath`, History in memory, no shortcuts.
-    init(previewSettings: AppSettings, workspacePath: String, loginItem: LoginItem? = nil) {
+    init(previewSettings: AppSettings, workspacePath: String, loginItem: LoginItem? = nil, loadsDictionary: Bool = true) {
         isPreview = true
         self.loginItem = loginItem ?? LoginItem(preview: .off)
         var settings = previewSettings
@@ -105,7 +105,7 @@ final class AppModel {
         workspace = Workspace(path: workspacePath)
         history = try! HistoryStore.inMemory()
         try? workspace.ensureExists()
-        loadDictionary()
+        if loadsDictionary { loadDictionary() }
     }
 
     // MARK: Settings
@@ -879,7 +879,7 @@ final class AppModel {
     }
 
     /// Shows a History entry's Result again without asking the AI; looks it up again if it has none.
-    func reopen(_ entry: HistoryEntry) {
+    func reopen(_ entry: HistoryEntry, showPanel: Bool = true) {
         let config = settings.backend(of: entry) { backend(for: $0)?.label ?? $0.name }
         if entry.translation.isEmpty {
             // The Backend it was meant for, else the Default if that keeps text on this Mac; else ask.
@@ -906,20 +906,22 @@ final class AppModel {
         session.historyID = entry.id
         session.isReopened = true
         session.status = .done
-        panel.show(near: nil)
-        // Everything is shown at once, when it has been read: until then there is nothing to retry.
+        let usesAppleTranslate = config?.type == .appleTranslate
+        if usesAppleTranslate { session.translation = entry.translation }
+        if showPanel { panel.show(near: nil) }
         session.tasks.append(Task {
             guard let engine = await readyEngine() else {
-                session.status = .failed(dictionaryError ?? "Dictionary not loaded.")
+                if !usesAppleTranslate, !Task.isCancelled, self.session === session {
+                    session.status = .failed(dictionaryError ?? "Dictionary not loaded.")
+                }
                 return
             }
             let isLearn = entry.direction == .learn
-            if config?.type == .appleTranslate {
+            if usesAppleTranslate {
                 let text = isLearn ? entry.text : entry.translation
                 let analysis = await Self.analyseWhole(text, with: engine)
                 guard !Task.isCancelled, self.session === session else { return }
                 session.analysis = analysis
-                session.translation = entry.translation.isEmpty ? nil : entry.translation
                 return
             }
             let split = await Self.split(entry.text)
@@ -1318,7 +1320,7 @@ final class AppModel {
     func explain(_ state: PassageState, of session: LookupSession, with config: BackendConfig? = nil, regenerates: Bool = false) {
         // A passage's Translation counts once the whole reply has been read.
         guard !state.isExplaining, session.status != .translating, state.status == .done, state.hasWords, let engine else { return }
-        if config == nil, session.explanationBackend == nil, session.isBackendMissing {
+        if config == nil, session.explanationBackend == nil, session.isBackendMissing || !session.backend.supportsExplanations {
             return askForBackend(session, forExplanation: true) { [weak self] in self?.explain(state, of: $0, with: $1, regenerates: regenerates) }
         }
         if let config { session.explanationBackend = config }
@@ -1353,7 +1355,7 @@ final class AppModel {
         // There must be Chinese to explain: a History entry may still be being read.
         guard !session.isExplaining, session.status != .translating, session.status != .readingImage,
               session.analysis?.hasChinese == true, let engine else { return }
-        if config == nil, session.explanationBackend == nil, session.isBackendMissing || session.backend.type == .appleTranslate {
+        if config == nil, session.explanationBackend == nil, session.isBackendMissing || !session.backend.supportsExplanations {
             return askForBackend(session, forExplanation: true) { [weak self] in self?.explain($0, with: $1, regenerates: regenerates) }
         }
         if regenerates { session.explanationParts = nil }

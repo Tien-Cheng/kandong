@@ -199,6 +199,8 @@ public struct BackendConfig: Codable, Hashable, Sendable, Identifiable {
 
     public var isBuiltIn: Bool { type == .appleIntelligence || type == .appleTranslate || type == .chatGPT }
 
+    public var supportsExplanations: Bool { type != .appleTranslate }
+
     public var isLMStudio: Bool { preset == .lmStudio }
 
     /// How this Backend may change readings.

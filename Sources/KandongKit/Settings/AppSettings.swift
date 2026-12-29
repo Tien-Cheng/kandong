@@ -332,12 +332,11 @@ public struct AppSettings: Codable, Hashable, Sendable {
             // Built-ins always exist, even if an edited settings file lost them.
             let missing = [BackendConfig.appleIntelligence].filter { builtIn in !backends.contains { $0.id == builtIn.id } }
             self.backends = missing + backends
+            let index = self.backends.firstIndex(where: { $0.id == BackendConfig.appleIntelligence.id }).map { $0 + 1 } ?? 0
             if !self.backends.contains(where: { $0.id == BackendConfig.chatGPT.id }) {
-                let index = self.backends.firstIndex(where: { $0.id == BackendConfig.appleIntelligence.id }).map { $0 + 1 } ?? 0
                 self.backends.insert(stored.first(where: \.wasCodex)?.config ?? .chatGPT, at: index)
             }
             if !self.backends.contains(where: { $0.id == BackendConfig.appleTranslate.id }) {
-                let index = self.backends.firstIndex(where: { $0.id == BackendConfig.appleIntelligence.id }).map { $0 + 1 } ?? 0
                 self.backends.insert(.appleTranslate, at: index)
             }
             defaultBackendID = (try? c.decodeIfPresent(String.self, forKey: .defaultBackendID)) ?? d.defaultBackendID

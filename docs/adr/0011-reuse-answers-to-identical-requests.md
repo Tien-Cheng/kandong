@@ -1,6 +1,6 @@
 # Answers are reused only for identical requests
 
-Looking the same text up again, flipping back, or pressing Explain again used to ask the Backend every time. Good replies are now kept in `history.sqlite`, and `ReusingBackend`, wrapped around any Backend, gives them back when the request is the same.
+Looking the same text up again, flipping back, or pressing Explain again used to ask the Backend every time. Good replies are now kept in `history.sqlite`, and `ReusingBackend`, wrapped around AI backends, gives them back when the request is the same. Apple Translate runs a fresh request on each lookup because Kandong has no reliable identity for its translation model. Reopening a History entry displays its saved translation.
 
 "The same" means everything the model is told (instructions, text, Context, matching Terms, readings asked for) and who is told (endpoint, model, Thinking). The key is a hash of the request itself, not a list of settings, so anything that later becomes part of a prompt counts without anyone remembering to add it.
 

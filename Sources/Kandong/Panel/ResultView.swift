@@ -307,12 +307,12 @@ struct BackendQuestion: View {
             QuestionCard {
                 Text(session.backendQuestionForExplanation ? "Which AI backend should explain this text?" : "Which Backend should get this text?")
                     .font(.callout.weight(.medium))
-                if !session.backendLabel.isEmpty, session.backend.type != .appleTranslate {
+                if !session.backendLabel.isEmpty, session.isBackendMissing {
                     Text("\(session.backendLabel) is no longer set up, or may have changed since.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 FlowLayout(spacing: 6, lineSpacing: 6) {
-                    ForEach(model.settings.backends.filter { !session.backendQuestionForExplanation || $0.type != .appleTranslate }) { config in
+                    ForEach(model.settings.backends.filter { !session.backendQuestionForExplanation || $0.supportsExplanations }) { config in
                         Button {
                             model.answerBackendQuestion(session, with: config)
                         } label: {

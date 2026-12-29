@@ -56,7 +56,7 @@ struct FailureCard: View {
     var body: some View {
         let status = model.statuses[config.id]
         let alternatives = model.settings.backends.filter {
-            $0.id != config.id && model.statuses[$0.id]?.isReady == true && (!forExplanation || $0.type != .appleTranslate)
+            $0.id != config.id && model.statuses[$0.id]?.isReady == true && (!forExplanation || $0.supportsExplanations)
         }
         VStack(alignment: .leading, spacing: 10) {
             Label {
