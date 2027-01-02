@@ -158,15 +158,20 @@ impl App {
 
     /// Edits, saves and tells everyone. Does nothing if nothing changed.
     pub fn update_settings(self: &Rc<Self>, edit: impl FnOnce(&mut Settings)) {
+        if let Err(error) = self.try_update_settings(edit) {
+            eprintln!("The settings weren't saved: {error}");
+        }
+    }
+
+    /// As `update_settings`. If they can't be saved they still hold until Kandong quits.
+    pub fn try_update_settings(self: &Rc<Self>, edit: impl FnOnce(&mut Settings)) -> std::io::Result<()> {
         let (old, mut new) = (self.settings(), self.settings());
         edit(&mut new);
         let new = new.normalized();
         if new == old {
-            return;
+            return Ok(());
         }
-        if let Err(error) = new.save(&settings::folder()) {
-            eprintln!("The settings weren't saved: {error}");
-        }
+        let saved = new.save(&settings::folder());
         *self.settings.borrow_mut() = new.clone();
         if new.history_days != old.history_days {
             self.store.set_retention(new.history_days);
@@ -178,6 +183,7 @@ impl App {
             self.changed(Change::Workspace);
         }
         self.changed(Change::Settings);
+        saved
     }
 
     pub fn workspace(&self) -> Arc<Workspace> {

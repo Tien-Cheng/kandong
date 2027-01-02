@@ -611,6 +611,28 @@ mod tests {
     }
 
     #[test]
+    fn stopping_sends_and_keeps_nothing() {
+        // Stopped while the first model is being looked up: the text never leaves.
+        let cancel = Cancel::default();
+        let stop = cancel.clone();
+        let server = Server::new(move |_| {
+            stop.cancel();
+            listing(&["m"])
+        });
+        let backend_ = backend(&server, OpenAiPreset::Other, "", |_| {});
+        assert_eq!(backend_.ask(&request(), &cancel, &mut |_| {}), Err(Error::Cancelled));
+        std::thread::sleep(Duration::from_millis(200));
+        assert_eq!(server.log.lock().unwrap().iter().map(|sent| &*sent.path).collect::<Vec<_>>(), ["/v1/models"]);
+
+        // Stopped during the reply: the model is told, rather than left to write until the time limit.
+        let server = Server::new(|_| Answer::new(200, says("Hel")).hanging());
+        let backend = backend(&server, OpenAiPreset::Other, "", set_model);
+        let cancel = Cancel::default();
+        assert_eq!(backend.ask(&request(), &cancel, &mut |_| cancel.cancel()), Err(Error::Cancelled));
+        assert!(server.is_hung_up_on());
+    }
+
+    #[test]
     fn takes_no_key_through_a_redirect() {
         let other = Server::new(|_| listing(&["stolen"]));
         let to = format!("Location: {}/v1/models", other.url);

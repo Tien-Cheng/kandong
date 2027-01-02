@@ -177,6 +177,12 @@ impl Session {
         is_mixed(&self.text)
     }
 
+    /// Whether a shortcut pressed again may say it the other way with the Backend that answered. The Local
+    /// one may not if that would send the text off this computer.
+    pub fn is_for(&self, local: bool) -> bool {
+        !local || self.config.as_ref().map_or(self.local, BackendConfig::is_on_device)
+    }
+
     /// A word of each reading, in order: 还 hái and 还 huán are two.
     pub fn unique_words(&self) -> Vec<usize> {
         let mut seen = HashSet::new();
@@ -305,6 +311,20 @@ mod tests {
         // Other edits are followed.
         settings.backends[3].model = "new".into();
         assert_eq!(latest(&settings, &router).model, "new");
+    }
+
+    #[test]
+    fn the_local_shortcut_stays_here() {
+        let ollama = BackendConfig::openai(OpenAiPreset::Ollama);
+        let router = BackendConfig::openai(OpenAiPreset::OpenRouter);
+        let session = |local, config: Option<&BackendConfig>| Session { local, config: config.cloned(), ..Session::default() };
+        assert!(!session(false, Some(&router)).is_for(true));
+        // Asked with the Local shortcut, then again with another Backend the user picked.
+        assert!(!session(true, Some(&router)).is_for(true));
+        assert!(session(false, Some(&ollama)).is_for(true) && session(true, Some(&ollama)).is_for(true));
+        // With no Backend there is nothing to send, but there may be a Local one to ask.
+        assert!(session(true, None).is_for(true) && !session(false, None).is_for(true));
+        assert!(session(false, Some(&router)).is_for(false) && session(true, Some(&ollama)).is_for(false));
     }
 
     #[test]

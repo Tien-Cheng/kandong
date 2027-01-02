@@ -31,7 +31,16 @@ impl Panel {
         // Asked again while the panel still has the keyboard, the user hasn't gone back to select
         // something else: mixed Chinese and English is said the other way, and anything else closes.
         if source == Lookup::Selection && self.window.is_visible() && self.window.is_active() {
-            return if self.session.borrow().can_flip() { self.ask(Ask::Flip, None) } else { self.close() };
+            let (can_flip, is_for) = (self.session.borrow().can_flip(), self.session.borrow().is_for(local));
+            if !can_flip {
+                return self.close();
+            } else if is_for {
+                return self.ask(Ask::Flip, None);
+            }
+            // The Local shortcut, on an answer from elsewhere: the same text, afresh.
+            let (text, source) = (self.session.borrow().text.clone(), self.session.borrow().source);
+            let config = self.app.settings().backend_for(local).cloned();
+            return self.look_up(Session { source, local, config, ..Session::default() }, &text, None, false);
         }
         let config = self.app.settings().backend_for(local).cloned();
         let session = |source| Session { source, local, config: config.clone(), ..Session::default() };
@@ -81,7 +90,11 @@ impl Panel {
             let message =
                 "Nothing is selected. Some apps don’t share their selection: copy the text and look up the clipboard instead.";
             self.begin(Session { status: Status::Message(message.into()), ..started });
-        } else if was_shown && self.session.borrow().text == text.trim() && self.session.borrow().can_flip() {
+        } else if was_shown
+            && self.session.borrow().text == text.trim()
+            && self.session.borrow().can_flip()
+            && self.session.borrow().is_for(started.local)
+        {
             // The same mixed Chinese and English again, with the panel pinned.
             self.ask(Ask::Flip, None);
         } else {

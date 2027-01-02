@@ -10,6 +10,7 @@ fn lookup(attributes: &[&str]) -> Option<String> {
     String::from_utf8(output.stdout).ok().filter(|secret| output.status.success() && !secret.is_empty())
 }
 
+/// `None` may also be a keyring that is locked or can't be asked, so it never means that a secret is gone.
 pub fn get(account: &str) -> Option<String> {
     lookup(&["app", "kandong", "account", account])
 }

@@ -30,7 +30,7 @@ pub enum Credential {
 
 /// From the keyring.
 pub fn credential(config: &BackendConfig) -> Credential {
-    let typed = secrets::get(&config.key_account());
+    let typed = config.typed_key();
     match &config.kind {
         Kind::OpenAi { preset: OpenAiPreset::OpenRouter, url } => choose(url, typed, secrets::get(&config.openrouter_account())),
         _ => choose("", typed, None),

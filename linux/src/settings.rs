@@ -1,5 +1,6 @@
 //! The user's preferences, in `~/.config/kandong/settings.json`. Keys are never here: see `secrets`.
 
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 pub use kandong_core::request::{ReadingMode, Task};
@@ -134,6 +135,32 @@ pub struct BackendConfig {
     pub thinking: Option<Thinking>,
     #[serde(default)]
     pub reading_mode: Option<ReadingMode>,
+    /// The key the user typed. `None` in settings from before this was kept, where there may be one, for
+    /// the server in the URL.
+    #[serde(default)]
+    pub key: Option<SavedKey>,
+}
+
+/// Where a typed key is, and who it is for.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SavedKey {
+    /// In the keyring. Each key has its own, so that an old answer still on show, with the settings it
+    /// was given by, never gets a key typed later for another server.
+    pub account: String,
+    /// The server, as `origin` has it. The key is sent to no other.
+    pub origin: String,
+}
+
+/// The server a URL is for, which is who gets a key sent there.
+pub fn origin(url: &str) -> Option<String> {
+    let uri = gtk::glib::Uri::parse(url, gtk::glib::UriFlags::NONE).ok()?;
+    let (scheme, host) = (uri.scheme().to_lowercase(), uri.host().filter(|host| !host.is_empty())?.to_lowercase());
+    let port = match (uri.port(), scheme.as_str()) {
+        (-1, _) | (443, "https") | (80, "http") => String::new(),
+        (port, _) => format!(":{port}"),
+    };
+    let host = if host.contains(':') { format!("[{host}]") } else { host };
+    Some(format!("{scheme}://{host}{port}"))
 }
 
 pub const CHATGPT: &str = "chatgpt";
@@ -147,7 +174,16 @@ pub fn is_cloud_model(model: &str) -> bool {
 impl BackendConfig {
     fn new(name: &str, kind: Kind) -> Self {
         let id = gtk::glib::uuid_string_random().into();
-        Self { id, name: name.into(), kind, model: String::new(), vision: Vision::Auto, thinking: None, reading_mode: None }
+        Self {
+            id,
+            name: name.into(),
+            kind,
+            model: String::new(),
+            vision: Vision::Auto,
+            thinking: None,
+            reading_mode: None,
+            key: None,
+        }
     }
 
     pub fn chatgpt() -> Self {
@@ -209,9 +245,46 @@ impl BackendConfig {
         })
     }
 
-    /// Where its API key is in the keyring.
+    pub fn origin(&self) -> Option<String> {
+        match &self.kind {
+            Kind::Anthropic { url } | Kind::OpenAi { url, .. } | Kind::Google { url } => origin(url),
+            _ => None,
+        }
+    }
+
+    /// Whether the saved key is for the server in the URL.
+    pub fn takes_key(&self) -> bool {
+        self.key.as_ref().is_none_or(|key| Some(&key.origin) == self.origin().as_ref())
+    }
+
+    /// The key the user typed, if it is for the server in the URL.
+    pub fn typed_key(&self) -> Option<String> {
+        if self.takes_key() { secrets::get(&self.key_account()) } else { None }
+    }
+
+    /// What to save a newly typed key as.
+    pub fn new_key(&self) -> SavedKey {
+        let account = format!("api-key-{}-{}", self.id, gtk::glib::uuid_string_random());
+        SavedKey { account, origin: self.origin().unwrap_or_default() }
+    }
+
+    /// Changes the URL. The saved key stays with the server it was for unless the user said to send it
+    /// along. That holds whether or not there seems to be one, as a locked keyring looks empty.
+    pub fn move_to(&mut self, new: &str, with_key: bool) {
+        let (account, before) = (self.key_account(), self.origin().unwrap_or_default());
+        if let Kind::Anthropic { url } | Kind::OpenAi { url, .. } = &mut self.kind {
+            *url = new.to_owned();
+        }
+        let now = self.origin().unwrap_or_default();
+        let key = self.key.get_or_insert(SavedKey { account, origin: before });
+        if with_key {
+            key.origin = now;
+        }
+    }
+
+    /// Where its API key is in the keyring. Only for the server it `takes_key` at.
     pub fn key_account(&self) -> String {
-        format!("api-key-{}", self.id)
+        self.key.as_ref().map_or_else(|| format!("api-key-{}", self.id), |key| key.account.clone())
     }
 
     /// Where a key from signing in to OpenRouter is. It is only ever sent to https://openrouter.ai.
@@ -284,6 +357,9 @@ pub fn folder() -> PathBuf {
     gtk::glib::user_config_dir().join("kandong")
 }
 
+/// Settings that couldn't be read.
+const BROKEN: &str = "settings.json.broken";
+
 impl Settings {
     /// Settings that can't be read are set aside rather than written over.
     pub fn load(folder: &Path) -> Self {
@@ -291,14 +367,31 @@ impl Settings {
         match std::fs::read_to_string(&path) {
             Ok(text) => match serde_json::from_str::<Self>(&text) {
                 Ok(settings) => settings.normalized(),
-                Err(error) => {
-                    eprintln!("settings.json can't be read, so it was moved to settings.json.broken: {error}");
-                    _ = std::fs::rename(&path, folder.join("settings.json.broken"));
-                    Self::default()
-                }
+                Err(error) => Self::set_aside(folder, &error),
             },
-            Err(_) => Self::from_first_version(folder).unwrap_or_default(),
+            Err(error) if error.kind() == ErrorKind::NotFound => {
+                if folder.join(BROKEN).exists() {
+                    // Set aside earlier, and nothing was changed since.
+                    return Self::recovered();
+                }
+                Self::from_first_version(folder).unwrap_or_default()
+            }
+            Err(error) => Self::set_aside(folder, &error),
         }
+    }
+
+    fn set_aside(folder: &Path, why: &dyn std::error::Error) -> Self {
+        match std::fs::rename(folder.join("settings.json"), folder.join(BROKEN)) {
+            Ok(()) => eprintln!("settings.json can't be read, so it was moved to {BROKEN}: {why}"),
+            Err(error) => eprintln!("settings.json can't be read ({why}), nor moved to {BROKEN}: {error}"),
+        }
+        Self::recovered()
+    }
+
+    /// For when what the user chose isn't known. History is kept until they choose again, as they may
+    /// have wanted it for ever.
+    fn recovered() -> Self {
+        Self { history_days: 0, ..Self::default() }
     }
 
     /// The first version had one Backend, in `backend.json`, and its key under `app kandong` alone.
@@ -397,5 +490,69 @@ mod tests {
         // Settings from an older or newer version.
         let partial: Settings = serde_json::from_str("{\"my_level\": 3, \"from_the_future\": 1}").unwrap();
         assert_eq!((partial.my_level, partial.history_days), (3, 90));
+    }
+
+    #[test]
+    fn history_outlives_broken_settings() {
+        let folder = std::env::temp_dir().join(format!("kandong-settings-{}", std::process::id()));
+        _ = std::fs::remove_dir_all(&folder);
+        assert_eq!(Settings::load(&folder), Settings { backends: Settings::load(&folder).backends, ..Settings::default() });
+        // Half a file, and bytes that aren't text.
+        for broken in [b"{\"history_days\": 0".as_slice(), &[0xFF, 0xFE]] {
+            std::fs::create_dir_all(&folder).unwrap();
+            std::fs::write(folder.join("settings.json"), broken).unwrap();
+            // At this start, and at the next if the user changes nothing.
+            for _ in 0..2 {
+                assert_eq!(Settings::load(&folder).history_days, 0);
+            }
+            assert_eq!(std::fs::read(folder.join(BROKEN)).unwrap(), broken);
+        }
+        Settings { history_days: 30, ..Settings::default() }.save(&folder).unwrap();
+        assert_eq!(Settings::load(&folder).history_days, 30);
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn knows_who_gets_a_key() {
+        assert_eq!(origin("https://A.example:443/v1"), origin("https://a.example/other"));
+        for other in
+            ["http://a.example", "https://a.example:8443", "https://a.example.evil.example", "https://a.example@evil.example"]
+        {
+            assert_ne!(origin("https://a.example"), origin(other), "{other}");
+        }
+    }
+
+    #[test]
+    fn a_key_stays_with_its_server() {
+        let mut config = BackendConfig::openai(OpenAiPreset::Other);
+        config.move_to("https://a.example/v1", true);
+        assert!(config.takes_key());
+        // Another path at the same server.
+        config.move_to("https://a.example/v2", false);
+        assert!(config.takes_key());
+        config.move_to("https://b.example/v1", false);
+        assert!(!config.takes_key());
+        // Still the first one's, two moves on.
+        config.move_to("https://c.example/v1", false);
+        assert!(!config.takes_key());
+        config.move_to("https://a.example/v1", false);
+        assert!(config.takes_key());
+
+        // Settings from before this was kept.
+        let mut old = BackendConfig { key: None, ..config };
+        let account = old.key_account();
+        assert!(old.takes_key());
+        old.move_to("https://b.example/v1", false);
+        assert!(!old.takes_key());
+        old.move_to("https://b.example/v1", true);
+        assert!(old.takes_key() && old.key_account() == account);
+
+        // An answer from before keeps its server's key, whatever is typed for the next one.
+        let answered = old.clone();
+        old.move_to("https://c.example/v1", false);
+        old.key = Some(old.new_key());
+        assert!(old.takes_key() && answered.takes_key());
+        assert_ne!(old.key_account(), answered.key_account());
+        assert_ne!(old.new_key(), old.new_key());
     }
 }

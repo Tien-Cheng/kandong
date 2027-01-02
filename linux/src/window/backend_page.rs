@@ -16,7 +16,7 @@ use super::{lmstudio, off_main, offline, spawn, widgets};
 use crate::ai::{self, Cancel, Fix, Model, Request, Status};
 use crate::app::open_url;
 use crate::secrets;
-use crate::settings::{AcpPreset, BackendConfig, Kind, OpenAiPreset, ReadingMode, Task, Thinking, Vision};
+use crate::settings::{AcpPreset, BackendConfig, Kind, OpenAiPreset, ReadingMode, Task, Thinking, Vision, origin};
 
 type Sync = Box<dyn Fn(&BackendPage, &BackendConfig)>;
 
@@ -108,6 +108,9 @@ impl BackendPage {
             if this.turn.get() == turn {
                 this.keys.set(keys);
                 this.sync();
+            } else {
+                // The URL may have changed since, and this is for the old one.
+                return;
             }
             let models = off_main(move || ai::backend(&config).models().map_err(|e| e.to_string())).await;
             if this.turn.get() == turn {
@@ -462,7 +465,8 @@ impl BackendPage {
             set_error(row.upcast_ref(), true);
             return self.ai.shell.toast("A URL starts with http:// or https://, then the server’s name.");
         };
-        if origin(&old) != origin(&new) {
+        let mut with_key = false;
+        if origin(&old) != origin(&new) && config.takes_key() {
             let account = config.key_account();
             if off_main(move || secrets::get(&account).is_some()).await != Some(false) {
                 let (from, to) = (origin(&old).unwrap_or_default(), origin(&new).unwrap_or_default());
@@ -474,10 +478,16 @@ impl BackendPage {
                 dialog.set_default_response(Some("cancel"));
                 dialog.set_close_response("cancel");
                 match dialog.choose_future(Some(&self.ai.shell.window)).await.as_str() {
-                    "send" => {}
+                    "send" => with_key = true,
                     "delete" => {
                         let account = config.key_account();
-                        off_main(move || secrets::delete(&account)).await;
+                        let delete = move || {
+                            secrets::delete(&account);
+                            secrets::get(&account).is_some()
+                        };
+                        if off_main(delete).await != Some(false) {
+                            self.ai.shell.toast("The key is still in your keyring. It won’t be sent to the new URL.");
+                        }
                     }
                     _ => return set_applied(row, &old),
                 }
@@ -485,9 +495,10 @@ impl BackendPage {
         }
         let app = &self.ai.shell.app;
         let was_local = app.settings().local_backend == self.id;
-        self.ai.edit(&self.id, |config| match &mut config.kind {
-            Kind::Anthropic { url } | Kind::OpenAi { url, .. } => *url = new.clone(),
-            _ => {}
+        self.ai.edit(&self.id, |now| {
+            // Only the key that was asked about: another may have been saved meanwhile.
+            let is_same = now.key == config.key && now.origin() == config.origin();
+            now.move_to(&new, with_key && is_same);
         });
         // Even if only the way it was typed changed.
         set_applied(row, &new);
@@ -508,10 +519,26 @@ impl BackendPage {
                 let (key, row) = (row.text().trim().to_owned(), row.clone());
                 let Some(config) = this.ai.config(&this.id).filter(|_| !key.is_empty()) else { return };
                 spawn(async move {
-                    let label = format!("Kandong: API key for {}", config.name);
-                    let saved = off_main(move || secrets::set(&config.key_account(), &label, &key)).await;
+                    let (label, new) = (format!("Kandong: API key for {}", config.name), config.new_key());
+                    let account = new.account.clone();
+                    let saved = off_main(move || secrets::set(&account, &label, &key)).await;
                     match saved.unwrap_or_else(|| Err("The key wasn’t saved.".into())) {
                         Ok(()) => {
+                            // If the Backend was deleted meanwhile, the new one is what nobody needs.
+                            let mut unused = new.account.clone();
+                            let saved = this.ai.shell.app.try_update_settings(|settings| {
+                                if let Some(config) = settings.backends.iter_mut().find(|b| b.id == this.id) {
+                                    unused = config.key_account();
+                                    config.key = Some(new);
+                                }
+                            });
+                            match saved {
+                                Ok(()) => _ = off_main(move || secrets::delete(&unused)).await,
+                                // The settings on disk still need the old one.
+                                Err(error) => {
+                                    this.ai.shell.toast(&format!("The new key will be forgotten when Kandong quits: {error}"));
+                                }
+                            }
                             set_applied(row.upcast_ref(), "");
                             this.reload();
                         }
@@ -536,10 +563,12 @@ impl BackendPage {
             Kind::OpenAi { preset, .. } => preset.needs_key(),
             _ => true,
         };
-        self.on_sync(move |this, _| {
+        self.on_sync(move |this, config| {
             let (is_saved, browser) = this.keys.get().unwrap_or_default();
+            let elsewhere = config.key.as_ref().filter(|_| is_saved && !config.takes_key());
+            let elsewhere = elsewhere.map(|key| format!("API Key (the saved one is only for {})", key.origin));
             row.set_title(match (is_saved, is_needed && !browser) {
-                (true, _) => "API Key (one is saved in your keyring)",
+                (true, _) => elsewhere.as_deref().unwrap_or("API Key (one is saved in your keyring)"),
                 (false, true) => "API Key",
                 (false, false) => "API Key (optional)",
             });
@@ -872,18 +901,6 @@ fn usual_url(config: &BackendConfig) -> Option<String> {
     }
 }
 
-/// The scheme, host and port: who a key would be sent to.
-fn origin(url: &str) -> Option<String> {
-    let uri = glib::Uri::parse(url, glib::UriFlags::NONE).ok()?;
-    let (scheme, host) = (uri.scheme().to_lowercase(), uri.host().filter(|host| !host.is_empty())?.to_lowercase());
-    let port = match (uri.port(), scheme.as_str()) {
-        (-1, _) | (443, "https") | (80, "http") => String::new(),
-        (port, _) => format!(":{port}"),
-    };
-    let host = if host.contains(':') { format!("[{host}]") } else { host };
-    Some(format!("{scheme}://{host}{port}"))
-}
-
 /// A URL as `Kind` has it, or `None` if it isn't one.
 fn tidy_url(typed: &str, is_anthropic: bool) -> Option<String> {
     let url = typed.trim().trim_end_matches('/');
@@ -963,16 +980,6 @@ mod tests {
         assert_eq!(tidy_url("https://api.anthropic.com/v1/", true).as_deref(), Some("https://api.anthropic.com"));
         for wrong in ["", "localhost:1234", "file:///etc/passwd", "https://", "ftp://a.example"] {
             assert_eq!(tidy(wrong), None, "{wrong}");
-        }
-    }
-
-    #[test]
-    fn knows_who_gets_a_key() {
-        assert_eq!(origin("https://A.example:443/v1"), origin("https://a.example/other"));
-        for other in
-            ["http://a.example", "https://a.example:8443", "https://a.example.evil.example", "https://a.example@evil.example"]
-        {
-            assert_ne!(origin("https://a.example"), origin(other), "{other}");
         }
     }
 

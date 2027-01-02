@@ -106,10 +106,11 @@ impl Client {
         cancel: &Cancel,
         on_event: &mut dyn FnMut(&str) -> Result<bool, Error>,
     ) -> Result<(), Failure> {
+        // The user may have moved on while the model was being looked up: the text stays here then.
+        cancel.check()?;
         let (sender, events) = mpsc::sync_channel(64);
         let (client, url, body) = (self.clone(), url.to_owned(), body.to_string());
-        // Read on a thread of its own, since a read can't be interrupted when the user moves on. It
-        // ends with the next event after that, or at the time limit.
+        // Read on a thread of its own, so that a server that says nothing can't keep the user waiting.
         std::thread::spawn(move || {
             let post = client
                 .with_headers(client.agent.post(url), limit.left() + Duration::from_secs(1))
@@ -139,7 +140,7 @@ impl Client {
             }
         });
         loop {
-            cancel.check()?;
+            cancel.check().inspect_err(|_| self.stop())?;
             if limit.left().is_zero() {
                 return Err(Error::Failed(format!(
                     "{} didn't finish within {} seconds. If it thinks before answering, turn thinking down in the AI section, or try a smaller model.",
@@ -157,6 +158,12 @@ impl Client {
                 Err(RecvTimeoutError::Disconnected) => return Ok(()),
             }
         }
+    }
+
+    /// Closes its connections, so that a model stops writing what nobody will read. It can't be used after
+    /// that, nor can its clones: each Lookup has its own.
+    pub fn stop(&self) {
+        self.agent.clone().shutdown();
     }
 
     /// What a failed answer means. `request` is the server's name for the request, if it gave one.
@@ -363,7 +370,7 @@ pub mod stand_in {
         status: u16,
         header: String,
         body: String,
-        /// Leaves the connection open and silent after the body.
+        /// Says nothing after the body, until the other side closes the connection.
         hangs: bool,
     }
 
@@ -384,6 +391,7 @@ pub mod stand_in {
     pub struct Server {
         pub url: String,
         pub log: Arc<Mutex<Vec<Sent>>>,
+        closed: mpsc::Receiver<()>,
     }
 
     impl Server {
@@ -392,9 +400,10 @@ pub mod stand_in {
             let url = format!("http://{}", listener.local_addr().unwrap());
             let log: Arc<Mutex<Vec<Sent>>> = Arc::default();
             let (kept, answer) = (log.clone(), Arc::new(answer));
+            let (closes, closed) = mpsc::channel();
             std::thread::spawn(move || {
                 for stream in listener.incoming() {
-                    let (mut stream, kept, answer) = (stream.unwrap(), kept.clone(), answer.clone());
+                    let (mut stream, kept, answer, closes) = (stream.unwrap(), kept.clone(), answer.clone(), closes.clone());
                     std::thread::spawn(move || {
                         let mut reader = BufReader::new(stream.try_clone().unwrap());
                         let mut head = String::new();
@@ -413,12 +422,18 @@ pub mod stand_in {
                         let Answer { status, header, body, hangs } = answer(&sent);
                         _ = write!(stream, "HTTP/1.1 {status} X\r\n{header}Connection: close\r\n\r\n{body}");
                         if hangs {
-                            std::thread::sleep(Duration::from_secs(20));
+                            _ = reader.read(&mut [0]);
+                            _ = closes.send(());
                         }
                     });
                 }
             });
-            Self { url, log }
+            Self { url, log, closed }
+        }
+
+        /// Whether the other side closes a connection that hangs, well before any time limit.
+        pub fn is_hung_up_on(&self) -> bool {
+            self.closed.recv_timeout(Duration::from_secs(5)).is_ok()
         }
 
         pub fn sent(&self, path: &str) -> Vec<Sent> {

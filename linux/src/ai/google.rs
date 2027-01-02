@@ -8,7 +8,6 @@ use serde_json::{Value, json};
 
 use super::http::{self, Client, Failure};
 use super::{Backend, Cancel, Error, Fix, Model, Progress, Reply, Request, Status, Translator};
-use crate::secrets;
 use crate::settings::{BackendConfig, Kind, ReadingMode};
 
 /// The most texts one request may have, and the most characters Google recommends for it.
@@ -27,7 +26,7 @@ impl Google {
     }
 
     fn client(&self) -> &Client {
-        self.client.get_or_init(|| self.connect(&secrets::get(&self.config.key_account()).unwrap_or_default()))
+        self.client.get_or_init(|| self.connect(&self.config.typed_key().unwrap_or_default()))
     }
 
     fn connect(&self, key: &str) -> Client {
@@ -89,8 +88,9 @@ impl Translator for Google {
         for (start, batch) in batches(texts) {
             cancel.check()?;
             let body = json!({"q": batch, "source": source, "target": target, "format": "text"});
-            let client = client.clone();
-            let reply = http::cancellable(cancel, move || client.post(&client.url, &body, TIMEOUT))??;
+            let asked = client.clone();
+            let reply = http::cancellable(cancel, move || asked.post(&asked.url, &body, TIMEOUT));
+            let reply = reply.inspect_err(|_| client.stop())??;
             let translated = reply["data"]["translations"].as_array().filter(|all| all.len() == batch.len());
             let translated = translated.ok_or_else(|| Error::BadReply("it isn't as many texts as were sent".into()))?;
             for (at, text) in translated.iter().map(|one| &one["translatedText"]).map(Value::as_str).enumerate() {
@@ -154,6 +154,19 @@ mod tests {
         let long = ["字".repeat(3000), "字".repeat(3000), "字".repeat(9000)].map(String::from);
         assert_eq!(batches(&long).iter().map(|(at, batch)| (*at, batch.len())).collect::<Vec<_>>(), [(0, 1), (1, 1), (2, 1)]);
         assert!(batches(&[]).is_empty());
+    }
+
+    #[test]
+    fn stopping_ends_the_request() {
+        let cancel = Cancel::default();
+        let stop = cancel.clone();
+        let server = Server::new(move |_| {
+            stop.cancel();
+            Answer::new(200, "").hanging()
+        });
+        let result = google(&server, "k").translate(&["你好".into()], Direction::Learn, &cancel, &mut |_, _| {});
+        assert_eq!(result, Err(Error::Cancelled));
+        assert!(server.is_hung_up_on());
     }
 
     #[test]
