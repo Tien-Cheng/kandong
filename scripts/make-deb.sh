@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds build/kandong_VERSION_ARCH.deb. It runs on this version of Ubuntu or Debian and later ones.
 set -euo pipefail
+umask 022
 cd "$(dirname "$0")/.."
 command -v cargo >/dev/null || PATH="$HOME/.cargo/bin:$PATH"
 
