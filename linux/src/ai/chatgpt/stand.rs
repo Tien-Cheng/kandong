@@ -58,7 +58,8 @@ impl Keyring for Memory {
 static KEY: LazyLock<rsa::KeyPair> = LazyLock::new(|| {
     let make = ["genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048", "-outform", "DER"];
     let made = Command::new("openssl").args(make).output().expect("these tests need openssl");
-    rsa::KeyPair::from_pkcs8(&made.stdout).unwrap()
+    // Which of the two forms it writes depends on its version.
+    rsa::KeyPair::from_der(&made.stdout).or_else(|_| rsa::KeyPair::from_pkcs8(&made.stdout)).unwrap()
 });
 
 pub fn encode(bytes: impl AsRef<[u8]>) -> String {
