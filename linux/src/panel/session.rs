@@ -132,6 +132,8 @@ pub struct Session {
     pub is_thinking: bool,
     /// The whole Translation is here, though its readings may still be being corrected.
     pub is_translated: bool,
+    /// That was written to History, and has to be put right if the engine turns some of it down.
+    pub is_kept_early: bool,
     /// The Chinese being studied: the text, or for Reverse the Backend's.
     pub analysis: OfflineAnalysis,
     /// A long text's Passages; empty when it is shown whole.

@@ -355,6 +355,14 @@ impl Panel {
         id
     }
 
+    /// Gives the Reading the keyboard, without scrolling to it.
+    fn focus_reading(&self) {
+        let viewport = self.scroller.child().and_downcast::<gtk::Viewport>();
+        viewport.iter().for_each(|viewport| viewport.set_scroll_to_focus(false));
+        self.reading.grab_focus();
+        viewport.iter().for_each(|viewport| viewport.set_scroll_to_focus(true));
+    }
+
     fn is_current(&self, id: u64) -> bool {
         self.current.get() == id
     }
@@ -381,7 +389,7 @@ impl Panel {
         let screen = monitor.map_or(900, |monitor| monitor.geometry().height());
         self.scroller.set_max_content_height((screen * 11 / 20).clamp(200, 700));
         self.window.present();
-        self.reading.grab_focus();
+        self.focus_reading();
     }
 
     /// Tells a screen reader that something the user is waiting for has come.

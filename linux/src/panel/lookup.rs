@@ -284,7 +284,7 @@ impl Panel {
                 (part.progress, part.translation) = (Progress::Waiting, String::new());
             }
             (session.status, session.is_thinking, session.question) = (Status::Translating, false, None);
-            session.is_translated = false;
+            (session.is_translated, session.is_kept_early) = (false, false);
             (session.text.clone(), session.reverse, session.entry, session.analysis.clone(), have)
         };
         self.draw();
@@ -340,9 +340,10 @@ impl Panel {
             self.check_backends();
         }
         let has_more = !answer.translation.is_empty() && answer.passages.len() != had.len();
-        if has_more || answer.error.is_none() {
+        let was_kept = self.session.borrow().is_kept_early;
+        if was_kept || has_more || answer.error.is_none() {
             self.keep_answer(&config);
-            if !was_told {
+            if !was_told && !answer.translation.is_empty() {
                 self.announce(if reverse { "Chinese ready" } else { "Translation ready" });
             }
         }
@@ -354,7 +355,7 @@ impl Panel {
             let is_ready = !is_explained && (part.is_some() || !session.is_long());
             drop(session);
             if is_ready {
-                self.ask(Ask::Explain { part, regenerate: false }, None);
+                self.explain(part, config, false, false);
             }
         }
     }
@@ -389,7 +390,7 @@ impl Panel {
             if session.is_long() {
                 session.translation = session.joined();
             }
-            session.is_translated = true;
+            (session.is_translated, session.is_kept_early) = (true, true);
             session.reverse
         };
         self.keep_answer(config);
@@ -435,8 +436,13 @@ impl Panel {
                         changed.push(at);
                     }
                 }
+                // The engine looks at each one once it is whole, and asks again for a copy or half a Translation.
+                let is_turned_down = session.untranslated() > 0 && std::mem::take(&mut session.is_translated);
                 drop(session);
                 changed.into_iter().for_each(|at| self.draw_row(at));
+                if is_turned_down {
+                    self.draw_foot();
+                }
                 self.draw_progress();
             }
             Event::Analysis(analysis) => {
@@ -480,7 +486,10 @@ impl Panel {
             config
         };
         match ask {
-            Ask::Explain { part, regenerate } => self.explain(part, config, with.is_some(), regenerate),
+            Ask::Explain { part, regenerate } => {
+                self.explain(part, config, with.is_some(), regenerate);
+                self.scroll_to_explanation(part);
+            }
             Ask::Rest if self.session.borrow().untranslated() > 0 => {
                 let id = self.current.get();
                 {

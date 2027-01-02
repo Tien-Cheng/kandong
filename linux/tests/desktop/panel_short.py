@@ -33,7 +33,8 @@ assert focus() == "Kandong"
 press(-115, 23); time.sleep(.7); shot("menu"); key(ESC); time.sleep(.5); assert focus() == "Kandong"
 key(ESC); until(lambda: focus() != "Kandong", what="the panel to close")
 
-# The same again is answered from before; Regenerate asks.
+# The Term makes it another question; after that the same again is answered from before, and Regenerate asks.
+look_up(SHORT); key(ESC)
 before = len(Ai.requests); kandong("lookup", SHORT); until(lambda: focus() == "Kandong", what="the panel"); time.sleep(1)
 assert len(Ai.requests) == before, "asked again for an answer it had"
 press(-115, 23); time.sleep(.7); shot("reused-menu"); key(ENTER)

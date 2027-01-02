@@ -116,6 +116,10 @@ impl Row {
         self.root.compute_bounds(within)
     }
 
+    pub fn explanation_bounds(&self, within: &impl IsA<gtk::Widget>) -> Option<gtk::graphene::Rect> {
+        self.explanation.get()?.root.compute_bounds(within)
+    }
+
     /// The top and height of a word, if it is in this row.
     pub fn place_of(&self, word: usize, within: &impl IsA<gtk::Widget>) -> Option<(f64, f64)> {
         let block = self.block.borrow();
@@ -239,7 +243,7 @@ impl Panel {
         slot.set_visible(!children.is_empty());
         children.iter().for_each(|child| slot.append(child));
         if had_focus {
-            self.reading.grab_focus();
+            self.focus_reading();
         }
     }
 
@@ -465,7 +469,7 @@ impl Panel {
                 return this.show_context_menu(&pressed.area, part, x, y);
             }
             if click.current_button() == gdk::BUTTON_PRIMARY {
-                this.reading.grab_focus();
+                this.focus_reading();
                 let word = word.filter(|word| this.session.borrow().selected != Some(*word));
                 this.select(word);
             }

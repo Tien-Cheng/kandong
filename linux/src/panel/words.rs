@@ -138,10 +138,30 @@ impl Panel {
     fn scroll_to(&self, word: usize) {
         let rows = self.rows.borrow();
         let Some((top, height)) = rows.iter().find_map(|row| row.place_of(word, &self.reading)) else { return };
+        self.bring_in_sight(top, height);
+    }
+
+    /// Scrolls no more than it takes, and shows the beginning of what is too tall.
+    fn bring_in_sight(&self, top: f64, height: f64) {
         // Set even when in sight, as that stops GTK's own scrolling to what has just got the keyboard.
         let adjustment = self.scroller.vadjustment();
         let (top, bottom) = ((top - 10.0).max(0.0), top + height + 24.0);
         adjustment.set_value(adjustment.value().max(bottom - adjustment.page_size()).min(top));
+    }
+
+    /// Shows an Explanation just asked for, once it has its place; it may be below what is in sight.
+    pub(super) fn scroll_to_explanation(self: &Rc<Self>, part: Option<usize>) {
+        let this = Rc::downgrade(self);
+        glib::timeout_add_local_once(std::time::Duration::from_millis(60), move || {
+            let Some(this) = this.upgrade() else { return };
+            let rows = this.rows.borrow();
+            let bounds = match part {
+                Some(at) => rows.get(at).and_then(|row| row.explanation_bounds(&this.reading)),
+                None => this.explanation.root.compute_bounds(&this.reading),
+            };
+            // Room for what is still to be written.
+            bounds.iter().for_each(|bounds| this.bring_in_sight(bounds.y().into(), f64::from(bounds.height()).max(160.0)));
+        });
     }
 
     pub(super) fn save(self: &Rc<Self>) {
