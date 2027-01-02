@@ -29,6 +29,11 @@ Windows uses real WinUI 3 controls through Microsoft's `windows-reactor`, so the
 
 If it fails, the interface is written in C# with WinUI 3 on the same Core.
 
+**It passed** (January 2027), along with the offline Reading, which got more characters with several readings right than the Mac on sentences held back for the test (52 of 54, against 44). Two findings shape what follows:
+
+- One panel window serves every Lookup and is hidden between them. WinUI keeps a little of every window it closes, even an empty one.
+- Word splits come from `jieba-rs`, and readings from rules and a small table of counts. No language model was needed.
+
 Unlike on the Mac ([ADR 0006](0006-result-panel-takes-the-keyboard.md)), the panel activates Kandong, because on Windows keys normally go to the active window. Some apps may hide their selection while it's open.
 
 ## What the Core shares

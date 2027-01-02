@@ -1,9 +1,21 @@
 name: CI
 
+# ci-windows.yml covers what is skipped here. Both check fixtures/.
 on:
   push:
     branches: [main]
+    paths-ignore: &rust
+      - core/**
+      - windows/**
+      - xtask/**
+      - .cargo/**
+      - Cargo.toml
+      - Cargo.lock
+      - rustfmt.toml
+      - .github/workflows/ci-windows.yml
+      - .github/workflows/goldens.yml
   pull_request:
+    paths-ignore: *rust
 
 concurrency:
   group: ci-${{ github.ref }}

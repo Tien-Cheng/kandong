@@ -6,3 +6,4 @@ Data/hsk.tsv
 Data/LXGWWenKaiLite-Regular.ttf
 *.xcodeproj
 .DS_Store
+/target/

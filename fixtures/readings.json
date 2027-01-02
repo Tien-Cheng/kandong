@@ -1,0 +1,8680 @@
+{
+  "cedict" : "cd5763e9d04b1e19e118cdff5b0e584fc0a7b4615a04ea6487b4c0c4325d0b24",
+  "sentences" : [
+    {
+      "text" : "今天下班以后你还去健身房吗？",
+      "words" : [
+        {
+          "pinyin" : "jīn tiān",
+          "text" : "今天"
+        },
+        {
+          "pinyin" : "xià bān",
+          "text" : "下班"
+        },
+        {
+          "pinyin" : "yǐ hòu",
+          "text" : "以后"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "pinyin" : "qù",
+          "text" : "去"
+        },
+        {
+          "pinyin" : "jiàn shēn fáng",
+          "text" : "健身房"
+        },
+        {
+          "pinyin" : "ma",
+          "text" : "吗"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "这本书我下周一定还你。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "běn",
+          "text" : "本"
+        },
+        {
+          "pinyin" : "shū",
+          "text" : "书"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "xià zhōu",
+          "text" : "下周"
+        },
+        {
+          "pinyin" : "yī dìng",
+          "text" : "一定"
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "还有两个人没到，再等等吧。",
+      "words" : [
+        {
+          "pinyin" : "hái yǒu",
+          "text" : "还有"
+        },
+        {
+          "pinyin" : "liǎng",
+          "text" : "两"
+        },
+        {
+          "pinyin" : "gè",
+          "text" : "个"
+        },
+        {
+          "pinyin" : "rén",
+          "text" : "人"
+        },
+        {
+          "pinyin" : "méi",
+          "text" : "没"
+        },
+        {
+          "pinyin" : "dào",
+          "text" : "到"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "zài",
+          "text" : "再"
+        },
+        {
+          "pinyin" : "děng děng",
+          "text" : "等等"
+        },
+        {
+          "pinyin" : "ba",
+          "text" : "吧"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他欠我的钱到现在都没还。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "qiàn",
+          "text" : "欠"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "qián",
+          "text" : "钱"
+        },
+        {
+          "pinyin" : "dào",
+          "text" : "到"
+        },
+        {
+          "pinyin" : "xiàn zài",
+          "text" : "现在"
+        },
+        {
+          "pinyin" : "dōu",
+          "text" : "都"
+        },
+        {
+          "pinyin" : "méi",
+          "text" : "没"
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我妈说我得先写完作业才能玩。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "mā",
+          "text" : "妈"
+        },
+        {
+          "pinyin" : "shuō",
+          "text" : "说"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "děi",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "xiān",
+          "text" : "先"
+        },
+        {
+          "pinyin" : "xiě",
+          "text" : "写"
+        },
+        {
+          "pinyin" : "wán",
+          "text" : "完"
+        },
+        {
+          "pinyin" : "zuò yè",
+          "text" : "作业"
+        },
+        {
+          "pinyin" : "cái",
+          "text" : "才"
+        },
+        {
+          "pinyin" : "néng",
+          "text" : "能"
+        },
+        {
+          "pinyin" : "wán",
+          "text" : "玩"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "你跑得也太快了吧！",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "pǎo",
+          "text" : "跑"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "yě",
+          "text" : "也"
+        },
+        {
+          "pinyin" : "tài",
+          "text" : "太"
+        },
+        {
+          "pinyin" : "kuài",
+          "text" : "快"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "ba",
+          "text" : "吧"
+        },
+        {
+          "text" : "！"
+        }
+      ]
+    },
+    {
+      "text" : "她考试得了满分，特别开心。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "她"
+        },
+        {
+          "pinyin" : "kǎo shì",
+          "text" : "考试"
+        },
+        {
+          "pinyin" : "dé",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "mǎn fēn",
+          "text" : "满分"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "tè bié",
+          "text" : "特别"
+        },
+        {
+          "pinyin" : "kāi xīn",
+          "text" : "开心"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这件事你得跟老板商量一下。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "jiàn",
+          "text" : "件"
+        },
+        {
+          "pinyin" : "shì",
+          "text" : "事"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "děi",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "gēn",
+          "text" : "跟"
+        },
+        {
+          "pinyin" : "lǎo bǎn",
+          "text" : "老板"
+        },
+        {
+          "pinyin" : "shāng liang",
+          "text" : "商量"
+        },
+        {
+          "pinyin" : "yī xià",
+          "text" : "一下"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他汉语说得跟中国人一样好。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "Hàn yǔ",
+          "text" : "汉语"
+        },
+        {
+          "pinyin" : "shuō",
+          "text" : "说"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "gēn",
+          "text" : "跟"
+        },
+        {
+          "pinyin" : "Zhōng guó",
+          "text" : "中国"
+        },
+        {
+          "pinyin" : "rén",
+          "text" : "人"
+        },
+        {
+          "pinyin" : "yī yàng",
+          "text" : "一样"
+        },
+        {
+          "pinyin" : "hǎo",
+          "text" : "好"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "别着急，我们得慢慢来。",
+      "words" : [
+        {
+          "pinyin" : "bié",
+          "text" : "别"
+        },
+        {
+          "pinyin" : "zháo jí",
+          "text" : "着急"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "wǒ men",
+          "text" : "我们"
+        },
+        {
+          "pinyin" : "dé",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "màn màn lái",
+          "text" : "慢慢来"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这家银行几点关门？",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "jiā",
+          "text" : "家"
+        },
+        {
+          "pinyin" : "yín háng",
+          "text" : "银行"
+        },
+        {
+          "pinyin" : "jǐ diǎn",
+          "text" : "几点"
+        },
+        {
+          "pinyin" : "guān mén",
+          "text" : "关门"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "你觉得这样行吗？",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "jué de",
+          "text" : "觉得"
+        },
+        {
+          "pinyin" : "zhè yàng",
+          "text" : "这样"
+        },
+        {
+          "pinyin" : "xíng",
+          "text" : "行"
+        },
+        {
+          "pinyin" : "ma",
+          "text" : "吗"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "我在这行干了十年了。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "zài",
+          "text" : "在"
+        },
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "háng",
+          "text" : "行"
+        },
+        {
+          "pinyin" : "gàn",
+          "text" : "干"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "shí",
+          "text" : "十"
+        },
+        {
+          "pinyin" : "nián",
+          "text" : "年"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "旅行的时候别忘了带护照。",
+      "words" : [
+        {
+          "pinyin" : "lǚ xíng",
+          "text" : "旅行"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "shí hou",
+          "text" : "时候"
+        },
+        {
+          "pinyin" : "bié",
+          "text" : "别"
+        },
+        {
+          "pinyin" : "wàng",
+          "text" : "忘"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "dài",
+          "text" : "带"
+        },
+        {
+          "pinyin" : "hù zhào",
+          "text" : "护照"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "请在第三行签名。",
+      "words" : [
+        {
+          "pinyin" : "qǐng",
+          "text" : "请"
+        },
+        {
+          "pinyin" : "zài",
+          "text" : "在"
+        },
+        {
+          "pinyin" : "dì",
+          "text" : "第"
+        },
+        {
+          "pinyin" : "sān",
+          "text" : "三"
+        },
+        {
+          "pinyin" : "háng",
+          "text" : "行"
+        },
+        {
+          "pinyin" : "qiān míng",
+          "text" : "签名"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "自行车被偷了，气死我了。",
+      "words" : [
+        {
+          "pinyin" : "zì xíng chē",
+          "text" : "自行车"
+        },
+        {
+          "pinyin" : "bèi",
+          "text" : "被"
+        },
+        {
+          "pinyin" : "tōu",
+          "text" : "偷"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "qì",
+          "text" : "气"
+        },
+        {
+          "pinyin" : "sǐ",
+          "text" : "死"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "孩子长大了，不听话了。",
+      "words" : [
+        {
+          "pinyin" : "hái zi",
+          "text" : "孩子"
+        },
+        {
+          "pinyin" : "zhǎng dà",
+          "text" : "长大"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "tīng huà",
+          "text" : "听话"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这条河有多长？",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "tiáo",
+          "text" : "条"
+        },
+        {
+          "pinyin" : "hé",
+          "text" : "河"
+        },
+        {
+          "pinyin" : "yǒu",
+          "text" : "有"
+        },
+        {
+          "pinyin" : "duō",
+          "text" : "多"
+        },
+        {
+          "pinyin" : "cháng",
+          "text" : "长"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "校长今天要来我们班听课。",
+      "words" : [
+        {
+          "pinyin" : "xiào zhǎng",
+          "text" : "校长"
+        },
+        {
+          "pinyin" : "jīn tiān",
+          "text" : "今天"
+        },
+        {
+          "pinyin" : "yào",
+          "text" : "要"
+        },
+        {
+          "pinyin" : "lái",
+          "text" : "来"
+        },
+        {
+          "pinyin" : "wǒ men",
+          "text" : "我们"
+        },
+        {
+          "pinyin" : "bān",
+          "text" : "班"
+        },
+        {
+          "pinyin" : "tīng kè",
+          "text" : "听课"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "你头发怎么这么长了，该剪了。",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "tóu fa",
+          "text" : "头发"
+        },
+        {
+          "pinyin" : "zěn me",
+          "text" : "怎么"
+        },
+        {
+          "pinyin" : "zhè me",
+          "text" : "这么"
+        },
+        {
+          "pinyin" : "cháng",
+          "text" : "长"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "gāi",
+          "text" : "该"
+        },
+        {
+          "pinyin" : "jiǎn",
+          "text" : "剪"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他长得像他爸爸。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "cháng",
+          "text" : "长"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "xiàng",
+          "text" : "像"
+        },
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "bà ba",
+          "text" : "爸爸"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "时间太长了，我都忘了。",
+      "words" : [
+        {
+          "pinyin" : "shí jiān",
+          "text" : "时间"
+        },
+        {
+          "pinyin" : "tài",
+          "text" : "太"
+        },
+        {
+          "pinyin" : "cháng",
+          "text" : "长"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "dōu",
+          "text" : "都"
+        },
+        {
+          "pinyin" : "wàng",
+          "text" : "忘"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我吃不了这么多，你帮我吃一点。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "chī",
+          "text" : "吃"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "liǎo",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "zhè me",
+          "text" : "这么"
+        },
+        {
+          "pinyin" : "duō",
+          "text" : "多"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "bāng",
+          "text" : "帮"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "chī",
+          "text" : "吃"
+        },
+        {
+          "pinyin" : "yī diǎn",
+          "text" : "一点"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "太贵了，便宜点儿吧。",
+      "words" : [
+        {
+          "pinyin" : "tài",
+          "text" : "太"
+        },
+        {
+          "pinyin" : "guì",
+          "text" : "贵"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "pián yi",
+          "text" : "便宜"
+        },
+        {
+          "pinyin" : "diǎn ér",
+          "text" : "点儿"
+        },
+        {
+          "pinyin" : "ba",
+          "text" : "吧"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这个问题我也解决不了。",
+      "words" : [
+        {
+          "pinyin" : "zhè ge",
+          "text" : "这个"
+        },
+        {
+          "pinyin" : "wèn tí",
+          "text" : "问题"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "yě",
+          "text" : "也"
+        },
+        {
+          "pinyin" : "jiě jué",
+          "text" : "解决"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "下雨了，快把衣服收进来。",
+      "words" : [
+        {
+          "pinyin" : "xià yǔ",
+          "text" : "下雨"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "kuài",
+          "text" : "快"
+        },
+        {
+          "pinyin" : "bǎ",
+          "text" : "把"
+        },
+        {
+          "pinyin" : "yī fu",
+          "text" : "衣服"
+        },
+        {
+          "pinyin" : "shōu",
+          "text" : "收"
+        },
+        {
+          "pinyin" : "jìn lái",
+          "text" : "进来"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "你了解他吗？",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "liǎo jiě",
+          "text" : "了解"
+        },
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "ma",
+          "text" : "吗"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "门开着呢，直接进来吧。",
+      "words" : [
+        {
+          "pinyin" : "mén",
+          "text" : "门"
+        },
+        {
+          "pinyin" : "kāi",
+          "text" : "开"
+        },
+        {
+          "pinyin" : "zhe ne",
+          "text" : "着呢"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "zhí jiē",
+          "text" : "直接"
+        },
+        {
+          "pinyin" : "jìn lái",
+          "text" : "进来"
+        },
+        {
+          "pinyin" : "ba",
+          "text" : "吧"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "孩子终于睡着了。",
+      "words" : [
+        {
+          "pinyin" : "hái zi",
+          "text" : "孩子"
+        },
+        {
+          "pinyin" : "zhōng yú",
+          "text" : "终于"
+        },
+        {
+          "pinyin" : "shuì",
+          "text" : "睡"
+        },
+        {
+          "pinyin" : "zhe",
+          "text" : "着"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他笑着跟我打招呼。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "xiào",
+          "text" : "笑"
+        },
+        {
+          "pinyin" : "zhe",
+          "text" : "着"
+        },
+        {
+          "pinyin" : "gēn",
+          "text" : "跟"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "dǎ zhāo hu",
+          "text" : "打招呼"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我找了半天也没找着。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "zhǎo",
+          "text" : "找"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "bàn tiān",
+          "text" : "半天"
+        },
+        {
+          "pinyin" : "yě",
+          "text" : "也"
+        },
+        {
+          "pinyin" : "méi",
+          "text" : "没"
+        },
+        {
+          "pinyin" : "zhǎo",
+          "text" : "找"
+        },
+        {
+          "pinyin" : "zhe",
+          "text" : "着"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "别着急，还有时间。",
+      "words" : [
+        {
+          "pinyin" : "bié",
+          "text" : "别"
+        },
+        {
+          "pinyin" : "zháo jí",
+          "text" : "着急"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "hái yǒu",
+          "text" : "还有"
+        },
+        {
+          "pinyin" : "shí jiān",
+          "text" : "时间"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "外面下着雨，带把伞吧。",
+      "words" : [
+        {
+          "pinyin" : "wài miàn",
+          "text" : "外面"
+        },
+        {
+          "pinyin" : "xià",
+          "text" : "下"
+        },
+        {
+          "pinyin" : "zhe",
+          "text" : "着"
+        },
+        {
+          "pinyin" : "yǔ",
+          "text" : "雨"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "dài",
+          "text" : "带"
+        },
+        {
+          "pinyin" : "bǎ",
+          "text" : "把"
+        },
+        {
+          "pinyin" : "sǎn",
+          "text" : "伞"
+        },
+        {
+          "pinyin" : "ba",
+          "text" : "吧"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这个行李箱太重了，我提不动。",
+      "words" : [
+        {
+          "pinyin" : "zhè ge",
+          "text" : "这个"
+        },
+        {
+          "pinyin" : "xíng li xiāng",
+          "text" : "行李箱"
+        },
+        {
+          "pinyin" : "tài",
+          "text" : "太"
+        },
+        {
+          "pinyin" : "zhòng",
+          "text" : "重"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "tí",
+          "text" : "提"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "dòng",
+          "text" : "动"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "对不起，我没听清，请你重说一遍。",
+      "words" : [
+        {
+          "pinyin" : "duì bu qǐ",
+          "text" : "对不起"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "méi",
+          "text" : "没"
+        },
+        {
+          "pinyin" : "tīng",
+          "text" : "听"
+        },
+        {
+          "pinyin" : "qīng",
+          "text" : "清"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "qǐng",
+          "text" : "请"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "chóng",
+          "text" : "重"
+        },
+        {
+          "pinyin" : "shuō",
+          "text" : "说"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "biàn",
+          "text" : "遍"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这是一个重要的会议。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "shì",
+          "text" : "是"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "gè",
+          "text" : "个"
+        },
+        {
+          "pinyin" : "zhòng yào",
+          "text" : "重要"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "huì yì",
+          "text" : "会议"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "文件丢了，只能重新写。",
+      "words" : [
+        {
+          "pinyin" : "wén jiàn",
+          "text" : "文件"
+        },
+        {
+          "pinyin" : "diū",
+          "text" : "丢"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "zhǐ",
+          "text" : "只"
+        },
+        {
+          "pinyin" : "néng",
+          "text" : "能"
+        },
+        {
+          "pinyin" : "chóng xīn",
+          "text" : "重新"
+        },
+        {
+          "pinyin" : "xiě",
+          "text" : "写"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "你帮我数一下这里有多少个人。",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "bāng",
+          "text" : "帮"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "shǔ",
+          "text" : "数"
+        },
+        {
+          "pinyin" : "yī xià",
+          "text" : "一下"
+        },
+        {
+          "pinyin" : "zhè lǐ",
+          "text" : "这里"
+        },
+        {
+          "pinyin" : "yǒu",
+          "text" : "有"
+        },
+        {
+          "pinyin" : "duō shǎo",
+          "text" : "多少"
+        },
+        {
+          "pinyin" : "gè rén",
+          "text" : "个人"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我的数学不太好。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "shù xué",
+          "text" : "数学"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "tài",
+          "text" : "太"
+        },
+        {
+          "pinyin" : "hǎo",
+          "text" : "好"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "请输入手机号码后四位数字。",
+      "words" : [
+        {
+          "pinyin" : "qǐng",
+          "text" : "请"
+        },
+        {
+          "pinyin" : "shū rù",
+          "text" : "输入"
+        },
+        {
+          "pinyin" : "shǒu jī",
+          "text" : "手机"
+        },
+        {
+          "pinyin" : "hào mǎ",
+          "text" : "号码"
+        },
+        {
+          "pinyin" : "hòu",
+          "text" : "后"
+        },
+        {
+          "pinyin" : "sì",
+          "text" : "四"
+        },
+        {
+          "pinyin" : "wèi",
+          "text" : "位"
+        },
+        {
+          "pinyin" : "shù zì",
+          "text" : "数字"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他每天背二十个单词。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "měi tiān",
+          "text" : "每天"
+        },
+        {
+          "pinyin" : "bēi",
+          "text" : "背"
+        },
+        {
+          "pinyin" : "èr shí",
+          "text" : "二十"
+        },
+        {
+          "pinyin" : "gè",
+          "text" : "个"
+        },
+        {
+          "pinyin" : "dān cí",
+          "text" : "单词"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "妹妹背着一个红色的书包。",
+      "words" : [
+        {
+          "pinyin" : "mèi mei",
+          "text" : "妹妹"
+        },
+        {
+          "pinyin" : "bèi zhe",
+          "text" : "背着"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "gè",
+          "text" : "个"
+        },
+        {
+          "pinyin" : "hóng sè",
+          "text" : "红色"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "shū bāo",
+          "text" : "书包"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我背疼，想去按摩。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "bēi",
+          "text" : "背"
+        },
+        {
+          "pinyin" : "téng",
+          "text" : "疼"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "xiǎng",
+          "text" : "想"
+        },
+        {
+          "pinyin" : "qù",
+          "text" : "去"
+        },
+        {
+          "pinyin" : "àn mó",
+          "text" : "按摩"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这个消息是真的还是假的？",
+      "words" : [
+        {
+          "pinyin" : "zhè ge",
+          "text" : "这个"
+        },
+        {
+          "pinyin" : "xiāo xi",
+          "text" : "消息"
+        },
+        {
+          "pinyin" : "shì",
+          "text" : "是"
+        },
+        {
+          "pinyin" : "zhēn de",
+          "text" : "真的"
+        },
+        {
+          "pinyin" : "hái shi",
+          "text" : "还是"
+        },
+        {
+          "pinyin" : "jiǎ",
+          "text" : "假"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "下周我想请两天假。",
+      "words" : [
+        {
+          "pinyin" : "xià zhōu",
+          "text" : "下周"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "xiǎng",
+          "text" : "想"
+        },
+        {
+          "pinyin" : "qǐng",
+          "text" : "请"
+        },
+        {
+          "pinyin" : "liǎng",
+          "text" : "两"
+        },
+        {
+          "pinyin" : "tiān",
+          "text" : "天"
+        },
+        {
+          "pinyin" : "jiǎ",
+          "text" : "假"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "放假你打算去哪儿玩？",
+      "words" : [
+        {
+          "pinyin" : "fàng jià",
+          "text" : "放假"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "dǎ suàn",
+          "text" : "打算"
+        },
+        {
+          "pinyin" : "qù",
+          "text" : "去"
+        },
+        {
+          "pinyin" : "nǎ ér",
+          "text" : "哪儿"
+        },
+        {
+          "pinyin" : "wán",
+          "text" : "玩"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "这道题太难了，我不会做。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "dào",
+          "text" : "道"
+        },
+        {
+          "pinyin" : "tí",
+          "text" : "题"
+        },
+        {
+          "pinyin" : "tài",
+          "text" : "太"
+        },
+        {
+          "pinyin" : "nán",
+          "text" : "难"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "bù huì",
+          "text" : "不会"
+        },
+        {
+          "pinyin" : "zuò",
+          "text" : "做"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他们逃过了一场灾难。",
+      "words" : [
+        {
+          "pinyin" : "tā men",
+          "text" : "他们"
+        },
+        {
+          "pinyin" : "táo",
+          "text" : "逃"
+        },
+        {
+          "pinyin" : "guo",
+          "text" : "过"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "chǎng",
+          "text" : "场"
+        },
+        {
+          "pinyin" : "zāi nàn",
+          "text" : "灾难"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "爷爷在院子里种了很多花。",
+      "words" : [
+        {
+          "pinyin" : "yé ye",
+          "text" : "爷爷"
+        },
+        {
+          "pinyin" : "zài",
+          "text" : "在"
+        },
+        {
+          "pinyin" : "yuàn zi",
+          "text" : "院子"
+        },
+        {
+          "pinyin" : "lǐ",
+          "text" : "里"
+        },
+        {
+          "pinyin" : "zhòng",
+          "text" : "种"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "duō",
+          "text" : "多"
+        },
+        {
+          "pinyin" : "huā",
+          "text" : "花"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这种水果我从来没吃过。",
+      "words" : [
+        {
+          "pinyin" : "zhè zhǒng",
+          "text" : "这种"
+        },
+        {
+          "pinyin" : "shuǐ guǒ",
+          "text" : "水果"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "cóng lái",
+          "text" : "从来"
+        },
+        {
+          "pinyin" : "méi",
+          "text" : "没"
+        },
+        {
+          "pinyin" : "chī",
+          "text" : "吃"
+        },
+        {
+          "pinyin" : "guo",
+          "text" : "过"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "桌子上有一只猫在睡觉。",
+      "words" : [
+        {
+          "pinyin" : "zhuō zi",
+          "text" : "桌子"
+        },
+        {
+          "pinyin" : "shàng",
+          "text" : "上"
+        },
+        {
+          "pinyin" : "yǒu",
+          "text" : "有"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "zhī",
+          "text" : "只"
+        },
+        {
+          "pinyin" : "māo",
+          "text" : "猫"
+        },
+        {
+          "pinyin" : "zài",
+          "text" : "在"
+        },
+        {
+          "pinyin" : "shuì jiào",
+          "text" : "睡觉"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我只想安静一会儿。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "zhǐ",
+          "text" : "只"
+        },
+        {
+          "pinyin" : "xiǎng",
+          "text" : "想"
+        },
+        {
+          "pinyin" : "ān jìng",
+          "text" : "安静"
+        },
+        {
+          "pinyin" : "yī huì ér",
+          "text" : "一会儿"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "家里养了两只狗。",
+      "words" : [
+        {
+          "pinyin" : "jiā lǐ",
+          "text" : "家里"
+        },
+        {
+          "pinyin" : "yǎng",
+          "text" : "养"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "liǎng",
+          "text" : "两"
+        },
+        {
+          "pinyin" : "zhī",
+          "text" : "只"
+        },
+        {
+          "pinyin" : "gǒu",
+          "text" : "狗"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "你们都吃饭了吗？",
+      "words" : [
+        {
+          "pinyin" : "nǐ men",
+          "text" : "你们"
+        },
+        {
+          "pinyin" : "dōu",
+          "text" : "都"
+        },
+        {
+          "pinyin" : "chī fàn",
+          "text" : "吃饭"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "ma",
+          "text" : "吗"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "北京是中国的首都。",
+      "words" : [
+        {
+          "pinyin" : "Běi jīng",
+          "text" : "北京"
+        },
+        {
+          "pinyin" : "shì",
+          "text" : "是"
+        },
+        {
+          "pinyin" : "Zhōng guó",
+          "text" : "中国"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "shǒu dū",
+          "text" : "首都"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "成都的火锅特别有名。",
+      "words" : [
+        {
+          "pinyin" : "Chéng dū",
+          "text" : "成都"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "huǒ guō",
+          "text" : "火锅"
+        },
+        {
+          "pinyin" : "tè bié",
+          "text" : "特别"
+        },
+        {
+          "pinyin" : "yǒu míng",
+          "text" : "有名"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我不会开车。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "bù huì",
+          "text" : "不会"
+        },
+        {
+          "pinyin" : "kāi chē",
+          "text" : "开车"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "她是公司的会计。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "她"
+        },
+        {
+          "pinyin" : "shì",
+          "text" : "是"
+        },
+        {
+          "pinyin" : "gōng sī",
+          "text" : "公司"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "kuài jì",
+          "text" : "会计"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "今天天气真好，出去走走吧。",
+      "words" : [
+        {
+          "pinyin" : "jīn tiān",
+          "text" : "今天"
+        },
+        {
+          "pinyin" : "tiān qì",
+          "text" : "天气"
+        },
+        {
+          "pinyin" : "zhēn",
+          "text" : "真"
+        },
+        {
+          "pinyin" : "hǎo",
+          "text" : "好"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "chū qù",
+          "text" : "出去"
+        },
+        {
+          "pinyin" : "zǒu",
+          "text" : "走"
+        },
+        {
+          "pinyin" : "zǒu",
+          "text" : "走"
+        },
+        {
+          "pinyin" : "ba",
+          "text" : "吧"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他从小就好学。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "cóng xiǎo",
+          "text" : "从小"
+        },
+        {
+          "pinyin" : "jiù",
+          "text" : "就"
+        },
+        {
+          "pinyin" : "hào xué",
+          "text" : "好学"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "她的爱好是画画。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "她"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "ài hào",
+          "text" : "爱好"
+        },
+        {
+          "pinyin" : "shì",
+          "text" : "是"
+        },
+        {
+          "pinyin" : "huà huà",
+          "text" : "画画"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "苹果和香蕉我都喜欢。",
+      "words" : [
+        {
+          "pinyin" : "píng guǒ",
+          "text" : "苹果"
+        },
+        {
+          "pinyin" : "hé",
+          "text" : "和"
+        },
+        {
+          "pinyin" : "xiāng jiāo",
+          "text" : "香蕉"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "dōu",
+          "text" : "都"
+        },
+        {
+          "pinyin" : "xǐ huan",
+          "text" : "喜欢"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "为什么你不告诉我？",
+      "words" : [
+        {
+          "pinyin" : "wèi shén me",
+          "text" : "为什么"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "gào sù",
+          "text" : "告诉"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "他被选为班长。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "bèi",
+          "text" : "被"
+        },
+        {
+          "pinyin" : "xuǎn",
+          "text" : "选"
+        },
+        {
+          "pinyin" : "wéi",
+          "text" : "为"
+        },
+        {
+          "pinyin" : "bān zhǎng",
+          "text" : "班长"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我们认为这个办法不错。",
+      "words" : [
+        {
+          "pinyin" : "wǒ men",
+          "text" : "我们"
+        },
+        {
+          "pinyin" : "rèn wéi",
+          "text" : "认为"
+        },
+        {
+          "pinyin" : "zhè ge",
+          "text" : "这个"
+        },
+        {
+          "pinyin" : "bàn fǎ",
+          "text" : "办法"
+        },
+        {
+          "pinyin" : "bù cuò",
+          "text" : "不错"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "因为堵车，我迟到了。",
+      "words" : [
+        {
+          "pinyin" : "yīn wèi",
+          "text" : "因为"
+        },
+        {
+          "pinyin" : "dǔ chē",
+          "text" : "堵车"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "chí dào",
+          "text" : "迟到"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这两个颜色差不多。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "liǎng",
+          "text" : "两"
+        },
+        {
+          "pinyin" : "gè",
+          "text" : "个"
+        },
+        {
+          "pinyin" : "yán sè",
+          "text" : "颜色"
+        },
+        {
+          "pinyin" : "chà bu duō",
+          "text" : "差不多"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他经常去上海出差。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "jīng cháng",
+          "text" : "经常"
+        },
+        {
+          "pinyin" : "qù",
+          "text" : "去"
+        },
+        {
+          "pinyin" : "Shàng hǎi",
+          "text" : "上海"
+        },
+        {
+          "pinyin" : "chū chāi",
+          "text" : "出差"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我们之间有时差。",
+      "words" : [
+        {
+          "pinyin" : "wǒ men",
+          "text" : "我们"
+        },
+        {
+          "pinyin" : "zhī jiān",
+          "text" : "之间"
+        },
+        {
+          "pinyin" : "yǒu",
+          "text" : "有"
+        },
+        {
+          "pinyin" : "shí chā",
+          "text" : "时差"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "质量太差了，我要退货。",
+      "words" : [
+        {
+          "pinyin" : "zhì liàng",
+          "text" : "质量"
+        },
+        {
+          "pinyin" : "tài",
+          "text" : "太"
+        },
+        {
+          "pinyin" : "chà",
+          "text" : "差"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "yào",
+          "text" : "要"
+        },
+        {
+          "pinyin" : "tuì huò",
+          "text" : "退货"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "请你慢慢地说。",
+      "words" : [
+        {
+          "pinyin" : "qǐng",
+          "text" : "请"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "màn màn",
+          "text" : "慢慢"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "地"
+        },
+        {
+          "pinyin" : "shuō",
+          "text" : "说"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这块地是谁的？",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "kuài",
+          "text" : "块"
+        },
+        {
+          "pinyin" : "dì",
+          "text" : "地"
+        },
+        {
+          "pinyin" : "shì",
+          "text" : "是"
+        },
+        {
+          "pinyin" : "shéi",
+          "text" : "谁"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "地铁上人太多了。",
+      "words" : [
+        {
+          "pinyin" : "dì tiě",
+          "text" : "地铁"
+        },
+        {
+          "pinyin" : "shàng",
+          "text" : "上"
+        },
+        {
+          "pinyin" : "rén",
+          "text" : "人"
+        },
+        {
+          "pinyin" : "tài",
+          "text" : "太"
+        },
+        {
+          "pinyin" : "duō",
+          "text" : "多"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这家店的东西又便宜又好吃。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "jiā",
+          "text" : "家"
+        },
+        {
+          "pinyin" : "diàn",
+          "text" : "店"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "dōng xī",
+          "text" : "东西"
+        },
+        {
+          "pinyin" : "yòu",
+          "text" : "又"
+        },
+        {
+          "pinyin" : "pián yi",
+          "text" : "便宜"
+        },
+        {
+          "pinyin" : "yòu",
+          "text" : "又"
+        },
+        {
+          "pinyin" : "hào chī",
+          "text" : "好吃"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "你方便的时候给我打个电话。",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "fāng biàn",
+          "text" : "方便"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "shí hou",
+          "text" : "时候"
+        },
+        {
+          "pinyin" : "gěi",
+          "text" : "给"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "dǎ",
+          "text" : "打"
+        },
+        {
+          "pinyin" : "gè",
+          "text" : "个"
+        },
+        {
+          "pinyin" : "diàn huà",
+          "text" : "电话"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "楼下有一家便利店。",
+      "words" : [
+        {
+          "pinyin" : "lóu xià",
+          "text" : "楼下"
+        },
+        {
+          "pinyin" : "yǒu",
+          "text" : "有"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "jiā",
+          "text" : "家"
+        },
+        {
+          "pinyin" : "biàn lì diàn",
+          "text" : "便利店"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "中午我想睡个午觉。",
+      "words" : [
+        {
+          "pinyin" : "zhōng wǔ",
+          "text" : "中午"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "xiǎng",
+          "text" : "想"
+        },
+        {
+          "pinyin" : "shuì",
+          "text" : "睡"
+        },
+        {
+          "pinyin" : "gè",
+          "text" : "个"
+        },
+        {
+          "pinyin" : "wǔ jiào",
+          "text" : "午觉"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "你觉得哪个好看？",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "jué de",
+          "text" : "觉得"
+        },
+        {
+          "pinyin" : "nǎ ge",
+          "text" : "哪个"
+        },
+        {
+          "pinyin" : "hǎo kàn",
+          "text" : "好看"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "祝你生日快乐！",
+      "words" : [
+        {
+          "pinyin" : "zhù",
+          "text" : "祝"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "shēng rì",
+          "text" : "生日"
+        },
+        {
+          "pinyin" : "kuài lè",
+          "text" : "快乐"
+        },
+        {
+          "text" : "！"
+        }
+      ]
+    },
+    {
+      "text" : "我喜欢听音乐。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "xǐ huan",
+          "text" : "喜欢"
+        },
+        {
+          "pinyin" : "tīng",
+          "text" : "听"
+        },
+        {
+          "pinyin" : "yīn yuè",
+          "text" : "音乐"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他在大学教英语。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "zài",
+          "text" : "在"
+        },
+        {
+          "pinyin" : "dà xué",
+          "text" : "大学"
+        },
+        {
+          "pinyin" : "jiāo",
+          "text" : "教"
+        },
+        {
+          "pinyin" : "Yīng yǔ",
+          "text" : "英语"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "教室里没有人。",
+      "words" : [
+        {
+          "pinyin" : "jiào shì",
+          "text" : "教室"
+        },
+        {
+          "pinyin" : "lǐ",
+          "text" : "里"
+        },
+        {
+          "pinyin" : "méi yǒu",
+          "text" : "没有"
+        },
+        {
+          "pinyin" : "rén",
+          "text" : "人"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我教你怎么用吧。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "jiāo",
+          "text" : "教"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "zěn me",
+          "text" : "怎么"
+        },
+        {
+          "pinyin" : "yòng",
+          "text" : "用"
+        },
+        {
+          "pinyin" : "ba",
+          "text" : "吧"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "空调坏了，热死了。",
+      "words" : [
+        {
+          "pinyin" : "kōng tiáo",
+          "text" : "空调"
+        },
+        {
+          "pinyin" : "huài",
+          "text" : "坏"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "rè",
+          "text" : "热"
+        },
+        {
+          "pinyin" : "sǐ",
+          "text" : "死"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "你把声音调小一点。",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "bǎ",
+          "text" : "把"
+        },
+        {
+          "pinyin" : "shēng yīn",
+          "text" : "声音"
+        },
+        {
+          "pinyin" : "tiáo",
+          "text" : "调"
+        },
+        {
+          "pinyin" : "xiǎo",
+          "text" : "小"
+        },
+        {
+          "pinyin" : "yī diǎn",
+          "text" : "一点"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这个调查花了三个月。",
+      "words" : [
+        {
+          "pinyin" : "zhè ge",
+          "text" : "这个"
+        },
+        {
+          "pinyin" : "diào chá",
+          "text" : "调查"
+        },
+        {
+          "pinyin" : "huā",
+          "text" : "花"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "sān",
+          "text" : "三"
+        },
+        {
+          "pinyin" : "gè",
+          "text" : "个"
+        },
+        {
+          "pinyin" : "yuè",
+          "text" : "月"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "明天你有空吗？",
+      "words" : [
+        {
+          "pinyin" : "míng tiān",
+          "text" : "明天"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "yǒu kòng",
+          "text" : "有空"
+        },
+        {
+          "pinyin" : "ma",
+          "text" : "吗"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "空气质量不太好。",
+      "words" : [
+        {
+          "pinyin" : "kōng qì",
+          "text" : "空气"
+        },
+        {
+          "pinyin" : "zhì liàng",
+          "text" : "质量"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "tài",
+          "text" : "太"
+        },
+        {
+          "pinyin" : "hǎo",
+          "text" : "好"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "房间里几乎没有声音的时候最舒服。",
+      "words" : [
+        {
+          "pinyin" : "fáng jiān",
+          "text" : "房间"
+        },
+        {
+          "pinyin" : "lǐ",
+          "text" : "里"
+        },
+        {
+          "pinyin" : "jī hū",
+          "text" : "几乎"
+        },
+        {
+          "pinyin" : "méi yǒu",
+          "text" : "没有"
+        },
+        {
+          "pinyin" : "shēng yīn",
+          "text" : "声音"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "shí hou",
+          "text" : "时候"
+        },
+        {
+          "pinyin" : "zuì",
+          "text" : "最"
+        },
+        {
+          "pinyin" : "shū fu",
+          "text" : "舒服"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "今天路上车很少。",
+      "words" : [
+        {
+          "pinyin" : "jīn tiān",
+          "text" : "今天"
+        },
+        {
+          "pinyin" : "lù shang",
+          "text" : "路上"
+        },
+        {
+          "pinyin" : "chē",
+          "text" : "车"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "shǎo",
+          "text" : "少"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他是个热情的少年。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "shì",
+          "text" : "是"
+        },
+        {
+          "pinyin" : "gè",
+          "text" : "个"
+        },
+        {
+          "pinyin" : "rè qíng",
+          "text" : "热情"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "shào nián",
+          "text" : "少年"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "你应该早点睡觉。",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "yīng gāi",
+          "text" : "应该"
+        },
+        {
+          "pinyin" : "zǎo diǎn",
+          "text" : "早点"
+        },
+        {
+          "pinyin" : "shuì jiào",
+          "text" : "睡觉"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "没人回应我的问题。",
+      "words" : [
+        {
+          "pinyin" : "méi",
+          "text" : "没"
+        },
+        {
+          "pinyin" : "rén",
+          "text" : "人"
+        },
+        {
+          "pinyin" : "huí yìng",
+          "text" : "回应"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "wèn tí",
+          "text" : "问题"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他把我当成小孩。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "bǎ",
+          "text" : "把"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "dàng chéng",
+          "text" : "当成"
+        },
+        {
+          "pinyin" : "xiǎo hái",
+          "text" : "小孩"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "当时我什么都没想。",
+      "words" : [
+        {
+          "pinyin" : "dāng shí",
+          "text" : "当时"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "shén me",
+          "text" : "什么"
+        },
+        {
+          "pinyin" : "dōu",
+          "text" : "都"
+        },
+        {
+          "pinyin" : "méi",
+          "text" : "没"
+        },
+        {
+          "pinyin" : "xiǎng",
+          "text" : "想"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "房间已经打扫好了。",
+      "words" : [
+        {
+          "pinyin" : "fáng jiān",
+          "text" : "房间"
+        },
+        {
+          "pinyin" : "yǐ jīng",
+          "text" : "已经"
+        },
+        {
+          "pinyin" : "dǎ sǎo",
+          "text" : "打扫"
+        },
+        {
+          "pinyin" : "hǎo",
+          "text" : "好"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "一共一百二十分钟。",
+      "words" : [
+        {
+          "pinyin" : "yī gòng",
+          "text" : "一共"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "bǎi",
+          "text" : "百"
+        },
+        {
+          "pinyin" : "èr shí",
+          "text" : "二十"
+        },
+        {
+          "pinyin" : "fēn",
+          "text" : "分"
+        },
+        {
+          "pinyin" : "zhōng",
+          "text" : "钟"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这道菜的分量很足。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "dào",
+          "text" : "道"
+        },
+        {
+          "pinyin" : "cài",
+          "text" : "菜"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "fèn liàng",
+          "text" : "分量"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "zú",
+          "text" : "足"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "请量一下量够不够。",
+      "words" : [
+        {
+          "pinyin" : "qǐng",
+          "text" : "请"
+        },
+        {
+          "pinyin" : "liáng",
+          "text" : "量"
+        },
+        {
+          "pinyin" : "yī xià",
+          "text" : "一下"
+        },
+        {
+          "pinyin" : "liàng",
+          "text" : "量"
+        },
+        {
+          "pinyin" : "gòu",
+          "text" : "够"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "gòu",
+          "text" : "够"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这件事不好处理。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "jiàn",
+          "text" : "件"
+        },
+        {
+          "pinyin" : "shì",
+          "text" : "事"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "hǎo",
+          "text" : "好"
+        },
+        {
+          "pinyin" : "chǔ lǐ",
+          "text" : "处理"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "到处都是人。",
+      "words" : [
+        {
+          "pinyin" : "dào chù",
+          "text" : "到处"
+        },
+        {
+          "pinyin" : "dōu",
+          "text" : "都"
+        },
+        {
+          "pinyin" : "shì",
+          "text" : "是"
+        },
+        {
+          "pinyin" : "rén",
+          "text" : "人"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "传统节日越来越受欢迎。",
+      "words" : [
+        {
+          "pinyin" : "chuán tǒng",
+          "text" : "传统"
+        },
+        {
+          "pinyin" : "jié rì",
+          "text" : "节日"
+        },
+        {
+          "pinyin" : "yuè lái yuè",
+          "text" : "越来越"
+        },
+        {
+          "pinyin" : "shòu",
+          "text" : "受"
+        },
+        {
+          "pinyin" : "huān yíng",
+          "text" : "欢迎"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他会弹钢琴。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "huì",
+          "text" : "会"
+        },
+        {
+          "pinyin" : "tán",
+          "text" : "弹"
+        },
+        {
+          "pinyin" : "gāng qín",
+          "text" : "钢琴"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "西藏的风景太美了。",
+      "words" : [
+        {
+          "pinyin" : "Xī zàng",
+          "text" : "西藏"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "fēng jǐng",
+          "text" : "风景"
+        },
+        {
+          "pinyin" : "tài",
+          "text" : "太"
+        },
+        {
+          "pinyin" : "měi",
+          "text" : "美"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "你把钥匙藏在哪儿了？",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "bǎ",
+          "text" : "把"
+        },
+        {
+          "pinyin" : "yào shi",
+          "text" : "钥匙"
+        },
+        {
+          "pinyin" : "cáng",
+          "text" : "藏"
+        },
+        {
+          "pinyin" : "zài",
+          "text" : "在"
+        },
+        {
+          "pinyin" : "nǎ ér",
+          "text" : "哪儿"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "气温降了十度。",
+      "words" : [
+        {
+          "pinyin" : "qì wēn",
+          "text" : "气温"
+        },
+        {
+          "pinyin" : "jiàng",
+          "text" : "降"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "shí",
+          "text" : "十"
+        },
+        {
+          "pinyin" : "dù",
+          "text" : "度"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "敌人终于投降了。",
+      "words" : [
+        {
+          "pinyin" : "dí rén",
+          "text" : "敌人"
+        },
+        {
+          "pinyin" : "zhōng yú",
+          "text" : "终于"
+        },
+        {
+          "pinyin" : "tóu xiáng",
+          "text" : "投降"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这首歌曲很好听。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "shǒu",
+          "text" : "首"
+        },
+        {
+          "pinyin" : "gē qǔ",
+          "text" : "歌曲"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "hǎo tīng",
+          "text" : "好听"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这条路弯弯曲曲的。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "tiáo",
+          "text" : "条"
+        },
+        {
+          "pinyin" : "lù",
+          "text" : "路"
+        },
+        {
+          "pinyin" : "wān wān qū qū",
+          "text" : "弯弯曲曲"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "窗户朝南，阳光很好。",
+      "words" : [
+        {
+          "pinyin" : "chuāng hu",
+          "text" : "窗户"
+        },
+        {
+          "pinyin" : "cháo",
+          "text" : "朝"
+        },
+        {
+          "pinyin" : "nán",
+          "text" : "南"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "yáng guāng",
+          "text" : "阳光"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "hǎo",
+          "text" : "好"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他参加了学校的比赛。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "cān jiā",
+          "text" : "参加"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "xué xiào",
+          "text" : "学校"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "bǐ sài",
+          "text" : "比赛"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "人参很贵。",
+      "words" : [
+        {
+          "pinyin" : "rén shēn",
+          "text" : "人参"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "guì",
+          "text" : "贵"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "你可以称呼我小王。",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "kě yǐ",
+          "text" : "可以"
+        },
+        {
+          "pinyin" : "chēng hu",
+          "text" : "称呼"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "xiǎo",
+          "text" : "小"
+        },
+        {
+          "pinyin" : "wáng",
+          "text" : "王"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "你转告他一声。",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "zhuǎn gào",
+          "text" : "转告"
+        },
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "shēng",
+          "text" : "声"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "地球绕着太阳转。",
+      "words" : [
+        {
+          "pinyin" : "dì qiú",
+          "text" : "地球"
+        },
+        {
+          "pinyin" : "rào",
+          "text" : "绕"
+        },
+        {
+          "pinyin" : "zhe",
+          "text" : "着"
+        },
+        {
+          "pinyin" : "tài yang",
+          "text" : "太阳"
+        },
+        {
+          "pinyin" : "zhuàn",
+          "text" : "转"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "照片上的人是谁？",
+      "words" : [
+        {
+          "pinyin" : "zhào piàn",
+          "text" : "照片"
+        },
+        {
+          "pinyin" : "shàng",
+          "text" : "上"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "rén",
+          "text" : "人"
+        },
+        {
+          "pinyin" : "shì",
+          "text" : "是"
+        },
+        {
+          "pinyin" : "shéi",
+          "text" : "谁"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "我们互相帮助。",
+      "words" : [
+        {
+          "pinyin" : "wǒ men",
+          "text" : "我们"
+        },
+        {
+          "pinyin" : "hù xiāng",
+          "text" : "互相"
+        },
+        {
+          "pinyin" : "bāng zhù",
+          "text" : "帮助"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "给我们照张相吧。",
+      "words" : [
+        {
+          "pinyin" : "gěi",
+          "text" : "给"
+        },
+        {
+          "pinyin" : "wǒ men",
+          "text" : "我们"
+        },
+        {
+          "pinyin" : "zhào",
+          "text" : "照"
+        },
+        {
+          "pinyin" : "zhāng",
+          "text" : "张"
+        },
+        {
+          "pinyin" : "xiāng",
+          "text" : "相"
+        },
+        {
+          "pinyin" : "ba",
+          "text" : "吧"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他身体很强壮。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "shēn tǐ",
+          "text" : "身体"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "qiáng zhuàng",
+          "text" : "强壮"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "别勉强自己。",
+      "words" : [
+        {
+          "pinyin" : "bié",
+          "text" : "别"
+        },
+        {
+          "pinyin" : "miǎn qiǎng",
+          "text" : "勉强"
+        },
+        {
+          "pinyin" : "zì jǐ",
+          "text" : "自己"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "坐地铁能省不少时间。",
+      "words" : [
+        {
+          "pinyin" : "zuò",
+          "text" : "坐"
+        },
+        {
+          "pinyin" : "dì tiě",
+          "text" : "地铁"
+        },
+        {
+          "pinyin" : "néng",
+          "text" : "能"
+        },
+        {
+          "pinyin" : "shěng",
+          "text" : "省"
+        },
+        {
+          "pinyin" : "bù shǎo",
+          "text" : "不少"
+        },
+        {
+          "pinyin" : "shí jiān",
+          "text" : "时间"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "听到这个消息我很高兴。",
+      "words" : [
+        {
+          "pinyin" : "tīng dào",
+          "text" : "听到"
+        },
+        {
+          "pinyin" : "zhè ge",
+          "text" : "这个"
+        },
+        {
+          "pinyin" : "xiāo xi",
+          "text" : "消息"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "gāo xìng",
+          "text" : "高兴"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我对历史很感兴趣。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "duì",
+          "text" : "对"
+        },
+        {
+          "pinyin" : "lì shǐ",
+          "text" : "历史"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "gǎn",
+          "text" : "感"
+        },
+        {
+          "pinyin" : "xìng qù",
+          "text" : "兴趣"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "结果还没出来。",
+      "words" : [
+        {
+          "pinyin" : "jié guǒ",
+          "text" : "结果"
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "pinyin" : "méi",
+          "text" : "没"
+        },
+        {
+          "pinyin" : "chū lái",
+          "text" : "出来"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这张纸不结实。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "zhāng",
+          "text" : "张"
+        },
+        {
+          "pinyin" : "zhǐ",
+          "text" : "纸"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "jiē shi",
+          "text" : "结实"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他不小心摔倒了。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "xiǎo xīn",
+          "text" : "小心"
+        },
+        {
+          "pinyin" : "shuāi dǎo",
+          "text" : "摔倒"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我给你倒杯水。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "gěi",
+          "text" : "给"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "dǎo",
+          "text" : "倒"
+        },
+        {
+          "pinyin" : "bēi",
+          "text" : "杯"
+        },
+        {
+          "pinyin" : "shuǐ",
+          "text" : "水"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "你在干什么？",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "zài",
+          "text" : "在"
+        },
+        {
+          "pinyin" : "gàn shén me",
+          "text" : "干什么"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "衣服还没干。",
+      "words" : [
+        {
+          "pinyin" : "yī fu",
+          "text" : "衣服"
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "pinyin" : "méi",
+          "text" : "没"
+        },
+        {
+          "pinyin" : "gàn",
+          "text" : "干"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "饼干都被他吃完了。",
+      "words" : [
+        {
+          "pinyin" : "bǐng gān",
+          "text" : "饼干"
+        },
+        {
+          "pinyin" : "dōu",
+          "text" : "都"
+        },
+        {
+          "pinyin" : "bèi",
+          "text" : "被"
+        },
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "chī",
+          "text" : "吃"
+        },
+        {
+          "pinyin" : "wán",
+          "text" : "完"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我没时间。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "méi",
+          "text" : "没"
+        },
+        {
+          "pinyin" : "shí jiān",
+          "text" : "时间"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "太阳落山了。",
+      "words" : [
+        {
+          "pinyin" : "tài yang",
+          "text" : "太阳"
+        },
+        {
+          "pinyin" : "luò",
+          "text" : "落"
+        },
+        {
+          "pinyin" : "shān",
+          "text" : "山"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "效率太低了。",
+      "words" : [
+        {
+          "pinyin" : "xiào lǜ",
+          "text" : "效率"
+        },
+        {
+          "pinyin" : "tài",
+          "text" : "太"
+        },
+        {
+          "pinyin" : "dī",
+          "text" : "低"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他是我们学习的模范。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "shì",
+          "text" : "是"
+        },
+        {
+          "pinyin" : "wǒ men",
+          "text" : "我们"
+        },
+        {
+          "pinyin" : "xué xí",
+          "text" : "学习"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "mó fàn",
+          "text" : "模范"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这个模样真可爱。",
+      "words" : [
+        {
+          "pinyin" : "zhè ge",
+          "text" : "这个"
+        },
+        {
+          "pinyin" : "mú yàng",
+          "text" : "模样"
+        },
+        {
+          "pinyin" : "zhēn",
+          "text" : "真"
+        },
+        {
+          "pinyin" : "kě ài",
+          "text" : "可爱"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "衣服脏了，洗一下。",
+      "words" : [
+        {
+          "pinyin" : "yī fu",
+          "text" : "衣服"
+        },
+        {
+          "pinyin" : "zāng",
+          "text" : "脏"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "xǐ",
+          "text" : "洗"
+        },
+        {
+          "pinyin" : "yī xià",
+          "text" : "一下"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "心脏病要注意休息。",
+      "words" : [
+        {
+          "pinyin" : "xīn zàng bìng",
+          "text" : "心脏病"
+        },
+        {
+          "pinyin" : "yào",
+          "text" : "要"
+        },
+        {
+          "pinyin" : "zhù yì",
+          "text" : "注意"
+        },
+        {
+          "pinyin" : "xiū xi",
+          "text" : "休息"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "房租又涨价了。",
+      "words" : [
+        {
+          "pinyin" : "fáng zū",
+          "text" : "房租"
+        },
+        {
+          "pinyin" : "yòu",
+          "text" : "又"
+        },
+        {
+          "pinyin" : "zhǎng jià",
+          "text" : "涨价"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "炸鸡配啤酒，绝了。",
+      "words" : [
+        {
+          "pinyin" : "zhá jī",
+          "text" : "炸鸡"
+        },
+        {
+          "pinyin" : "pèi",
+          "text" : "配"
+        },
+        {
+          "pinyin" : "pí jiǔ",
+          "text" : "啤酒"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "jué",
+          "text" : "绝"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "炸弹爆炸了。",
+      "words" : [
+        {
+          "pinyin" : "zhà dàn",
+          "text" : "炸弹"
+        },
+        {
+          "pinyin" : "bào zhà",
+          "text" : "爆炸"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "工作太累了，想辞职。",
+      "words" : [
+        {
+          "pinyin" : "gōng zuò",
+          "text" : "工作"
+        },
+        {
+          "pinyin" : "tài",
+          "text" : "太"
+        },
+        {
+          "pinyin" : "lèi",
+          "text" : "累"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "xiǎng",
+          "text" : "想"
+        },
+        {
+          "pinyin" : "cí zhí",
+          "text" : "辞职"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他喝多了，吐了一地。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "hē",
+          "text" : "喝"
+        },
+        {
+          "pinyin" : "duō",
+          "text" : "多"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "tù",
+          "text" : "吐"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "dì",
+          "text" : "地"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我想先休息一会儿，你看行吗？",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "xiǎng",
+          "text" : "想"
+        },
+        {
+          "pinyin" : "xiān",
+          "text" : "先"
+        },
+        {
+          "pinyin" : "xiū xi",
+          "text" : "休息"
+        },
+        {
+          "pinyin" : "yī huì ér",
+          "text" : "一会儿"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "kàn",
+          "text" : "看"
+        },
+        {
+          "pinyin" : "xíng",
+          "text" : "行"
+        },
+        {
+          "pinyin" : "ma",
+          "text" : "吗"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "奶奶在家看孩子。",
+      "words" : [
+        {
+          "pinyin" : "nǎi nai",
+          "text" : "奶奶"
+        },
+        {
+          "pinyin" : "zài jiā",
+          "text" : "在家"
+        },
+        {
+          "pinyin" : "kàn",
+          "text" : "看"
+        },
+        {
+          "pinyin" : "hái zi",
+          "text" : "孩子"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "据报道，该市去年新增就业岗位三十万个，同比增长百分之五。",
+      "words" : [
+        {
+          "pinyin" : "jù",
+          "text" : "据"
+        },
+        {
+          "pinyin" : "bào dào",
+          "text" : "报道"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "gāi",
+          "text" : "该"
+        },
+        {
+          "pinyin" : "shì",
+          "text" : "市"
+        },
+        {
+          "pinyin" : "qù nián",
+          "text" : "去年"
+        },
+        {
+          "pinyin" : "xīn zēng",
+          "text" : "新增"
+        },
+        {
+          "pinyin" : "jiù yè",
+          "text" : "就业"
+        },
+        {
+          "pinyin" : "gǎng wèi",
+          "text" : "岗位"
+        },
+        {
+          "pinyin" : "sān shí",
+          "text" : "三十"
+        },
+        {
+          "pinyin" : "wàn",
+          "text" : "万"
+        },
+        {
+          "pinyin" : "gè",
+          "text" : "个"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "tóng bǐ",
+          "text" : "同比"
+        },
+        {
+          "pinyin" : "zēng zhǎng",
+          "text" : "增长"
+        },
+        {
+          "pinyin" : "bǎi fēn",
+          "text" : "百分"
+        },
+        {
+          "pinyin" : "zhī",
+          "text" : "之"
+        },
+        {
+          "pinyin" : "wǔ",
+          "text" : "五"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "专家表示，这一政策将为中小企业带来更多机会。",
+      "words" : [
+        {
+          "pinyin" : "zhuān jiā",
+          "text" : "专家"
+        },
+        {
+          "pinyin" : "biǎo shì",
+          "text" : "表示"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "zhèng cè",
+          "text" : "政策"
+        },
+        {
+          "pinyin" : "jiāng",
+          "text" : "将"
+        },
+        {
+          "pinyin" : "wèi",
+          "text" : "为"
+        },
+        {
+          "pinyin" : "zhōng",
+          "text" : "中"
+        },
+        {
+          "pinyin" : "xiǎo",
+          "text" : "小"
+        },
+        {
+          "pinyin" : "qǐ yè",
+          "text" : "企业"
+        },
+        {
+          "pinyin" : "dài lái",
+          "text" : "带来"
+        },
+        {
+          "pinyin" : "gèng",
+          "text" : "更"
+        },
+        {
+          "pinyin" : "duō",
+          "text" : "多"
+        },
+        {
+          "pinyin" : "jī huì",
+          "text" : "机会"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "受台风影响，多个航班被取消，旅客需重新安排行程。",
+      "words" : [
+        {
+          "pinyin" : "shòu",
+          "text" : "受"
+        },
+        {
+          "pinyin" : "tái fēng",
+          "text" : "台风"
+        },
+        {
+          "pinyin" : "yǐng xiǎng",
+          "text" : "影响"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "duō",
+          "text" : "多"
+        },
+        {
+          "pinyin" : "gè",
+          "text" : "个"
+        },
+        {
+          "pinyin" : "háng bān",
+          "text" : "航班"
+        },
+        {
+          "pinyin" : "bèi",
+          "text" : "被"
+        },
+        {
+          "pinyin" : "qǔ xiāo",
+          "text" : "取消"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "lǚ kè",
+          "text" : "旅客"
+        },
+        {
+          "pinyin" : "xū",
+          "text" : "需"
+        },
+        {
+          "pinyin" : "chóng xīn",
+          "text" : "重新"
+        },
+        {
+          "pinyin" : "ān pái",
+          "text" : "安排"
+        },
+        {
+          "pinyin" : "xíng chéng",
+          "text" : "行程"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "央行宣布下调存款准备金率。",
+      "words" : [
+        {
+          "pinyin" : "yāng háng",
+          "text" : "央行"
+        },
+        {
+          "pinyin" : "xuān bù",
+          "text" : "宣布"
+        },
+        {
+          "pinyin" : "xià tiáo",
+          "text" : "下调"
+        },
+        {
+          "pinyin" : "cún kuǎn",
+          "text" : "存款"
+        },
+        {
+          "pinyin" : "zhǔn bèi jīn",
+          "text" : "准备金"
+        },
+        {
+          "pinyin" : "shuài",
+          "text" : "率"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "這個週末你有空嗎？一起去看電影吧。",
+      "words" : [
+        {
+          "original" : "這個",
+          "pinyin" : "zhè ge",
+          "text" : "这个"
+        },
+        {
+          "original" : "週末",
+          "pinyin" : "zhōu mò",
+          "text" : "周末"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "yǒu kòng",
+          "text" : "有空"
+        },
+        {
+          "original" : "嗎",
+          "pinyin" : "ma",
+          "text" : "吗"
+        },
+        {
+          "text" : "？"
+        },
+        {
+          "pinyin" : "yī qǐ",
+          "text" : "一起"
+        },
+        {
+          "pinyin" : "qù",
+          "text" : "去"
+        },
+        {
+          "pinyin" : "kàn",
+          "text" : "看"
+        },
+        {
+          "original" : "電影",
+          "pinyin" : "diàn yǐng",
+          "text" : "电影"
+        },
+        {
+          "pinyin" : "ba",
+          "text" : "吧"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "老師說我們得提前十分鐘到。",
+      "words" : [
+        {
+          "original" : "老師",
+          "pinyin" : "lǎo shī",
+          "text" : "老师"
+        },
+        {
+          "original" : "說",
+          "pinyin" : "shuō",
+          "text" : "说"
+        },
+        {
+          "original" : "我們",
+          "pinyin" : "wǒ men",
+          "text" : "我们"
+        },
+        {
+          "pinyin" : "děi",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "tí qián",
+          "text" : "提前"
+        },
+        {
+          "pinyin" : "shí fēn",
+          "text" : "十分"
+        },
+        {
+          "original" : "鐘",
+          "pinyin" : "zhōng",
+          "text" : "钟"
+        },
+        {
+          "pinyin" : "dào",
+          "text" : "到"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他長大以後想當醫生。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "original" : "長大",
+          "pinyin" : "zhǎng dà",
+          "text" : "长大"
+        },
+        {
+          "original" : "以後",
+          "pinyin" : "yǐ hòu",
+          "text" : "以后"
+        },
+        {
+          "pinyin" : "xiǎng",
+          "text" : "想"
+        },
+        {
+          "original" : "當",
+          "pinyin" : "dāng",
+          "text" : "当"
+        },
+        {
+          "original" : "醫生",
+          "pinyin" : "yī shēng",
+          "text" : "医生"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "這家銀行星期六不營業。",
+      "words" : [
+        {
+          "original" : "這",
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "jiā",
+          "text" : "家"
+        },
+        {
+          "original" : "銀行",
+          "pinyin" : "yín háng",
+          "text" : "银行"
+        },
+        {
+          "pinyin" : "Xīng qī liù",
+          "text" : "星期六"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "original" : "營業",
+          "pinyin" : "yíng yè",
+          "text" : "营业"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "對不起，我記錯了，可以重來嗎？",
+      "words" : [
+        {
+          "original" : "對不起",
+          "pinyin" : "duì bu qǐ",
+          "text" : "对不起"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "original" : "記",
+          "pinyin" : "jì",
+          "text" : "记"
+        },
+        {
+          "original" : "錯",
+          "pinyin" : "cuò",
+          "text" : "错"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "kě yǐ",
+          "text" : "可以"
+        },
+        {
+          "pinyin" : "zhòng",
+          "text" : "重"
+        },
+        {
+          "original" : "來",
+          "pinyin" : "lái",
+          "text" : "来"
+        },
+        {
+          "original" : "嗎",
+          "pinyin" : "ma",
+          "text" : "吗"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "我明天要還圖書館的書。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "míng tiān",
+          "text" : "明天"
+        },
+        {
+          "pinyin" : "yào",
+          "text" : "要"
+        },
+        {
+          "original" : "還",
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "original" : "圖書館",
+          "pinyin" : "tú shū guǎn",
+          "text" : "图书馆"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "original" : "書",
+          "pinyin" : "shū",
+          "text" : "书"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "這件衣服還有別的顏色嗎？",
+      "words" : [
+        {
+          "original" : "這",
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "jiàn",
+          "text" : "件"
+        },
+        {
+          "pinyin" : "yī fu",
+          "text" : "衣服"
+        },
+        {
+          "original" : "還有",
+          "pinyin" : "hái yǒu",
+          "text" : "还有"
+        },
+        {
+          "original" : "別的",
+          "pinyin" : "bié de",
+          "text" : "别的"
+        },
+        {
+          "original" : "顏色",
+          "pinyin" : "yán sè",
+          "text" : "颜色"
+        },
+        {
+          "original" : "嗎",
+          "pinyin" : "ma",
+          "text" : "吗"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "deadline是周五，我们得加班了。",
+      "words" : [
+        {
+          "text" : "deadline"
+        },
+        {
+          "pinyin" : "shì",
+          "text" : "是"
+        },
+        {
+          "pinyin" : "Zhōu wǔ",
+          "text" : "周五"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "wǒ men",
+          "text" : "我们"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "jiā bān",
+          "text" : "加班"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这个app太难用了，界面也很丑。",
+      "words" : [
+        {
+          "pinyin" : "zhè ge",
+          "text" : "这个"
+        },
+        {
+          "text" : "app"
+        },
+        {
+          "pinyin" : "tài",
+          "text" : "太"
+        },
+        {
+          "pinyin" : "nán",
+          "text" : "难"
+        },
+        {
+          "pinyin" : "yòng",
+          "text" : "用"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "jiè miàn",
+          "text" : "界面"
+        },
+        {
+          "pinyin" : "yě",
+          "text" : "也"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "chǒu",
+          "text" : "丑"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "记得把file发给Kevin，他还在等。",
+      "words" : [
+        {
+          "pinyin" : "jì de",
+          "text" : "记得"
+        },
+        {
+          "pinyin" : "bǎ",
+          "text" : "把"
+        },
+        {
+          "text" : "file"
+        },
+        {
+          "pinyin" : "fā gěi",
+          "text" : "发给"
+        },
+        {
+          "text" : "Kevin，"
+        },
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "pinyin" : "zài",
+          "text" : "在"
+        },
+        {
+          "pinyin" : "děng",
+          "text" : "等"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "刚刚meeting长得要命，我差点睡着。",
+      "words" : [
+        {
+          "pinyin" : "gāng gang",
+          "text" : "刚刚"
+        },
+        {
+          "text" : "meeting"
+        },
+        {
+          "pinyin" : "cháng",
+          "text" : "长"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "yào mìng",
+          "text" : "要命"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "chà diǎn",
+          "text" : "差点"
+        },
+        {
+          "pinyin" : "shuì",
+          "text" : "睡"
+        },
+        {
+          "pinyin" : "zhe",
+          "text" : "着"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我还没吃饭。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "pinyin" : "méi",
+          "text" : "没"
+        },
+        {
+          "pinyin" : "chī fàn",
+          "text" : "吃饭"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "你还好吗？",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "pinyin" : "hǎo",
+          "text" : "好"
+        },
+        {
+          "pinyin" : "ma",
+          "text" : "吗"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "这样行不行？",
+      "words" : [
+        {
+          "pinyin" : "zhè yàng",
+          "text" : "这样"
+        },
+        {
+          "pinyin" : "háng",
+          "text" : "行"
+        },
+        {
+          "pinyin" : "bù xíng",
+          "text" : "不行"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "这一行字写错了。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "yī xíng",
+          "text" : "一行"
+        },
+        {
+          "pinyin" : "zì",
+          "text" : "字"
+        },
+        {
+          "pinyin" : "xiě",
+          "text" : "写"
+        },
+        {
+          "pinyin" : "cuò",
+          "text" : "错"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "你得早点儿来。",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "dé",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "zǎo diǎn ér",
+          "text" : "早点儿"
+        },
+        {
+          "pinyin" : "lái",
+          "text" : "来"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我昨天睡了一觉。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "zuó tiān",
+          "text" : "昨天"
+        },
+        {
+          "pinyin" : "shuì",
+          "text" : "睡"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "jué",
+          "text" : "觉"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "吃完了吗？",
+      "words" : [
+        {
+          "pinyin" : "chī wán",
+          "text" : "吃完"
+        },
+        {
+          "pinyin" : "liǎo",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "ma",
+          "text" : "吗"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "他睡着了。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "shuì",
+          "text" : "睡"
+        },
+        {
+          "pinyin" : "zhe",
+          "text" : "着"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "你猜着了吗？",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "cāi",
+          "text" : "猜"
+        },
+        {
+          "pinyin" : "zhe",
+          "text" : "着"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "ma",
+          "text" : "吗"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "这个长得很高。",
+      "words" : [
+        {
+          "pinyin" : "zhè ge",
+          "text" : "这个"
+        },
+        {
+          "pinyin" : "cháng",
+          "text" : "长"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "gāo",
+          "text" : "高"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "数一数有几个。",
+      "words" : [
+        {
+          "pinyin" : "shù",
+          "text" : "数"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "shù",
+          "text" : "数"
+        },
+        {
+          "pinyin" : "yǒu",
+          "text" : "有"
+        },
+        {
+          "pinyin" : "jǐ",
+          "text" : "几"
+        },
+        {
+          "pinyin" : "gè",
+          "text" : "个"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他背着书包。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "bèi zhe",
+          "text" : "背着"
+        },
+        {
+          "pinyin" : "shū bāo",
+          "text" : "书包"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "请把书还给我。",
+      "words" : [
+        {
+          "pinyin" : "qǐng",
+          "text" : "请"
+        },
+        {
+          "pinyin" : "bǎ",
+          "text" : "把"
+        },
+        {
+          "pinyin" : "shū",
+          "text" : "书"
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "pinyin" : "gěi",
+          "text" : "给"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他借钱不还。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "jiè qián",
+          "text" : "借钱"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "你真行！",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "zhēn",
+          "text" : "真"
+        },
+        {
+          "pinyin" : "xíng",
+          "text" : "行"
+        },
+        {
+          "text" : "！"
+        }
+      ]
+    },
+    {
+      "text" : "我得走了。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "děi",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "zǒu",
+          "text" : "走"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他得了第一名。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "dé",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "dì yī",
+          "text" : "第一"
+        },
+        {
+          "pinyin" : "míng",
+          "text" : "名"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "说得对。",
+      "words" : [
+        {
+          "pinyin" : "shuō",
+          "text" : "说"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "duì",
+          "text" : "对"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这事得好好想想。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "shì",
+          "text" : "事"
+        },
+        {
+          "pinyin" : "děi",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "hǎo hǎo",
+          "text" : "好好"
+        },
+        {
+          "pinyin" : "xiǎng",
+          "text" : "想"
+        },
+        {
+          "pinyin" : "xiǎng",
+          "text" : "想"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我明白了。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "míng bai",
+          "text" : "明白"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "墙上挂着画。",
+      "words" : [
+        {
+          "pinyin" : "qiáng",
+          "text" : "墙"
+        },
+        {
+          "pinyin" : "shàng",
+          "text" : "上"
+        },
+        {
+          "pinyin" : "guà",
+          "text" : "挂"
+        },
+        {
+          "pinyin" : "zhe",
+          "text" : "着"
+        },
+        {
+          "pinyin" : "huà",
+          "text" : "画"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这条路很长。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "tiáo",
+          "text" : "条"
+        },
+        {
+          "pinyin" : "lù",
+          "text" : "路"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "cháng",
+          "text" : "长"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这个箱子很重。",
+      "words" : [
+        {
+          "pinyin" : "zhè ge",
+          "text" : "这个"
+        },
+        {
+          "pinyin" : "xiāng zi",
+          "text" : "箱子"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "zhòng",
+          "text" : "重"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这个菜很便宜。",
+      "words" : [
+        {
+          "pinyin" : "zhè ge",
+          "text" : "这个"
+        },
+        {
+          "pinyin" : "cài",
+          "text" : "菜"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "pián yi",
+          "text" : "便宜"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我为你高兴。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "wèi",
+          "text" : "为"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "gāo xìng",
+          "text" : "高兴"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我的成绩很差。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "chéng jì",
+          "text" : "成绩"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "chà",
+          "text" : "差"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他慢慢地走了。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "màn màn",
+          "text" : "慢慢"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "地"
+        },
+        {
+          "pinyin" : "zǒu",
+          "text" : "走"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这个字怎么读？",
+      "words" : [
+        {
+          "pinyin" : "zhè ge",
+          "text" : "这个"
+        },
+        {
+          "pinyin" : "zì",
+          "text" : "字"
+        },
+        {
+          "pinyin" : "zěn me",
+          "text" : "怎么"
+        },
+        {
+          "pinyin" : "dú",
+          "text" : "读"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "你都来了。",
+      "words" : [
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "dōu",
+          "text" : "都"
+        },
+        {
+          "pinyin" : "lái",
+          "text" : "来"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他会来的。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "huì",
+          "text" : "会"
+        },
+        {
+          "pinyin" : "lái",
+          "text" : "来"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我只有一个。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "zhǐ",
+          "text" : "只"
+        },
+        {
+          "pinyin" : "yǒu",
+          "text" : "有"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "gè",
+          "text" : "个"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "一只猫。",
+      "words" : [
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "zhī",
+          "text" : "只"
+        },
+        {
+          "pinyin" : "māo",
+          "text" : "猫"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "天气很好。",
+      "words" : [
+        {
+          "pinyin" : "tiān qì",
+          "text" : "天气"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "hǎo",
+          "text" : "好"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我们种了很多树。",
+      "words" : [
+        {
+          "pinyin" : "wǒ men",
+          "text" : "我们"
+        },
+        {
+          "pinyin" : "zhòng",
+          "text" : "种"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "duō",
+          "text" : "多"
+        },
+        {
+          "pinyin" : "shù",
+          "text" : "树"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他和我一起去。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "hé",
+          "text" : "和"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "yī qǐ",
+          "text" : "一起"
+        },
+        {
+          "pinyin" : "qù",
+          "text" : "去"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这是假的。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "shì",
+          "text" : "是"
+        },
+        {
+          "pinyin" : "jiǎ",
+          "text" : "假"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他哄孩子睡觉。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "hǒng",
+          "text" : "哄"
+        },
+        {
+          "pinyin" : "hái zi",
+          "text" : "孩子"
+        },
+        {
+          "pinyin" : "shuì jiào",
+          "text" : "睡觉"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这题很难。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "tí",
+          "text" : "题"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "nán",
+          "text" : "难"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "把门背上。",
+      "words" : [
+        {
+          "pinyin" : "bǎ mén",
+          "text" : "把门"
+        },
+        {
+          "pinyin" : "bēi",
+          "text" : "背"
+        },
+        {
+          "pinyin" : "shàng",
+          "text" : "上"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "上次的钱我还没还你。",
+      "words" : [
+        {
+          "pinyin" : "shàng cì",
+          "text" : "上次"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "qián",
+          "text" : "钱"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "pinyin" : "méi",
+          "text" : "没"
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "上次的钱我还没还你。",
+      "words" : [
+        {
+          "pinyin" : "shàng cì",
+          "text" : "上次"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "qián",
+          "text" : "钱"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "pinyin" : "méi",
+          "text" : "没"
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "都十点了，你怎么还不起床？",
+      "words" : [
+        {
+          "pinyin" : "dōu",
+          "text" : "都"
+        },
+        {
+          "pinyin" : "shí",
+          "text" : "十"
+        },
+        {
+          "pinyin" : "diǎn",
+          "text" : "点"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "zěn me",
+          "text" : "怎么"
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "qǐ chuáng",
+          "text" : "起床"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "借了东西就要按时还。",
+      "words" : [
+        {
+          "pinyin" : "jiè",
+          "text" : "借"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "dōng xī",
+          "text" : "东西"
+        },
+        {
+          "pinyin" : "jiù yào",
+          "text" : "就要"
+        },
+        {
+          "pinyin" : "àn shí",
+          "text" : "按时"
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这么晚了，我得回家了。",
+      "words" : [
+        {
+          "pinyin" : "zhè me",
+          "text" : "这么"
+        },
+        {
+          "pinyin" : "wǎn",
+          "text" : "晚"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "huí jiā",
+          "text" : "回家"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "今天的比赛踢得真精彩。",
+      "words" : [
+        {
+          "pinyin" : "jīn tiān",
+          "text" : "今天"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "bǐ sài",
+          "text" : "比赛"
+        },
+        {
+          "pinyin" : "tī",
+          "text" : "踢"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "zhēn",
+          "text" : "真"
+        },
+        {
+          "pinyin" : "jīng cǎi",
+          "text" : "精彩"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他努力了一年，终于取得了好成绩。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "nǔ lì",
+          "text" : "努力"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "nián",
+          "text" : "年"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "zhōng yú",
+          "text" : "终于"
+        },
+        {
+          "pinyin" : "qǔ dé",
+          "text" : "取得"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "hǎo",
+          "text" : "好"
+        },
+        {
+          "pinyin" : "chéng jì",
+          "text" : "成绩"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "门口排了好长的队。",
+      "words" : [
+        {
+          "pinyin" : "mén kǒu",
+          "text" : "门口"
+        },
+        {
+          "pinyin" : "pái",
+          "text" : "排"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "hǎo",
+          "text" : "好"
+        },
+        {
+          "pinyin" : "cháng",
+          "text" : "长"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "duì",
+          "text" : "队"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "她弟弟长高了不少。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "她"
+        },
+        {
+          "pinyin" : "dì di",
+          "text" : "弟弟"
+        },
+        {
+          "pinyin" : "cháng",
+          "text" : "长"
+        },
+        {
+          "pinyin" : "gāo",
+          "text" : "高"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "bù shǎo",
+          "text" : "不少"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "部长明天出国访问。",
+      "words" : [
+        {
+          "pinyin" : "bù zhǎng",
+          "text" : "部长"
+        },
+        {
+          "pinyin" : "míng tiān",
+          "text" : "明天"
+        },
+        {
+          "pinyin" : "chū guó",
+          "text" : "出国"
+        },
+        {
+          "pinyin" : "fǎng wèn",
+          "text" : "访问"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "人太多，行李放不下。",
+      "words" : [
+        {
+          "pinyin" : "rén",
+          "text" : "人"
+        },
+        {
+          "pinyin" : "tài",
+          "text" : "太"
+        },
+        {
+          "pinyin" : "duō",
+          "text" : "多"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "xíng li",
+          "text" : "行李"
+        },
+        {
+          "pinyin" : "fàng",
+          "text" : "放"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "xià",
+          "text" : "下"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "各行各业都受到了影响。",
+      "words" : [
+        {
+          "pinyin" : "gè háng gè yè",
+          "text" : "各行各业"
+        },
+        {
+          "pinyin" : "dōu",
+          "text" : "都"
+        },
+        {
+          "pinyin" : "shòu dào",
+          "text" : "受到"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "yǐng xiǎng",
+          "text" : "影响"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "电影快开始了，你到哪儿了？",
+      "words" : [
+        {
+          "pinyin" : "diàn yǐng",
+          "text" : "电影"
+        },
+        {
+          "pinyin" : "kuài",
+          "text" : "快"
+        },
+        {
+          "pinyin" : "kāi shǐ",
+          "text" : "开始"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "dào",
+          "text" : "到"
+        },
+        {
+          "pinyin" : "nǎ ér",
+          "text" : "哪儿"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "今天肯定做不完了。",
+      "words" : [
+        {
+          "pinyin" : "jīn tiān",
+          "text" : "今天"
+        },
+        {
+          "pinyin" : "kěn dìng",
+          "text" : "肯定"
+        },
+        {
+          "pinyin" : "zuò",
+          "text" : "做"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "wán",
+          "text" : "完"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "天太黑，我看不了书。",
+      "words" : [
+        {
+          "pinyin" : "tiān",
+          "text" : "天"
+        },
+        {
+          "pinyin" : "tài",
+          "text" : "太"
+        },
+        {
+          "pinyin" : "hēi",
+          "text" : "黑"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "kàn",
+          "text" : "看"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "liǎo",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "shū",
+          "text" : "书"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "桌上放着一杯咖啡。",
+      "words" : [
+        {
+          "pinyin" : "zhuō",
+          "text" : "桌"
+        },
+        {
+          "pinyin" : "shàng",
+          "text" : "上"
+        },
+        {
+          "pinyin" : "fàng",
+          "text" : "放"
+        },
+        {
+          "pinyin" : "zhe",
+          "text" : "着"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "bēi",
+          "text" : "杯"
+        },
+        {
+          "pinyin" : "kā fēi",
+          "text" : "咖啡"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我昨晚两点才睡着。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "zuó wǎn",
+          "text" : "昨晚"
+        },
+        {
+          "pinyin" : "liǎng",
+          "text" : "两"
+        },
+        {
+          "pinyin" : "diǎn",
+          "text" : "点"
+        },
+        {
+          "pinyin" : "cái",
+          "text" : "才"
+        },
+        {
+          "pinyin" : "shuì",
+          "text" : "睡"
+        },
+        {
+          "pinyin" : "zhe",
+          "text" : "着"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这份工作对我来说很重要。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "fèn",
+          "text" : "份"
+        },
+        {
+          "pinyin" : "gōng zuò",
+          "text" : "工作"
+        },
+        {
+          "pinyin" : "duì",
+          "text" : "对"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "lái",
+          "text" : "来"
+        },
+        {
+          "pinyin" : "shuō",
+          "text" : "说"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "zhòng yào",
+          "text" : "重要"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "手机坏了，我重买了一个。",
+      "words" : [
+        {
+          "pinyin" : "shǒu jī",
+          "text" : "手机"
+        },
+        {
+          "pinyin" : "huài",
+          "text" : "坏"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "chóng",
+          "text" : "重"
+        },
+        {
+          "pinyin" : "mǎi",
+          "text" : "买"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "gè",
+          "text" : "个"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "请数到十再睁开眼睛。",
+      "words" : [
+        {
+          "pinyin" : "qǐng",
+          "text" : "请"
+        },
+        {
+          "pinyin" : "shǔ",
+          "text" : "数"
+        },
+        {
+          "pinyin" : "dào",
+          "text" : "到"
+        },
+        {
+          "pinyin" : "shí",
+          "text" : "十"
+        },
+        {
+          "pinyin" : "zài",
+          "text" : "再"
+        },
+        {
+          "pinyin" : "zhēng",
+          "text" : "睁"
+        },
+        {
+          "pinyin" : "kāi",
+          "text" : "开"
+        },
+        {
+          "pinyin" : "yǎn jing",
+          "text" : "眼睛"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "大多数人都同意。",
+      "words" : [
+        {
+          "pinyin" : "dà duō shù",
+          "text" : "大多数"
+        },
+        {
+          "pinyin" : "rén",
+          "text" : "人"
+        },
+        {
+          "pinyin" : "dōu",
+          "text" : "都"
+        },
+        {
+          "pinyin" : "tóng yì",
+          "text" : "同意"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "老师让我们背课文。",
+      "words" : [
+        {
+          "pinyin" : "lǎo shī",
+          "text" : "老师"
+        },
+        {
+          "pinyin" : "ràng",
+          "text" : "让"
+        },
+        {
+          "pinyin" : "wǒ men",
+          "text" : "我们"
+        },
+        {
+          "pinyin" : "bēi",
+          "text" : "背"
+        },
+        {
+          "pinyin" : "kè wén",
+          "text" : "课文"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他背着吉他去旅行。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "bèi zhe",
+          "text" : "背着"
+        },
+        {
+          "pinyin" : "jí tā",
+          "text" : "吉他"
+        },
+        {
+          "pinyin" : "qù",
+          "text" : "去"
+        },
+        {
+          "pinyin" : "lǚ xíng",
+          "text" : "旅行"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我请了病假，在家休息。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "qǐng",
+          "text" : "请"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "bìng jià",
+          "text" : "病假"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "zài",
+          "text" : "在"
+        },
+        {
+          "pinyin" : "jiā",
+          "text" : "家"
+        },
+        {
+          "pinyin" : "xiū xi",
+          "text" : "休息"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "如果是假货可以退吗？",
+      "words" : [
+        {
+          "pinyin" : "rú guǒ",
+          "text" : "如果"
+        },
+        {
+          "pinyin" : "shì",
+          "text" : "是"
+        },
+        {
+          "pinyin" : "jiǎ huò",
+          "text" : "假货"
+        },
+        {
+          "pinyin" : "kě yǐ",
+          "text" : "可以"
+        },
+        {
+          "pinyin" : "tuì",
+          "text" : "退"
+        },
+        {
+          "pinyin" : "ma",
+          "text" : "吗"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "很难说他会不会来。",
+      "words" : [
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "nán",
+          "text" : "难"
+        },
+        {
+          "pinyin" : "shuō",
+          "text" : "说"
+        },
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "huì",
+          "text" : "会"
+        },
+        {
+          "pinyin" : "bù huì",
+          "text" : "不会"
+        },
+        {
+          "pinyin" : "lái",
+          "text" : "来"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "农民正忙着种地。",
+      "words" : [
+        {
+          "pinyin" : "nóng mín",
+          "text" : "农民"
+        },
+        {
+          "pinyin" : "zhèng",
+          "text" : "正"
+        },
+        {
+          "pinyin" : "máng",
+          "text" : "忙"
+        },
+        {
+          "pinyin" : "zhe",
+          "text" : "着"
+        },
+        {
+          "pinyin" : "zhòng dì",
+          "text" : "种地"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "各种颜色都有。",
+      "words" : [
+        {
+          "pinyin" : "gè zhǒng",
+          "text" : "各种"
+        },
+        {
+          "pinyin" : "yán sè",
+          "text" : "颜色"
+        },
+        {
+          "pinyin" : "dōu",
+          "text" : "都"
+        },
+        {
+          "pinyin" : "yǒu",
+          "text" : "有"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "树上有几只小鸟。",
+      "words" : [
+        {
+          "pinyin" : "shù",
+          "text" : "树"
+        },
+        {
+          "pinyin" : "shàng",
+          "text" : "上"
+        },
+        {
+          "pinyin" : "yǒu",
+          "text" : "有"
+        },
+        {
+          "pinyin" : "jǐ",
+          "text" : "几"
+        },
+        {
+          "pinyin" : "zhī",
+          "text" : "只"
+        },
+        {
+          "pinyin" : "xiǎo niǎo",
+          "text" : "小鸟"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这里只收现金。",
+      "words" : [
+        {
+          "pinyin" : "zhè lǐ",
+          "text" : "这里"
+        },
+        {
+          "pinyin" : "zhǐ",
+          "text" : "只"
+        },
+        {
+          "pinyin" : "shōu",
+          "text" : "收"
+        },
+        {
+          "pinyin" : "xiàn jīn",
+          "text" : "现金"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "她什么都不知道。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "她"
+        },
+        {
+          "pinyin" : "shén me",
+          "text" : "什么"
+        },
+        {
+          "pinyin" : "dōu",
+          "text" : "都"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "zhī dào",
+          "text" : "知道"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "首都机场今天很忙。",
+      "words" : [
+        {
+          "pinyin" : "shǒu dū",
+          "text" : "首都"
+        },
+        {
+          "pinyin" : "jī chǎng",
+          "text" : "机场"
+        },
+        {
+          "pinyin" : "jīn tiān",
+          "text" : "今天"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "máng",
+          "text" : "忙"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他爱好摄影。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "ài hào",
+          "text" : "爱好"
+        },
+        {
+          "pinyin" : "shè yǐng",
+          "text" : "摄影"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这个菜好吃吗？",
+      "words" : [
+        {
+          "pinyin" : "zhè ge",
+          "text" : "这个"
+        },
+        {
+          "pinyin" : "cài",
+          "text" : "菜"
+        },
+        {
+          "pinyin" : "hào chī",
+          "text" : "好吃"
+        },
+        {
+          "pinyin" : "ma",
+          "text" : "吗"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "我为你准备了礼物。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "wèi",
+          "text" : "为"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "zhǔn bèi",
+          "text" : "准备"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "lǐ wù",
+          "text" : "礼物"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "她成为了一名律师。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "她"
+        },
+        {
+          "pinyin" : "chéng wéi",
+          "text" : "成为"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "míng",
+          "text" : "名"
+        },
+        {
+          "pinyin" : "lǜ shī",
+          "text" : "律师"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "还差五分钟八点。",
+      "words" : [
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "pinyin" : "chà",
+          "text" : "差"
+        },
+        {
+          "pinyin" : "wǔ",
+          "text" : "五"
+        },
+        {
+          "pinyin" : "fēn zhōng",
+          "text" : "分钟"
+        },
+        {
+          "pinyin" : "bā",
+          "text" : "八"
+        },
+        {
+          "pinyin" : "diǎn",
+          "text" : "点"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "下个月我要去广州出差。",
+      "words" : [
+        {
+          "pinyin" : "xià",
+          "text" : "下"
+        },
+        {
+          "pinyin" : "gè",
+          "text" : "个"
+        },
+        {
+          "pinyin" : "yuè",
+          "text" : "月"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "yào",
+          "text" : "要"
+        },
+        {
+          "pinyin" : "qù",
+          "text" : "去"
+        },
+        {
+          "pinyin" : "Guǎng zhōu",
+          "text" : "广州"
+        },
+        {
+          "pinyin" : "chū chāi",
+          "text" : "出差"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "他高兴地跳了起来。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "pinyin" : "gāo xìng",
+          "text" : "高兴"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "地"
+        },
+        {
+          "pinyin" : "tiào",
+          "text" : "跳"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "qǐ lai",
+          "text" : "起来"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "地上有水，小心滑倒。",
+      "words" : [
+        {
+          "pinyin" : "dì shang",
+          "text" : "地上"
+        },
+        {
+          "pinyin" : "yǒu",
+          "text" : "有"
+        },
+        {
+          "pinyin" : "shuǐ",
+          "text" : "水"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "xiǎo xīn",
+          "text" : "小心"
+        },
+        {
+          "pinyin" : "huá dǎo",
+          "text" : "滑倒"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这双鞋真便宜。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "shuāng",
+          "text" : "双"
+        },
+        {
+          "pinyin" : "xié",
+          "text" : "鞋"
+        },
+        {
+          "pinyin" : "zhēn",
+          "text" : "真"
+        },
+        {
+          "pinyin" : "pián yi",
+          "text" : "便宜"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我困死了，想睡觉。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "kùn",
+          "text" : "困"
+        },
+        {
+          "pinyin" : "sǐ",
+          "text" : "死"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "xiǎng",
+          "text" : "想"
+        },
+        {
+          "pinyin" : "shuì jiào",
+          "text" : "睡觉"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "我觉得你说得对。",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "jué de",
+          "text" : "觉得"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "shuō",
+          "text" : "说"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "duì",
+          "text" : "对"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "她在小学教数学。",
+      "words" : [
+        {
+          "pinyin" : "tā",
+          "text" : "她"
+        },
+        {
+          "pinyin" : "zài",
+          "text" : "在"
+        },
+        {
+          "pinyin" : "xiǎo xué",
+          "text" : "小学"
+        },
+        {
+          "pinyin" : "jiāo",
+          "text" : "教"
+        },
+        {
+          "pinyin" : "shù xué",
+          "text" : "数学"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "周末你有空陪我逛街吗？",
+      "words" : [
+        {
+          "pinyin" : "zhōu mò",
+          "text" : "周末"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "yǒu kòng",
+          "text" : "有空"
+        },
+        {
+          "pinyin" : "péi",
+          "text" : "陪"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "guàng jiē",
+          "text" : "逛街"
+        },
+        {
+          "pinyin" : "ma",
+          "text" : "吗"
+        },
+        {
+          "text" : "？"
+        }
+      ]
+    },
+    {
+      "text" : "水果的价格又涨了。",
+      "words" : [
+        {
+          "pinyin" : "shuǐ guǒ",
+          "text" : "水果"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "pinyin" : "jià gé",
+          "text" : "价格"
+        },
+        {
+          "pinyin" : "yòu",
+          "text" : "又"
+        },
+        {
+          "pinyin" : "zhǎng",
+          "text" : "涨"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "把水倒掉吧。",
+      "words" : [
+        {
+          "pinyin" : "bǎ",
+          "text" : "把"
+        },
+        {
+          "pinyin" : "shuǐ",
+          "text" : "水"
+        },
+        {
+          "pinyin" : "dào",
+          "text" : "倒"
+        },
+        {
+          "pinyin" : "diào",
+          "text" : "掉"
+        },
+        {
+          "pinyin" : "ba",
+          "text" : "吧"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这件大衣不好看，调换一件吧。",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "jiàn",
+          "text" : "件"
+        },
+        {
+          "pinyin" : "dà yī",
+          "text" : "大衣"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        },
+        {
+          "pinyin" : "hǎo kàn",
+          "text" : "好看"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "diào huàn",
+          "text" : "调换"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "jiàn",
+          "text" : "件"
+        },
+        {
+          "pinyin" : "ba",
+          "text" : "吧"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "據說他已經離開公司了，還沒找到新工作。",
+      "words" : [
+        {
+          "original" : "據說",
+          "pinyin" : "jù shuō",
+          "text" : "据说"
+        },
+        {
+          "pinyin" : "tā",
+          "text" : "他"
+        },
+        {
+          "original" : "已經",
+          "pinyin" : "yǐ jīng",
+          "text" : "已经"
+        },
+        {
+          "original" : "離開",
+          "pinyin" : "lí kāi",
+          "text" : "离开"
+        },
+        {
+          "pinyin" : "gōng sī",
+          "text" : "公司"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "original" : "還",
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "original" : "沒",
+          "pinyin" : "méi",
+          "text" : "没"
+        },
+        {
+          "pinyin" : "zhǎo dào",
+          "text" : "找到"
+        },
+        {
+          "pinyin" : "xīn",
+          "text" : "新"
+        },
+        {
+          "pinyin" : "gōng zuò",
+          "text" : "工作"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "那位校長很受學生歡迎。",
+      "words" : [
+        {
+          "pinyin" : "nà",
+          "text" : "那"
+        },
+        {
+          "pinyin" : "wèi",
+          "text" : "位"
+        },
+        {
+          "original" : "校長",
+          "pinyin" : "xiào zhǎng",
+          "text" : "校长"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "shòu",
+          "text" : "受"
+        },
+        {
+          "original" : "學生",
+          "pinyin" : "xué sheng",
+          "text" : "学生"
+        },
+        {
+          "original" : "歡迎",
+          "pinyin" : "huān yíng",
+          "text" : "欢迎"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "今天的weather太好了，我们得出去走走。",
+      "words" : [
+        {
+          "pinyin" : "jīn tiān",
+          "text" : "今天"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "text" : "weather"
+        },
+        {
+          "pinyin" : "tài",
+          "text" : "太"
+        },
+        {
+          "pinyin" : "hǎo",
+          "text" : "好"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "wǒ men",
+          "text" : "我们"
+        },
+        {
+          "pinyin" : "dé",
+          "text" : "得"
+        },
+        {
+          "pinyin" : "chū qù",
+          "text" : "出去"
+        },
+        {
+          "pinyin" : "zǒu",
+          "text" : "走"
+        },
+        {
+          "pinyin" : "zǒu",
+          "text" : "走"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "这个bug修了三天还没修好，我快疯了。",
+      "words" : [
+        {
+          "pinyin" : "zhè ge",
+          "text" : "这个"
+        },
+        {
+          "text" : "bug"
+        },
+        {
+          "pinyin" : "xiū",
+          "text" : "修"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "sān",
+          "text" : "三"
+        },
+        {
+          "pinyin" : "tiān",
+          "text" : "天"
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "pinyin" : "méi",
+          "text" : "没"
+        },
+        {
+          "pinyin" : "xiū hǎo",
+          "text" : "修好"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "kuài",
+          "text" : "快"
+        },
+        {
+          "pinyin" : "fēng",
+          "text" : "疯"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "。"
+        }
+      ]
+    },
+    {
+      "text" : "明天考试，@Xiao Ming 加油！今晚再看一遍Quizlet",
+      "words" : [
+        {
+          "pinyin" : "míng tiān",
+          "text" : "明天"
+        },
+        {
+          "pinyin" : "kǎo shì",
+          "text" : "考试"
+        },
+        {
+          "text" : "，@Xiao Ming "
+        },
+        {
+          "pinyin" : "jiā yóu",
+          "text" : "加油"
+        },
+        {
+          "text" : "！"
+        },
+        {
+          "pinyin" : "jīn wǎn",
+          "text" : "今晚"
+        },
+        {
+          "pinyin" : "zài",
+          "text" : "再"
+        },
+        {
+          "pinyin" : "kàn",
+          "text" : "看"
+        },
+        {
+          "pinyin" : "yī",
+          "text" : "一"
+        },
+        {
+          "pinyin" : "biàn",
+          "text" : "遍"
+        },
+        {
+          "text" : "Quizlet"
+        }
+      ]
+    },
+    {
+      "text" : "@Lily 你看这个 https://xhslink.com/a/Ab3dE 小红书上很火",
+      "words" : [
+        {
+          "text" : "@Lily "
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "kàn",
+          "text" : "看"
+        },
+        {
+          "pinyin" : "zhè ge",
+          "text" : "这个"
+        },
+        {
+          "text" : " https://xhslink.com/a/Ab3dE "
+        },
+        {
+          "pinyin" : "xiǎo",
+          "text" : "小"
+        },
+        {
+          "pinyin" : "hóng",
+          "text" : "红"
+        },
+        {
+          "pinyin" : "shū",
+          "text" : "书"
+        },
+        {
+          "pinyin" : "shàng",
+          "text" : "上"
+        },
+        {
+          "pinyin" : "hěn",
+          "text" : "很"
+        },
+        {
+          "pinyin" : "huǒ",
+          "text" : "火"
+        }
+      ]
+    },
+    {
+      "text" : "我把照片发到微信群了，你看一下",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "bǎ",
+          "text" : "把"
+        },
+        {
+          "pinyin" : "zhào piàn",
+          "text" : "照片"
+        },
+        {
+          "pinyin" : "fā",
+          "text" : "发"
+        },
+        {
+          "pinyin" : "dào",
+          "text" : "到"
+        },
+        {
+          "pinyin" : "Wēi xìn",
+          "text" : "微信"
+        },
+        {
+          "pinyin" : "qún",
+          "text" : "群"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "kàn",
+          "text" : "看"
+        },
+        {
+          "pinyin" : "yī xià",
+          "text" : "一下"
+        }
+      ]
+    },
+    {
+      "text" : "#CET6 还剩30天了，每天背50个单词",
+      "words" : [
+        {
+          "text" : "#CET6 "
+        },
+        {
+          "pinyin" : "huán",
+          "text" : "还"
+        },
+        {
+          "pinyin" : "shèng",
+          "text" : "剩"
+        },
+        {
+          "text" : "30"
+        },
+        {
+          "pinyin" : "tiān",
+          "text" : "天"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "měi tiān",
+          "text" : "每天"
+        },
+        {
+          "pinyin" : "bēi",
+          "text" : "背"
+        },
+        {
+          "text" : "50"
+        },
+        {
+          "pinyin" : "gè",
+          "text" : "个"
+        },
+        {
+          "pinyin" : "dān cí",
+          "text" : "单词"
+        }
+      ]
+    },
+    {
+      "text" : "这件外套打完折才299块，原价899",
+      "words" : [
+        {
+          "pinyin" : "zhè",
+          "text" : "这"
+        },
+        {
+          "pinyin" : "jiàn",
+          "text" : "件"
+        },
+        {
+          "pinyin" : "wài tào",
+          "text" : "外套"
+        },
+        {
+          "pinyin" : "dǎ",
+          "text" : "打"
+        },
+        {
+          "pinyin" : "wán",
+          "text" : "完"
+        },
+        {
+          "pinyin" : "zhé",
+          "text" : "折"
+        },
+        {
+          "pinyin" : "cái",
+          "text" : "才"
+        },
+        {
+          "text" : "299"
+        },
+        {
+          "pinyin" : "kuài",
+          "text" : "块"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "yuán jià",
+          "text" : "原价"
+        },
+        {
+          "text" : "899"
+        }
+      ]
+    },
+    {
+      "text" : "我用iPhone 17 Pro拍的，发到Instagram上了",
+      "words" : [
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "yòng",
+          "text" : "用"
+        },
+        {
+          "text" : "iPhone 17 Pro"
+        },
+        {
+          "pinyin" : "pāi",
+          "text" : "拍"
+        },
+        {
+          "pinyin" : "de",
+          "text" : "的"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "fā",
+          "text" : "发"
+        },
+        {
+          "pinyin" : "dào",
+          "text" : "到"
+        },
+        {
+          "text" : "Instagram"
+        },
+        {
+          "pinyin" : "shàng",
+          "text" : "上"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        }
+      ]
+    },
+    {
+      "text" : "这个bug我明天再fix，先push到main",
+      "words" : [
+        {
+          "pinyin" : "zhè ge",
+          "text" : "这个"
+        },
+        {
+          "text" : "bug"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "míng tiān",
+          "text" : "明天"
+        },
+        {
+          "pinyin" : "zài",
+          "text" : "再"
+        },
+        {
+          "text" : "fix，"
+        },
+        {
+          "pinyin" : "xiān",
+          "text" : "先"
+        },
+        {
+          "text" : "push"
+        },
+        {
+          "pinyin" : "dào",
+          "text" : "到"
+        },
+        {
+          "text" : "main"
+        }
+      ]
+    },
+    {
+      "text" : "哈哈哈笑死我了，你也太搞笑了吧",
+      "words" : [
+        {
+          "pinyin" : "hā hā",
+          "text" : "哈哈"
+        },
+        {
+          "pinyin" : "hā",
+          "text" : "哈"
+        },
+        {
+          "pinyin" : "xiào",
+          "text" : "笑"
+        },
+        {
+          "pinyin" : "sǐ",
+          "text" : "死"
+        },
+        {
+          "pinyin" : "wǒ",
+          "text" : "我"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "text" : "，"
+        },
+        {
+          "pinyin" : "nǐ",
+          "text" : "你"
+        },
+        {
+          "pinyin" : "yě",
+          "text" : "也"
+        },
+        {
+          "pinyin" : "tài",
+          "text" : "太"
+        },
+        {
+          "pinyin" : "gǎo xiào",
+          "text" : "搞笑"
+        },
+        {
+          "pinyin" : "le",
+          "text" : "了"
+        },
+        {
+          "pinyin" : "ba",
+          "text" : "吧"
+        }
+      ]
+    },
+    {
+      "text" : "在吗？晚上一起吃火锅不",
+      "words" : [
+        {
+          "pinyin" : "zài",
+          "text" : "在"
+        },
+        {
+          "pinyin" : "ma",
+          "text" : "吗"
+        },
+        {
+          "text" : "？"
+        },
+        {
+          "pinyin" : "wǎn shang",
+          "text" : "晚上"
+        },
+        {
+          "pinyin" : "yī qǐ",
+          "text" : "一起"
+        },
+        {
+          "pinyin" : "chī",
+          "text" : "吃"
+        },
+        {
+          "pinyin" : "huǒ guō",
+          "text" : "火锅"
+        },
+        {
+          "pinyin" : "bù",
+          "text" : "不"
+        }
+      ]
+    }
+  ],
+  "system" : "Version 27.0.1 (Build 26A434)"
+}
