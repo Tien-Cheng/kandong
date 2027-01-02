@@ -168,7 +168,9 @@ impl State {
 
     /// Ends what was going on for an account.
     fn end(&mut self, id: &str) {
-        self.ends.entry(id.to_owned()).or_default().cancel();
+        if let Some(end) = self.ends.remove(id) {
+            end.cancel();
+        }
         self.renewals.remove(id);
         self.catalogs.remove(id);
         self.usage_limits.remove(id);
@@ -530,7 +532,6 @@ impl Session {
                 // Those waiting hear why, as they go.
                 let waiting = state.renewals.remove(&id).unwrap_or_default();
                 state.end(&id);
-                state.ends.remove(&id);
                 return waiting.iter().for_each(|to| _ = to.send(Err(Fault::SignedOut)));
             }
             Err(TokenFault::Code(_)) => Err(failed("ChatGPT could not renew this sign-in. Try again, or reconnect it.").into()),
@@ -684,7 +685,6 @@ impl Session {
         };
         self.save(&mut state, record)?;
         state.end(&issued);
-        state.ends.remove(&issued);
         Ok(Attempt::SignedIn(who))
     }
 
