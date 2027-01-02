@@ -115,7 +115,7 @@ pub enum Ask {
     },
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Session {
     pub source: Source,
     /// Asked with `--local`: only ever a Backend on this computer.
@@ -202,6 +202,14 @@ impl Session {
             before < end
         });
         sentence.unwrap_or_default().trim().to_owned()
+    }
+
+    /// Of the text, or of one of `parts`.
+    pub fn explanation_mut(&mut self, part: Option<usize>) -> Option<&mut Explanation> {
+        match part {
+            Some(at) => self.parts.get_mut(at).map(|part| &mut part.explanation),
+            None => Some(&mut self.explanation),
+        }
     }
 
     pub fn untranslated(&self) -> usize {
