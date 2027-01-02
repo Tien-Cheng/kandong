@@ -241,9 +241,10 @@ impl Terms {
             old,
             move || {
                 let term = term();
-                // Saving would replace the other one.
-                let is_taken =
-                    old.as_ref() != Some(&term.chinese) && this.terms.borrow().iter().any(|other| other.chinese == term.chinese);
+                // Saving would replace the other one. One just deleted isn't there, though it can be undone.
+                let is_taken = old.as_ref() != Some(&term.chinese)
+                    && !this.removals.hidden.borrow().contains(&term.chinese)
+                    && this.terms.borrow().iter().any(|other| other.chinese == term.chinese);
                 problem.set_label(&format!("There is already a Term for {}.", term.chinese));
                 problem.set_visible(is_taken);
                 save.set_sensitive(!is_taken && !term.chinese.is_empty() && !term.english.is_empty());
