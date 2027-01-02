@@ -120,6 +120,8 @@ impl App {
                 });
             });
         }
+        // Most often too many programs are watching files. Edits are then seen at the next Lookup.
+        let monitor = monitor.inspect_err(|error| eprintln!("Changes to the Workspace's files won't be noticed: {error}"));
         *self.watcher.borrow_mut() = monitor.ok();
     }
 
