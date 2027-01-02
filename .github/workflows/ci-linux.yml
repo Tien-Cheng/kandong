@@ -1,0 +1,49 @@
+name: CI (Linux)
+
+# The Linux app. ci-windows.yml tests the Rust Core on its own, on Linux too.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - core/**
+      - linux/**
+      - xtask/**
+      - grammar/**
+      - models.json
+      - Cargo.toml
+      - Cargo.lock
+      - rustfmt.toml
+      - .github/workflows/ci-linux.yml
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    # Ubuntu 24.04, which the runners have, is too old: the app needs Pango 1.56.
+    container: ubuntu:26.04
+    timeout-minutes: 30
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git g++ pkg-config libgtk-4-dev libadwaita-1-dev
+          curl --proto '=https' -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal -c clippy -c rustfmt
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: linux-${{ hashFiles('Cargo.lock') }}
+      - run: cargo fmt -p kandong-linux --check
+      - run: cargo xtask fetch-data
+      - run: cargo clippy -p kandong-linux --all-targets --locked -- -D warnings
+      - run: cargo test -p kandong-linux --locked

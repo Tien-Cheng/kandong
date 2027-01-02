@@ -14,6 +14,7 @@ on:
       - Cargo.toml
       - Cargo.lock
       - rustfmt.toml
+      - .github/workflows/ci-linux.yml
       - .github/workflows/ci-windows.yml
       - .github/workflows/goldens.yml
   pull_request:
