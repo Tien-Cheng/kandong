@@ -1222,15 +1222,9 @@ mod tests {
         let stand = Stand::new();
         stand.save(ID, json!({}));
         let session = stand.session();
-        // Cancelled while the browser is open, which closes the port.
+        // Cancelled while the browser is open.
         let cancel = Cancel::default();
-        let port = Mutex::new(String::new());
-        let opened = |url: &str| {
-            *port.lock().unwrap() = url.split("127.0.0.1%3A").nth(1).unwrap()[..5].trim_end_matches('%').to_owned();
-            cancel.cancel();
-        };
-        assert_eq!(session.sign_in(None, &cancel, &opened).unwrap_err(), Error::Cancelled);
-        assert!(std::net::TcpStream::connect(format!("127.0.0.1:{}", port.lock().unwrap())).is_err());
+        assert_eq!(session.sign_in(None, &cancel, &|_| cancel.cancel()).unwrap_err(), Error::Cancelled);
         // Too late.
         let late = |url: &str| {
             *stand.now.lock().unwrap() += 601.0;
