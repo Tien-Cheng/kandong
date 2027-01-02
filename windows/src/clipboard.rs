@@ -263,12 +263,18 @@ fn press(keys: &[INPUT; 4], mut send: impl FnMut(&[INPUT]) -> usize) -> bool {
         std::thread::sleep(Duration::from_millis(5));
         next += send(&keys[next..]);
     }
-    eprintln!("Windows wouldn't let Kandong release Ctrl");
+    if next < keys.len() {
+        eprintln!("Windows wouldn't let Kandong release {}", if next == 2 { "C and Ctrl" } else { "Ctrl" });
+    }
     sent >= 2
 }
 
-/// False if the app in front can't have got Ctrl+C.
-fn press_copy() -> bool {
+/// False if the app in front can't have got Ctrl+C. `before`: what `presses` was when Kandong began.
+fn press_copy(before: usize, send: impl FnMut(&[INPUT]) -> usize) -> bool {
+    // After another key the clipboard wouldn't be put back, so nothing may be copied to it.
+    if presses() != before {
+        return false;
+    }
     // With Shift, say, it would be another shortcut.
     let held = [VK_CONTROL, VK_SHIFT, VK_MENU, VK_LWIN, VK_RWIN, VK_C];
     if held.into_iter().any(|key| unsafe { GetAsyncKeyState(i32::from(key.0)) } < 0) {
@@ -276,7 +282,7 @@ fn press_copy() -> bool {
     }
     let down = KEYBD_EVENT_FLAGS(0);
     let keys = [key(VK_LCONTROL, down), key(VK_C, down), key(VK_C, KEYEVENTF_KEYUP), key(VK_LCONTROL, KEYEVENTF_KEYUP)];
-    press(&keys, |keys| unsafe { SendInput(keys, size_of::<INPUT>() as i32) } as usize)
+    press(&keys, send)
 }
 
 /// The number of the clipboard's next state, once an app has finished writing it.
@@ -354,7 +360,8 @@ pub fn copy_selection(process: u32, is_safe: impl Fn() -> bool) -> Option<String
         // Reading can itself change the number, where an app makes its data only when asked.
         (Saved::take(&open)?, unsafe { GetClipboardSequenceNumber() })
     };
-    if !is_safe() || unsafe { GetClipboardSequenceNumber() } != before || !press_copy() {
+    let send = |keys: &[INPUT]| unsafe { SendInput(keys, size_of::<INPUT>() as i32) } as usize;
+    if !is_safe() || unsafe { GetClipboardSequenceNumber() } != before || !press_copy(presses, send) {
         return None;
     }
     match (Copy { saved, before, process, presses }).finish(Duration::from_millis(500)) {
@@ -405,6 +412,12 @@ mod tests {
         for kept in &before {
             assert!(after.contains(kept), "{} changed", kept.0);
         }
+    }
+
+    #[test]
+    fn sends_nothing_once_the_user_has_pressed_a_key() {
+        let key_since = presses().wrapping_sub(1);
+        assert!(!press_copy(key_since, |_| panic!("sent Ctrl+C")));
     }
 
     #[test]
