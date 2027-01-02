@@ -46,6 +46,16 @@ The Core streams through plain callbacks, so Swift or C# can call it through gen
 - **Windows 11 on Intel and AMD** for the beta; Arm if people ask.
 - **Microsoft Store and GitHub.** The Store updates its own installs; the GitHub version says when there's a new one and links to it. Unsigned builds aren't published. Still to confirm: that the Store accepts an app with a keyboard hook, and how the GitHub version is signed.
 
+## Local models
+
+The beta supports local models through LM Studio and Ollama, as the Mac does, so Kandong ships no engine. After it, **Run on this PC** will suggest a model for the PC's memory, show the size, and download llama.cpp and the model only when the user asks. It's never the default: models are mostly 1.5–7 GB.
+
+- **llama.cpp**, using its Vulkan build (29 MB zipped), which covers most NVIDIA, AMD and Intel GPUs; the CUDA builds are roughly 600 MB or more. It runs as a local server, so the OpenAI-compatible Backend should mostly work with it, and it would suit Linux too. Kandong has to manage its updates and process.
+- **Foundry Local**, not for now. It has a Rust SDK with JSON Schema output and adds about 48 MB, but [some telemetry reportedly can't be turned off](https://github.com/microsoft/Foundry-Local/issues/1254), and its catalogue has neither Gemma 4 E4B nor 12B, the models that did best on the Mac. Reconsider if the telemetry changes.
+- **Aion Instruct**, once Windows includes it. The preview may not be shipped to users and needs a Copilot+ PC, but it could become Windows' equivalent of Apple Intelligence.
+
+Still to check: translation quality and speed on Windows, and whether the Microsoft Store allows an app to download an engine. If it doesn't, the 29 MB build can be bundled.
+
 ## Order of work
 
 1. The offline Reading, measured against the Mac's
