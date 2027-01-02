@@ -1,0 +1,37 @@
+name: Goldens
+
+# Writes fixtures/ with the real KandongKit and uploads them, with the dictionary they were made from,
+# for the Rust Core's tests. Only for feat/windows: there is no Mac to run it on there.
+on:
+  push:
+    branches: [feat/windows]
+    paths:
+      - Sources/KandongKit/**
+      - Tests/KandongKitTests/GoldenTests.swift
+      - fixtures/readings-sentences.txt
+      - .github/workflows/goldens.yml
+
+permissions:
+  contents: read
+
+jobs:
+  write:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: Data
+          key: dictionary-data-${{ hashFiles('scripts/fetch-data.sh') }}
+      - run: scripts/fetch-data.sh
+      - run: swift test --filter GoldenTests
+        env:
+          KANDONG_WRITE_GOLDENS: '1'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goldens
+          path: |
+            fixtures
+            Data
+          retention-days: 7
