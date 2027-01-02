@@ -41,7 +41,8 @@ fn files(workspace: &Path) -> Vec<PathBuf> {
 
 fn describe(path: PathBuf, text: &str) -> Installed {
     let named = text.lines().filter_map(|line| line.strip_prefix('#')?.split_once(':'));
-    let name = named.filter(|(key, _)| key.trim().eq_ignore_ascii_case("name")).last().map(|(_, name)| name.trim().to_owned());
+    let name =
+        named.filter(|(key, _)| key.trim().eq_ignore_ascii_case("name")).next_back().map(|(_, name)| name.trim().to_owned());
     Installed {
         name: name.unwrap_or_else(|| path.file_stem().unwrap_or_default().to_string_lossy().into_owned()),
         words: text.lines().filter(|line| !line.is_empty() && !line.starts_with('#')).count(),

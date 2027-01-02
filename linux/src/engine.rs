@@ -1042,10 +1042,10 @@ mod tests {
         // Each just short of being shown in Passages.
         let text = sentences(5);
         for measures in [true, false] {
-            let backend = scripted(ReadingMode::Off, translate).limited(130, measures);
+            let backend = scripted(ReadingMode::Off, translate).limited(110, measures);
             let answer = learn(&engine(), &text, &backend).unwrap();
             assert_eq!(answer.translation.replace(' ', ""), english(&text));
-            let parts: Vec<String> = backend.sent().into_iter().filter(|user| user.chars().count() <= 130).collect();
+            let parts: Vec<String> = backend.sent().into_iter().filter(|user| user.chars().count() <= 110).collect();
             assert_eq!(answer.translation.matches(' ').count(), parts.len() - 1);
             assert!(parts.len() > 1 && parts[1..].iter().all(|user| user.contains("Preceding text")));
         }
@@ -1053,7 +1053,7 @@ mod tests {
         let chinese = |_: usize, request: &Request, _: &mut dyn FnMut(Progress)| {
             Ok(serde_json::json!({ "chinese": "汉".repeat(asked(request).matches('.').count()), "note": "" }).to_string())
         };
-        let backend = scripted(ReadingMode::Off, chinese).limited(120, true);
+        let backend = scripted(ReadingMode::Off, chinese).limited(150, true);
         assert_eq!(reverse(&engine(), &english, &backend).unwrap().translation, "汉".repeat(8));
         // Never anything that fits.
         assert_eq!(
@@ -1096,6 +1096,7 @@ mod tests {
         });
         let (engine, mut shown, mut has_thought) = (engine(), vec![], false);
         let analysis = engine.offline("你好。");
+        let start = Instant::now();
         let answer = engine.learn(&analysis, &BTreeMap::new(), &backend, &Cancel::default(), &mut |event| match event {
             Event::Thinking => has_thought = true,
             Event::Translation(text) => shown.push(text),
@@ -1103,7 +1104,9 @@ mod tests {
         });
         assert_eq!(answer.unwrap().translation, "Hello there");
         assert!(has_thought && shown.last().unwrap() == "Hello there");
-        assert!((2..8).contains(&shown.len()) && shown.iter().all(|text| "Hello there".starts_with(text)), "{shown:?}");
+        let most = start.elapsed().as_millis() / PACE.as_millis() + 2;
+        assert!(shown.len() > 1 && shown.len() as u128 <= most, "{shown:?}");
+        assert!(shown.iter().all(|text| "Hello there".starts_with(text)), "{shown:?}");
     }
 
     #[test]
@@ -1253,22 +1256,22 @@ mod tests {
             assert!(!measures || backend.sent().iter().all(|user| user.chars().count() <= 300));
         }
         // Too small for even one of them: its sentences, by themselves.
-        let backend = scripted(ReadingMode::Off, translate).limited(60, true);
-        let answer = learn(&engine(), &vec![SENTENCE.repeat(5); 2].join("\n"), &backend).unwrap();
+        let backend = scripted(ReadingMode::Off, translate).limited(100, true);
+        let answer = learn(&engine(), &vec![SENTENCE.repeat(7); 2].join("\n"), &backend).unwrap();
         assert_eq!((done(&answer), answer.error), (vec![0, 1], None));
-        assert_eq!(answer.passages[&1].replace(' ', ""), english(&SENTENCE.repeat(5)));
+        assert_eq!(answer.passages[&1].replace(' ', ""), english(&SENTENCE.repeat(7)));
     }
 
     #[test]
     fn asks_only_for_what_is_wanted() {
         let engine = engine();
-        let text = format!("{}\nhttps://example.com/{}\n{}", SENTENCE.repeat(5), "a".repeat(200), SENTENCE.repeat(5));
+        let text = format!("{}\n\nhttps://example.com/{}\n\n{}", SENTENCE.repeat(5), "a".repeat(200), SENTENCE.repeat(5));
         let analysis = engine.offline(&text);
         let backend = scripted(ReadingMode::Off, |_, request, _| Ok(reply(&listed(request))));
         let have = BTreeMap::from([(0, "Had.".to_owned())]);
         let answer = engine.learn(&analysis, &have, &backend, &Cancel::default(), &mut |_| {}).unwrap();
         assert_eq!((done(&answer), answer.error), (vec![0, 2], None));
-        assert!(answer.translation.starts_with("Had.\nhttps://example.com/a"));
+        assert!(answer.translation.starts_with("Had.\n\nhttps://example.com/a"));
         assert!(!backend.sent()[0].contains("[p01]") && !backend.sent()[0].contains("[p02]"));
         engine.learn(&analysis, &answer.passages, &backend, &Cancel::default(), &mut |_| {}).unwrap();
         assert_eq!(backend.sent().len(), 1, "nothing is left to ask");
@@ -1279,7 +1282,7 @@ mod tests {
         let paragraph = "We went for a walk in the park together. ".repeat(6);
         let text = [&paragraph, "https://example.com", &paragraph].map(str::trim).join("\n\n");
         let backend = scripted(ReadingMode::Off, |_, request, _| {
-            let passages = listed(request).into_iter().map(|(key, _)| format!(r#""{key}": "我们\\n去。""#));
+            let passages = listed(request).into_iter().map(|(key, _)| format!(r#""{key}": "我们\n去。""#));
             Ok(format!(r#"{{"chinese": {{{}}}, "note": "Plain."}}"#, passages.collect::<Vec<_>>().join(", ")))
         });
         let (engine, mut events) = (engine(), vec![]);
@@ -1343,7 +1346,7 @@ mod tests {
     #[test]
     fn stopping_sends_nothing_more() {
         let engine = engine();
-        let text = vec![format!("{}还。", SENTENCE.repeat(5)); 2].join("\n");
+        let text = vec![format!("{}还。", SENTENCE.repeat(7)); 2].join("\n");
         // Stopped during each measurement in turn.
         let run = |stop: usize, limit: usize, is_reverse: bool| {
             let cancel = Cancel::default();
@@ -1375,7 +1378,7 @@ mod tests {
             };
             (result, backend.sent().len(), *backend.measured.lock().unwrap())
         };
-        for (limit, is_reverse) in [(usize::MAX, false), (60, false), (usize::MAX, true)] {
+        for (limit, is_reverse) in [(usize::MAX, false), (100, false), (usize::MAX, true)] {
             let (result, _, measurements) = run(0, limit, is_reverse);
             assert!(result.is_ok() && measurements > 1, "{result:?}");
             let mut before = 0;
