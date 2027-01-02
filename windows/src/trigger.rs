@@ -1,6 +1,7 @@
 //! Tapping right Ctrl, anywhere in Windows.
 
 use std::cell::Cell;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -50,6 +51,13 @@ impl Tap {
     }
 }
 
+/// How many keys the user has pressed, which tells whether they did anything while Kandong was busy.
+static PRESSES: AtomicUsize = AtomicUsize::new(0);
+
+pub fn presses() -> usize {
+    PRESSES.load(Ordering::Relaxed)
+}
+
 static TAPPED: OnceLock<Mutex<(Tap, Sender<isize>)>> = OnceLock::new();
 
 /// Sends the window in front on every tap. Windows drops a keyboard hook that is slow to answer, so this has a thread of
@@ -78,10 +86,11 @@ unsafe extern "system" fn keyboard(code: i32, message: WPARAM, data: LPARAM) -> 
         if key.dwExtraInfo != OWN_INPUT {
             let is_trigger = key.vkCode == u32::from(VK_RCONTROL.0);
             let is_down = matches!(message.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
-            let alone = !is_trigger || !anything_held();
-            if is_trigger {
-                watch_mouse(is_down);
+            if is_down {
+                PRESSES.fetch_add(1, Ordering::Relaxed);
             }
+            // Unless the mouse can be watched, Ctrl+wheel would pass for a tap.
+            let alone = !is_trigger || (watch_mouse(is_down) && !anything_held());
             if let Some(state) = TAPPED.get()
                 && let Ok(mut state) = state.lock()
                 && state.0.key(is_trigger, is_down, alone, Instant::now())
@@ -94,7 +103,8 @@ unsafe extern "system" fn keyboard(code: i32, message: WPARAM, data: LPARAM) -> 
 }
 
 /// Only while right Ctrl is down, as every movement of the mouse would otherwise pass through here.
-fn watch_mouse(watch: bool) {
+/// False if it can't be watched.
+fn watch_mouse(watch: bool) -> bool {
     thread_local!(static HOOK: Cell<Option<HHOOK>> = const { Cell::new(None) });
     match (watch, HOOK.get()) {
         (true, None) => HOOK.set(unsafe { SetWindowsHookExW(WH_MOUSE_LL, Some(mouse), None, 0) }.ok()),
@@ -104,6 +114,7 @@ fn watch_mouse(watch: bool) {
         }
         _ => {}
     }
+    !watch || HOOK.get().is_some()
 }
 
 /// Ctrl+click and Ctrl+wheel, which may be over before Ctrl is let go.

@@ -77,14 +77,14 @@ impl Reader {
             return None;
         }
         let fallback = caret(window).unwrap_or_else(pointer);
-        let focused = unsafe { self.0.GetFocusedElement() }.ok();
+        let mut focused = unsafe { self.0.GetFocusedElement() }.ok();
         let mut found = focused.as_ref().and_then(|element| self.selected_text(element));
         if !matches!(found, Some((_, Some(_)))) && is_browser(window) {
             // Browsers make their text readable only once asked, so ask again in a moment.
             for _ in 0..3 {
                 std::thread::sleep(Duration::from_millis(40));
-                let again = unsafe { self.0.GetFocusedElement() }.ok().and_then(|element| self.selected_text(&element));
-                found = again.or(found);
+                focused = unsafe { self.0.GetFocusedElement() }.ok();
+                found = focused.as_ref().and_then(|element| self.selected_text(element)).or(found);
                 if matches!(found, Some((_, Some(_)))) {
                     break;
                 }
@@ -101,12 +101,17 @@ impl Reader {
                 method: Some(Method::Automation),
             });
         }
-        // Asked again just before the keys are sent, as they go to whatever has the keyboard by then.
-        let is_safe = || {
-            let focused = unsafe { self.0.GetFocusedElement() }.ok();
-            focused.is_some_and(|element| may_copy(window, process, &element)) && is_in_front(window)
+        let target = focused.filter(|element| may_copy(window, process, element));
+        // The keys go to whatever has the keyboard by then, which may be a terminal in the same window.
+        let is_still_there = || {
+            let now = unsafe { self.0.GetFocusedElement() }.ok();
+            let is_same = target
+                .as_ref()
+                .zip(now)
+                .is_some_and(|(target, now)| unsafe { self.0.CompareElements(target, &now) }.is_ok_and(|same| same.as_bool()));
+            is_same && is_in_front(window)
         };
-        let copied = clipboard::copy_selection(process, is_safe);
+        let copied = clipboard::copy_selection(process, is_still_there);
         let text = copied.map(|text| text.trim().to_owned()).unwrap_or_default();
         let method = (!text.is_empty()).then_some(Method::Copy);
         Some(Selection { text, bounds: fallback, window: window.0 as isize, method })
@@ -208,8 +213,10 @@ fn may_copy(window: HWND, process: u32, focused: &IUIAutomationElement) -> bool 
 /// By the classes of the window and of what has the keyboard in it.
 fn is_plain(window: &str, focused: &str) -> bool {
     // VS Code and other web-based editors have terminals inside them, made with xterm.js. Until such an
-    // app has made its text readable, all it says is that its window has the keyboard.
-    let unclear = ["Chrome_WidgetWin_1", "Chrome_RenderWidgetHostHWND", "MozillaWindowClass"].contains(&focused);
+    // app has made its text readable, all it says is that its window has the keyboard. Chromium gives UI
+    // Automation the text of ordinary pages, so a nameless part of one isn't worth the risk either.
+    let unclear = ["Chrome_WidgetWin_1", "Chrome_RenderWidgetHostHWND", "MozillaWindowClass"].contains(&focused)
+        || (window == "Chrome_WidgetWin_1" && focused.is_empty());
     !TERMINALS.contains(&window) && !focused.contains("xterm") && !focused.contains("TermControl") && !unclear
 }
 
@@ -242,7 +249,8 @@ mod tests {
     #[test]
     fn never_sends_ctrl_c_where_it_may_stop_a_program() {
         assert!(is_plain("Notepad", "RichEditD2DPT"));
-        assert!(is_plain("Chrome_WidgetWin_1", ""), "a web page's own elements often have no class");
+        assert!(is_plain("MozillaWindowClass", ""), "a web page's own elements often have no class");
+        assert!(!is_plain("Chrome_WidgetWin_1", ""), "nor does VS Code always name what it has");
         assert!(!is_plain("CASCADIA_HOSTING_WINDOW_CLASS", "TermControl"));
         assert!(!is_plain("Chrome_WidgetWin_1", "xterm-helper-textarea"));
         assert!(!is_plain("Chrome_WidgetWin_1", "Chrome_WidgetWin_1"), "may be a terminal inside it");
