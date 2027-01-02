@@ -210,7 +210,10 @@ impl BackendPage {
     }
 
     /// The row shown while the user is in the browser.
-    fn add_waiting(self: &Rc<Self>, group: &adw::PreferencesGroup) {
+    fn add_waiting(self: &Rc<Self>, outer: &adw::PreferencesGroup) {
+        // A list of its own, as one whose rows are all hidden still shows an edge.
+        let group = adw::PreferencesGroup::builder().margin_top(12).build();
+        outer.add(&group);
         let waiting = widgets::row("Continue in your browser…", "");
         waiting.add_prefix(&gtk::Spinner::builder().spinning(true).build());
         let cancel = widgets::button("Cancel");
@@ -225,9 +228,11 @@ impl BackendPage {
         message.add_css_class("property");
         group.add(&message);
         self.on_sync(move |this, _| {
-            waiting.set_visible(this.ai.is_signing_in(&this.id));
+            let is_signing_in = this.ai.is_signing_in(&this.id);
+            waiting.set_visible(is_signing_in);
             let said = this.ai.messages.borrow().get(&this.id).cloned().unwrap_or_default();
             message.set_visible(!said.is_empty());
+            group.set_visible(is_signing_in || !said.is_empty());
             message.set_subtitle(&said);
         });
     }
@@ -656,10 +661,7 @@ impl BackendPage {
             images.set([(Vision::Auto, "Detect"), (Vision::Yes, "Yes"), (Vision::No, "No")], &config.vision);
         });
 
-        let reading = Choice::new(
-            "Reading Corrections",
-            "Whether it may change the dictionary’s pinyin for the context, as with 还 hái or huán",
-        );
+        let reading = Choice::new("Reading Corrections", "");
         group.add(&reading.row);
         reading.connect_picked(clone!(
             #[weak(rename_to = this)]
@@ -667,14 +669,14 @@ impl BackendPage {
             move |mode| this.ai.edit(&this.id, |config| config.reading_mode = mode)
         ));
         self.on_sync(move |_, config| {
-            let name = |mode| match mode {
-                ReadingMode::Off => "Off",
-                ReadingMode::Choose => "Choose among the dictionary’s",
-                ReadingMode::Free => "Correct freely",
-            };
-            let usual = BackendConfig { reading_mode: None, ..config.clone() }.reading_mode();
-            let all = [ReadingMode::Off, ReadingMode::Choose, ReadingMode::Free].map(|mode| (Some(mode), name(mode).to_owned()));
-            let recommended = (None, format!("Recommended ({})", name(usual).to_lowercase()));
+            let all = [(ReadingMode::Off, "Off"), (ReadingMode::Choose, "Choose"), (ReadingMode::Free, "Correct freely")];
+            let all = all.map(|(mode, name)| (Some(mode), name));
+            let recommended = (None, "Recommended");
+            reading.row.set_subtitle(match config.reading_mode() {
+                ReadingMode::Off => "The dictionary’s pinyin is kept as it is",
+                ReadingMode::Choose => "It chooses among the dictionary’s pinyin for the context, as with 还 hái or huán",
+                ReadingMode::Free => "It may change the dictionary’s pinyin for the context, as with 还 hái or huán",
+            });
             reading.set(std::iter::once(recommended).chain(all), &config.reading_mode);
         });
         self.content.add(&group);

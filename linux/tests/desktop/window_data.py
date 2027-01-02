@@ -52,12 +52,25 @@ def find(name, role=None):
 def press(name, role=None):
     """Clicks the middle of a widget, scrolling to it first if the list is long."""
     node = until(lambda: find(name, role), what=f"“{name}” ({role})")
-    frame = js(f"(() => {{ const r = global.display.focus_window.get_frame_rect(); return [r.x, r.y, r.height]; }})()")
-    for _ in range(40):
-        at = node.get_extents(Atspi.CoordType.WINDOW)
-        if 60 < at.y + at.height / 2 < frame[2] - 10: break
-        at.y > 60 and wheel(1) or at.y <= 60 and wheel(-1)
-    click(frame[0] + at.x + at.width / 2, frame[1] + at.y + at.height / 2); time.sleep(.4)
+    left, top = js("(() => { const r = global.display.focus_window.get_frame_rect(); return [r.x, r.y]; })()")
+    list_ = node
+    while list_ and list_.get_role_name() != "scroll pane": list_ = list_.get_parent()
+    place = list_ and list_.get_extents(Atspi.CoordType.WINDOW)
+    has_moved = False
+    for _ in range(60):
+        at = node.get_extents(Atspi.CoordType.WINDOW); y = at.y + at.height / 2
+        if not place or place.y + 8 < y < place.y + place.height - 8: break
+        if not has_moved: move(left + place.x + 12, top + place.y + place.height / 2); has_moved = True
+        wheel(1 if y > place.y + place.height / 2 else -1)
+    click(left + at.x + at.width / 2, top + y); time.sleep(.4)
+
+def move(x, y):
+    """Points there, as `click` does before it clicks."""
+    input_("NotifyPointerMotionRelative", "(dd)", 5000.0, 5000.0); time.sleep(.05)
+    for _ in range(20):
+        px, py = js("global.get_pointer().slice(0, 2)")
+        if abs(px - x) < 1.5 and abs(py - y) < 1.5: break
+        input_("NotifyPointerMotionRelative", "(dd)", (x - px) * .7, (y - py) * .7); time.sleep(.03)
 
 def wheel(steps):
     input_("NotifyPointerAxisDiscrete", "(ui)", 0, steps); time.sleep(.12)
