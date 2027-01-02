@@ -10,7 +10,18 @@ sudo apt install libgtk-4-dev libadwaita-1-dev tesseract-ocr tesseract-ocr-chi-s
 scripts/install-linux.sh
 ```
 
-This installs to `~/.local` and, on GNOME, adds three shortcuts. Change them in **Settings → Keyboard → Custom Shortcuts**, or pass `--no-shortcuts`.
+This installs to `~/.local`. To make a package instead, which also brings in what it needs:
+
+```sh
+scripts/make-deb.sh
+sudo apt install ./build/kandong_*.deb
+```
+
+Use one or the other: if both are there, each `kandong` command runs whichever comes first on your `PATH`.
+
+## Use
+
+Kandong stays in the top bar after it starts, so that Lookups are instant. (Plain GNOME shows no icons there without the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/); Ubuntu has it.) On GNOME it adds these shortcuts the first time, where nothing else uses them. Change them in Kandong's **Settings**.
 
 | Shortcut | Command | Looks up |
 |---|---|---|
@@ -18,31 +29,26 @@ This installs to `~/.local` and, on GNOME, adds three shortcuts. Change them in 
 | Ctrl+Alt+S | `kandong capture` | a region of the screen |
 | Ctrl+Alt+V | `kandong clipboard` | copied text, or a copied picture |
 
-On other desktops, bind those commands yourself. There is also `kandong lookup 你好`, `kandong://lookup?text=你好` and `kandong quit`. Kandong stays running after the first Lookup so that later ones are instant.
+With Shift as well, or `--local` after the command, the Lookup uses your Local Backend and stays on this computer. On other desktops, bind the commands in the desktop's own settings.
 
-The panel's keys are the Mac's: ← → words, Space say, S save, E explain, R the other way, P pin, Ctrl+Shift+C copy, Esc close.
+There is also `kandong lookup 你好`, `kandong://lookup?text=你好`, `kandong settings` (or `history`, `vocabulary`, `terms`, `ai`) and `kandong quit`.
 
 ## Translation
 
-The Reading and Words need no setup and work offline. For Translation, Explanation and English → Chinese, name any OpenAI-compatible API in `~/.config/kandong/backend.json`:
+The Reading and Words need no setup and work offline. For Translation, Explanation and English → Chinese, choose a Backend in **AI**: a ChatGPT plan, Claude, a local model through LM Studio or Ollama, OpenRouter or any OpenAI-compatible API, or a coding agent. [backends.md](backends.md) covers each one and what it is sent. Apple Intelligence and Apple Translate are only on the Mac.
 
-```json
-{ "url": "http://localhost:11434/v1", "model": "qwen3:8b" }
-```
+## Where things are
 
-That is Ollama; for OpenRouter the URL is `https://openrouter.ai/api/v1`. The text you look up, your Context and matching Terms are sent there. If it needs a key, keep it in the keyring:
+- `~/.config/kandong/`: your settings and, unless you choose another folder, the Workspace: `context.md`, `terms.csv`, `vocabulary.csv` and `dictionaries/`, as on the Mac.
+- `~/.local/share/kandong/history.sqlite`: History and the answers that can be reused.
+- The keyring: API keys and sign-ins.
 
-```sh
-secret-tool store --label='Kandong' app kandong
-```
+## Not the same as on the Mac
 
-`KANDONG_API_KEY` also works, but shortcuts don't see variables set in `.bashrc` or `.zshrc`.
-
-`context.md`, `terms.csv` and `vocabulary.csv` in the same folder work as on the Mac.
-
-## Not there yet
-
-History, the main window and settings, tapping a modifier key, ⇧ for a Local backend, add-on dictionaries, AI corrections to the Reading, a Translation beneath each Passage, other Backend types, updates and packages. Wayland doesn't let an app place its own window, so the panel opens where the desktop puts it, not beside the selection.
+- The panel opens where the desktop puts it, as Wayland doesn't let an app place its own window beside the selection.
+- Tapping a single modifier key can't start a Lookup, as Wayland doesn't let an app watch the keyboard.
+- Updates are announced in the top bar's menu and in Settings, with a link, rather than installed.
+- Feedback opens a new issue on GitHub for you to finish and send.
 
 ## Develop
 
@@ -51,3 +57,5 @@ scripts/fetch-data.sh
 cargo test -p kandong-core -p kandong-linux
 cargo run -p kandong-linux -- lookup 你好
 ```
+
+`linux/tests/desktop/run.sh SCENARIO.py` drives a debug build in a headless GNOME session of its own, with a stand-in AI and keyring, and saves screenshots in `build/desktop`. To release, raise the version in `linux/Cargo.toml` and attach the package to a GitHub release tagged `linux-v` and that version.
