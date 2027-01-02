@@ -3,12 +3,21 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::text::has_han;
+
 /// Chinese to English, or English to Chinese.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Direction {
     Learn,
     Reverse,
+}
+
+impl Direction {
+    /// Text with any Chinese in it is read; anything else is said in Chinese.
+    pub fn of(text: &str) -> Self {
+        if has_han(text) { Self::Learn } else { Self::Reverse }
+    }
 }
 
 /// Sets how much a model may think before it answers.

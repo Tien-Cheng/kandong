@@ -1,5 +1,7 @@
 //! Splits text too long for a model into pieces, never mid-sentence unless one sentence is too long.
 
+use std::collections::VecDeque;
+
 use crate::text::{graphemes, has_han, is_newline, is_whitespace};
 
 const SENTENCE_ENDS: &str = "。！？；…!?";
@@ -37,6 +39,49 @@ pub fn halves(text: &str) -> Vec<String> {
 pub fn smaller(unit: &str) -> Vec<String> {
     let parts = clauses(unit);
     if parts.len() > 1 { parts } else { halves(unit) }
+}
+
+/// Consecutive units joined, as large as fits.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Piece {
+    pub text: String,
+    /// The last unit of the piece before.
+    pub preceding: Option<String>,
+}
+
+/// Groups units into the largest consecutive pieces that `fits` accepts. A piece is measured with the
+/// last unit of the piece before it as context. A single unit that doesn't fit is broken into `smaller`
+/// ones; none means even one character doesn't fit.
+pub fn pack<E>(units: Vec<String>, mut fits: impl FnMut(&str, Option<&str>) -> Result<bool, E>) -> Result<Option<Vec<Piece>>, E> {
+    let mut rest = VecDeque::from(units);
+    let mut pieces = vec![];
+    let mut preceding: Option<String> = None;
+    while !rest.is_empty() {
+        let rest_units = rest.make_contiguous();
+        let whole = rest_units.concat();
+        if fits(&whole, preceding.as_deref())? {
+            pieces.push(Piece { text: whole, preceding });
+            break;
+        }
+        if !fits(&rest_units[0], preceding.as_deref())? {
+            let parts = rest.pop_front().map(|unit| smaller(&unit)).unwrap_or_default();
+            if parts.len() < 2 {
+                return Ok(None);
+            }
+            parts.into_iter().rev().for_each(|part| rest.push_front(part));
+            continue;
+        }
+        // `low` units fit, `high` don't.
+        let (mut low, mut high) = (1, rest_units.len());
+        while high - low > 1 {
+            let middle = usize::midpoint(low, high);
+            if fits(&rest_units[..middle].concat(), preceding.as_deref())? { low = middle } else { high = middle }
+        }
+        let units: Vec<String> = rest.drain(..low).collect();
+        pieces.push(Piece { text: units.concat(), preceding });
+        preceding = units.into_iter().next_back();
+    }
+    Ok(Some(pieces))
 }
 
 fn ends_token(next: Option<&str>) -> bool {

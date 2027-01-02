@@ -2,6 +2,8 @@
 
 use std::collections::HashSet;
 
+use unicode_normalization::UnicodeNormalization;
+
 use crate::analysis::{AddOnGloss, AnalysedPassage, Kind, OfflineAnalysis, Segment};
 use crate::cedict::CeDict;
 use crate::hsk::HskTable;
@@ -27,6 +29,10 @@ struct Piece {
 impl OfflineAnalyzer {
     pub fn new(dict: CeDict, hsk: HskTable, segmenter: Box<dyn Segmenter>) -> Self {
         Self { dict, hsk, segmenter }
+    }
+
+    pub fn dict(&self) -> &CeDict {
+        &self.dict
     }
 
     pub fn analyze(&self, source: &str) -> OfflineAnalysis {
@@ -143,6 +149,60 @@ impl OfflineAnalyzer {
             text,
             original,
         }
+    }
+
+    /// A word read another way, with the meanings it has when read so.
+    pub fn reread(&self, word: &Segment, syllables: Vec<Syllable>) -> Segment {
+        let reading = pinyin::display(&syllables);
+        let entry = self.dict.best_entry(&word.text, Some(&syllables));
+        let entry = entry.filter(|entry| entry.source.is_none() && entry.folded == pinyin::folded(&reading));
+        Segment {
+            definitions: entry.map_or_else(|| word.definitions.clone(), |entry| entry.definitions.clone()),
+            add_on_glosses: self.add_on_glosses(&word.text, &reading),
+            syllables,
+            ..word.clone()
+        }
+    }
+
+    /// Splits a reading written together ("liǎojiě") into one syllable per character, using each
+    /// character's dictionary readings to find the boundaries.
+    pub fn align(&self, word: &str, reading: &str) -> Option<Vec<Syllable>> {
+        let letters: Vec<char> = reading.nfc().filter(|c| c.is_alphabetic()).collect();
+        let plain: Vec<String> = letters.iter().map(|c| pinyin::folded(&c.to_string())).collect();
+        if letters.is_empty() || plain.iter().any(|letter| letter.chars().count() != 1) {
+            return None;
+        }
+        let plain = plain.concat();
+        let characters: Vec<String> = word.chars().map(String::from).collect();
+        let lengths = if characters.len() == 1 {
+            vec![letters.len()]
+        } else if let Some(entry) =
+            self.dict.entries(word).find(|entry| entry.folded == plain).filter(|e| e.syllables.len() == characters.len())
+        {
+            entry.syllables.iter().map(|syllable| pinyin::folded(&syllable.text).chars().count()).collect()
+        } else {
+            self.lengths(&characters, &plain)?
+        };
+        let mut rest = letters.as_slice();
+        let cut = lengths.into_iter().map(|length| {
+            let (syllable, after) = rest.split_at(length);
+            rest = after;
+            Syllable::marked(&syllable.iter().collect::<String>())
+        });
+        Some(cut.collect())
+    }
+
+    /// How many of the letters are each character's, by its readings, longest first.
+    fn lengths(&self, characters: &[String], letters: &str) -> Option<Vec<usize>> {
+        let Some((first, others)) = characters.split_first() else { return letters.is_empty().then(Vec::new) };
+        let mut readings: Vec<&str> = self.dict.entries(first).map(|entry| entry.folded.as_str()).collect();
+        readings.sort_by_key(|reading| std::cmp::Reverse(reading.len()));
+        readings.dedup();
+        readings.into_iter().filter(|reading| !reading.is_empty()).find_map(|reading| {
+            let mut lengths = self.lengths(others, letters.strip_prefix(reading)?)?;
+            lengths.insert(0, reading.chars().count());
+            Some(lengths)
+        })
     }
 
     /// Only senses read the way the word is read here: ETO's 重大 chóng dà "Chongqing University"
