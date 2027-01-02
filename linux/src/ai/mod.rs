@@ -71,8 +71,11 @@ pub enum Error {
     ContextTooLong,
     /// The model gave the text back instead of translating it.
     Untranslated,
-    /// The server can't be reached, has no model, refused, timed out, repeated itself, answered with
-    /// an HTTP error...: a sentence for the user.
+    /// The model declined the text, repeated itself or ran out of room: a sentence for the user. It may
+    /// still answer about another text.
+    GaveUp(String),
+    /// The server can't be reached, has no model, timed out, answered with an HTTP error...: a sentence
+    /// for the user.
     Failed(String),
     /// The reply wasn't in the form asked for.
     BadReply(String),
@@ -84,7 +87,7 @@ impl fmt::Display for Error {
             Self::Cancelled => f.write_str("Cancelled."),
             Self::ContextTooLong => f.write_str("The text is too long for this model."),
             Self::Untranslated => f.write_str("The AI didn't translate all of the text."),
-            Self::Failed(message) => f.write_str(message),
+            Self::GaveUp(message) | Self::Failed(message) => f.write_str(message),
             Self::BadReply(message) => write!(f, "Couldn't read the AI's answer: {message}"),
         }
     }

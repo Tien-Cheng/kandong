@@ -20,15 +20,15 @@ pub fn timed_out(name: &str, limit: Duration) -> Error {
 }
 
 pub fn repeating(name: &str) -> Error {
-    Error::Failed(format!("{name} got stuck repeating itself. Try again, or pick another model in the AI section."))
+    Error::GaveUp(format!("{name} got stuck repeating itself. Try again, or pick another model in the AI section."))
 }
 
 pub fn refused(name: &str) -> Error {
-    Error::Failed(format!("{name} declined this text. Try another Backend."))
+    Error::GaveUp(format!("{name} declined this text. Try another Backend."))
 }
 
 pub fn cut_off(name: &str) -> Error {
-    Error::Failed(format!(
+    Error::GaveUp(format!(
         "{name} stopped before finishing: the reply ran far longer than expected or filled the model's context. Try again, or try a shorter text."
     ))
 }

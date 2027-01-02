@@ -556,8 +556,6 @@ struct LongText<'a> {
     error: Option<Error>,
 
     /// When the last request was sent, and whether any of a reply came.
-    asked: Instant,
-    has_answered: bool,
     /// Failures in a row that gave no Passage, and how many Passages there were before them.
     fruitless: u32,
     counted: usize,
@@ -584,8 +582,6 @@ impl<'a> LongText<'a> {
             note: String::new(),
             corrections: vec![],
             error: None,
-            asked: Instant::now(),
-            has_answered: false,
             fruitless: 0,
             counted: have.len(),
             read: None,
@@ -676,15 +672,7 @@ impl<'a> LongText<'a> {
             return Ok(());
         };
         self.fruitless = if has_more { 0 } else { self.fruitless + 1 };
-        let may_go_on = match &error {
-            Error::Cancelled => false,
-            // ponytail: `Error::Failed` doesn't say whether the model declined the text or the server is
-            // gone, so that is told by how it failed. An `Error` of its own for a refusal would be surer.
-            Error::Failed(_) => {
-                self.has_answered || self.asked.elapsed() < Duration::from_secs(20) && self.asking.backend.status().is_ready()
-            }
-            _ => true,
-        };
+        let may_go_on = !matches!(error, Error::Cancelled | Error::Failed(_));
         if !may_go_on || self.fruitless > 2 {
             return Err(error);
         }
@@ -771,7 +759,6 @@ impl<'a> LongText<'a> {
         let (asking, direction, count) = (self.asking, self.asking.direction, self.all.len());
         let named = |key: &str| batch.iter().find(|p| prompts::key(p, count) == key);
         let so_far = |reply: &str| partial_json::string_values(prompts::passages_key(direction), &replies::visible(reply));
-        self.asked = Instant::now();
         let (reply, result) = asking.ask(request, on_event, &mut |reply, on_event| {
             let (mut texts, mut writing) = (self.texts.clone(), None);
             for property in so_far(reply).iter().filter(|property| !property.value.is_empty()) {
@@ -783,7 +770,6 @@ impl<'a> LongText<'a> {
             }
             self.show(texts, writing, on_event);
         });
-        self.has_answered = !reply.is_empty();
         if result == Err(Error::Cancelled) {
             return result;
         }
@@ -1206,7 +1192,7 @@ mod tests {
     #[test]
     fn one_bad_passage_doesnt_cost_the_others() {
         let without_second = [0, 2, 3, 4, 5, 6, 7];
-        let refused = || Error::Failed("Scripted declined this text.".into());
+        let refused = || Error::GaveUp("Scripted declined this text.".into());
         let refuses = scripted(ReadingMode::Off, move |_, request, _| {
             let passages = listed(request);
             if passages.iter().any(|(key, _)| key == "p02") { Err(refused()) } else { Ok(reply(&passages)) }
@@ -1241,11 +1227,11 @@ mod tests {
         };
         let answer = learn(&engine(), &long(), &backend).unwrap();
         assert_eq!((done(&answer), answer.error), (vec![0, 1, 2], Some(Error::Failed("gone".into()))));
-        assert_eq!(backend.sent().len(), 2, "one that is gone isn't asked again and again");
+        assert_eq!(backend.sent().len(), 1, "one that is gone isn't asked again and again");
         assert_eq!(learn(&engine(), &long(), &backend).unwrap_err(), Error::Failed("gone".into()));
-        assert_eq!(backend.sent().len(), 3);
-        // Nor is one that is there but always fails, for ever.
-        let failing = scripted(ReadingMode::Off, |_, _, _| Err(Error::Failed("HTTP 500".into())));
+        assert_eq!(backend.sent().len(), 2);
+        // Nor is one that always gives up, for ever.
+        let failing = scripted(ReadingMode::Off, |_, _, _| Err(Error::GaveUp("stuck".into())));
         let twice = format!("{}\n{}", long(), long());
         assert!(learn(&engine(), &twice, &failing).is_err() && failing.sent().len() == 3);
     }

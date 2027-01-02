@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use super::http::{self, Client, Failure, Growing, Limit};
 use super::openrouter::{self, Credential};
-use super::{Backend, Cancel, Error, Fix, Model, Progress, Reply, Request, Status};
+use super::{Backend, Cancel, Error, Fix, Model, Progress, Reply, Request, Status, limits};
 use crate::settings::{BackendConfig, Kind, ReadingMode, Task, Vision};
 
 const VERSION: &str = "2023-06-01";
@@ -264,7 +264,7 @@ impl Anthropic {
                     }
                 }
                 "message_delta" => match delta["stop_reason"].as_str() {
-                    Some("refusal") => return Err(Error::Failed(format!("{who} declined this text. Try another Backend."))),
+                    Some("refusal") => return Err(limits::refused(who)),
                     Some("model_context_window_exceeded") => return Err(Error::ContextTooLong),
                     Some("max_tokens") => is_cut_off = true,
                     _ => {}
