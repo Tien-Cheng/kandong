@@ -14,10 +14,23 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 const VOCABULARY: [&str; 6] = ["simplified", "traditional", "pinyin", "gloss", "source_sentence", "added_at"];
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Term {
     pub chinese: String,
     pub english: String,
     pub note: String,
+}
+
+/// A Vocabulary word, as `vocabulary.csv` has it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Word {
+    pub simplified: String,
+    pub traditional: String,
+    pub pinyin: String,
+    pub gloss: String,
+    pub sentence: String,
+    /// 2027-01-02
+    pub added: String,
 }
 
 pub struct Workspace(PathBuf);
@@ -25,6 +38,15 @@ pub struct Workspace(PathBuf);
 impl Workspace {
     pub fn new(folder: PathBuf) -> Self {
         Self(folder)
+    }
+
+    pub fn folder(&self) -> &Path {
+        &self.0
+    }
+
+    /// Creates the folder and starter files if missing. Never overwrites.
+    pub fn ensure_exists(&self) -> Result<()> {
+        Ok(fs::create_dir_all(&self.0)?)
     }
 
     pub fn context(&self) -> String {
@@ -48,6 +70,29 @@ impl Workspace {
             .collect();
         terms.sort_by_key(|t| std::cmp::Reverse(t.chinese.chars().count()));
         terms
+    }
+
+    /// Every Term, in the file's order. Fails if the file can't be read, as an edit would lose it.
+    pub fn terms(&self) -> Result<Vec<Term>> {
+        Ok(vec![])
+    }
+
+    /// Adds a Term, or replaces the one whose Chinese is `old` (or the new one's Chinese).
+    pub fn save_term(&self, _old: Option<&str>, _term: &Term) -> Result<()> {
+        Err("Not built yet.".into())
+    }
+
+    pub fn remove_terms(&self, _chinese: &[String]) -> Result<()> {
+        Err("Not built yet.".into())
+    }
+
+    /// Every saved word, in the file's order.
+    pub fn vocabulary(&self) -> Result<Vec<Word>> {
+        Ok(vec![])
+    }
+
+    pub fn remove_words(&self, _simplified: &[String]) -> Result<()> {
+        Err("Not built yet.".into())
     }
 
     pub fn saved_words(&self) -> HashSet<String> {

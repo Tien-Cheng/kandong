@@ -3,78 +3,105 @@
 //! Wayland lets no app watch the keyboard, so the desktop's own shortcuts run `kandong selection` and
 //! so on. The first one stays running, and later ones hand it their Lookup.
 
+#![allow(dead_code)] // Until the parts built against these interfaces are in.
+
+mod ai;
+mod app;
 mod backend;
 mod capture;
+mod dictionaries;
+mod engine;
 mod panel;
 mod reading;
+mod reuse;
+mod secrets;
+mod settings;
+mod store;
+mod system;
+mod window;
 mod workspace;
 
 use std::cell::OnceCell;
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::sync::OnceLock;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
-use kandong_core::analyzer::OfflineAnalyzer;
-use kandong_core::cedict::CeDict;
-use kandong_core::hsk::HskTable;
-use kandong_core::segmenter::JiebaSegmenter;
 
-use panel::Panel;
+use app::App;
+use window::Tab;
 
 const ID: &str = "com.tiencheng.kandong";
-const USAGE: &str = "Usage: kandong [selection | clipboard | capture | lookup TEXT | quit]";
+const USAGE: &str = "Usage: kandong [history | vocabulary | terms | ai | settings]
+       kandong selection | clipboard | capture | lookup TEXT  [--local]
+       kandong background | quit";
 
 /// What to look up.
-#[derive(Debug, PartialEq)]
-enum Source {
+#[derive(Clone, Debug, PartialEq)]
+pub enum Lookup {
     Selection,
     Clipboard,
     Capture,
     Text(String),
 }
 
+/// What a command, a link or the tray asks for.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Open {
+    Window(Tab),
+    /// `local` asks the Local Backend instead of the Default one.
+    LookUp {
+        source: Lookup,
+        local: bool,
+    },
+}
+
 /// Dictionary data: beside an installed app, or in the repository when run from it.
-fn data(name: &str) -> PathBuf {
+pub fn data(name: &str) -> PathBuf {
     let installed =
         std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.parent()?.join("share/kandong/Data").join(name)));
     installed.filter(|p| p.exists()).unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../Data")).join(name))
 }
 
-/// Takes a moment the first time, so not for the main thread.
-fn analyzer() -> Result<&'static OfflineAnalyzer, String> {
-    static ANALYZER: OnceLock<Result<OfflineAnalyzer, String>> = OnceLock::new();
-    let load = || {
-        let read = |name| std::fs::read_to_string(data(name)).map_err(|e| format!("The dictionary can't be read ({name}): {e}"));
-        let (dict, hsk) = (read("cedict_ts.u8")?, read("hsk.tsv")?);
-        Ok(OfflineAnalyzer::new(CeDict::parse(&dict, &[]), HskTable::parse(&hsk), Box::new(JiebaSegmenter::new())))
-    };
-    ANALYZER.get_or_init(load).as_ref().map_err(Clone::clone)
-}
-
 /// A command's words, or a `kandong://` link's.
-fn parse(arguments: &[String]) -> Option<Source> {
-    let named = |name: &str| match name {
-        "selection" => Some(Source::Selection),
-        "clipboard" => Some(Source::Clipboard),
-        "capture" => Some(Source::Capture),
-        _ => None,
+fn parse(arguments: &[String]) -> Option<Open> {
+    let named = |name: &str, local: bool| {
+        let source = match name {
+            "selection" => Lookup::Selection,
+            "clipboard" => Lookup::Clipboard,
+            "capture" => Lookup::Capture,
+            _ => return None,
+        };
+        Some(Open::LookUp { source, local })
     };
-    match arguments {
-        [] => Some(Source::Selection),
+    let (flags, words): (Vec<&String>, Vec<&String>) = arguments.iter().partition(|a| *a == "--local");
+    let local = !flags.is_empty();
+    match words.as_slice() {
+        [] if !local => Some(Open::Window(Tab::History)),
         [link] if link.starts_with("kandong:") => {
-            let uri = glib::Uri::parse(link, glib::UriFlags::NONE).ok()?;
-            let host = uri.host()?;
+            let uri = glib::Uri::parse(link, glib::UriFlags::ENCODED_QUERY).ok()?;
+            let (host, query) = (uri.host()?, uri.query().unwrap_or_default());
+            let local = query.split('&').any(|pair| pair == "local=1");
             if host != "lookup" {
-                return named(&host);
+                return named(&host, local);
             }
-            let query = glib::Uri::parse(link, glib::UriFlags::ENCODED_QUERY).ok()?.query()?;
             let text = query.split('&').find_map(|pair| pair.strip_prefix("text="))?.replace('+', " ");
-            Some(Source::Text(glib::Uri::unescape_string(&text, None)?.into()))
+            let source = Lookup::Text(glib::Uri::unescape_string(&text, None)?.into());
+            Some(Open::LookUp { source, local })
         }
-        [word, text @ ..] if word == "lookup" && !text.is_empty() => Some(Source::Text(text.join(" "))),
-        [name] => named(name),
+        [word, text @ ..] if *word == "lookup" && !text.is_empty() => {
+            let text = text.iter().map(|t| t.as_str()).collect::<Vec<_>>().join(" ");
+            Some(Open::LookUp { source: Lookup::Text(text), local })
+        }
+        [name] if !local => match name.as_str() {
+            "history" => Some(Open::Window(Tab::History)),
+            "vocabulary" => Some(Open::Window(Tab::Vocabulary)),
+            "terms" => Some(Open::Window(Tab::Terms)),
+            "ai" => Some(Open::Window(Tab::Ai)),
+            "settings" => Some(Open::Window(Tab::Settings)),
+            name => named(name, false),
+        },
+        [name] => named(name, true),
         _ => None,
     }
 }
@@ -82,28 +109,34 @@ fn parse(arguments: &[String]) -> Option<Source> {
 fn main() -> glib::ExitCode {
     // Checked here, before a running Kandong is asked, so a mistake is answered where it was made.
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    if arguments != ["quit"] && parse(&arguments).is_none() {
+    if !["quit", "background"].contains(&arguments.join(" ").as_str()) && parse(&arguments).is_none() {
         eprintln!("{USAGE}");
         return glib::ExitCode::from(2);
     }
-    let app = adw::Application::builder().application_id(ID).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
-    let panel: Rc<OnceCell<Rc<Panel>>> = Rc::default();
-    // Kept while the app runs, as its window is closed most of the time.
+    let gtk = adw::Application::builder().application_id(ID).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
+    let app: Rc<OnceCell<Rc<App>>> = Rc::default();
+    // Kept while the app runs, as its windows are closed most of the time.
     let held = Rc::new(OnceCell::new());
-    app.connect_startup(move |app| {
-        _ = held.set(app.hold());
+    gtk.connect_startup(move |gtk| {
+        _ = held.set(gtk.hold());
         reading::load_typeface(&data("LXGWWenKaiLite-Regular.ttf"));
-        std::thread::spawn(|| _ = analyzer());
     });
-    app.connect_command_line(move |app, line| {
+    gtk.connect_command_line(move |gtk, line| {
         let arguments: Vec<String> = line.arguments().iter().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
-        match parse(&arguments) {
-            Some(source) => Rc::clone(panel.get_or_init(|| Panel::new(app))).open(source),
-            None => app.quit(),
+        if arguments == ["quit"] {
+            gtk.quit();
+            return glib::ExitCode::SUCCESS;
+        }
+        let app = app.get_or_init(|| App::new(gtk));
+        // `background`, at login, only starts it.
+        if let Some(open) = parse(&arguments) {
+            app.open(open);
         }
         glib::ExitCode::SUCCESS
     });
-    app.run()
+    let code = gtk.run();
+    ai::acp::stop_all();
+    code
 }
 
 #[cfg(test)]
@@ -113,16 +146,20 @@ mod tests {
     #[test]
     fn parses_commands() {
         let parse = |words: &[&str]| parse(&words.iter().map(|w| (*w).to_owned()).collect::<Vec<_>>());
-        let text = |t: &str| Some(Source::Text(t.into()));
-        assert_eq!(parse(&[]), Some(Source::Selection));
-        assert_eq!(parse(&["capture"]), Some(Source::Capture));
+        let look_up = |source, local| Some(Open::LookUp { source, local });
+        let text = |t: &str| look_up(Lookup::Text(t.into()), false);
+        assert_eq!(parse(&[]), Some(Open::Window(Tab::History)));
+        assert_eq!(parse(&["settings"]), Some(Open::Window(Tab::Settings)));
+        assert_eq!(parse(&["capture"]), look_up(Lookup::Capture, false));
+        assert_eq!(parse(&["capture", "--local"]), look_up(Lookup::Capture, true));
         assert_eq!(parse(&["lookup", "你好", "吗"]), text("你好 吗"));
-        assert_eq!(parse(&["kandong://lookup?text=%E4%BD%A0%E5%A5%BD&local=1"]), text("你好"));
+        assert_eq!(parse(&["kandong://lookup?text=%E4%BD%A0%E5%A5%BD&local=1"]), look_up(Lookup::Text("你好".into()), true));
         assert_eq!(parse(&["kandong://lookup?text=你%26我+好"]), text("你&我 好"));
-        assert_eq!(parse(&["kandong://clipboard"]), Some(Source::Clipboard));
-        assert_eq!(parse(&["kandong://lookup"]), None);
-        assert_eq!(parse(&["kandong://quit"]), None);
-        assert_eq!(parse(&["nonsense"]), None);
-        assert_eq!(parse(&["lookup"]), None);
+        assert_eq!(parse(&["kandong://clipboard?local=1"]), look_up(Lookup::Clipboard, true));
+        for wrong in
+            [&["kandong://lookup"][..], &["kandong://quit"], &["nonsense"], &["lookup"], &["--local"], &["settings", "--local"]]
+        {
+            assert_eq!(parse(wrong), None, "{wrong:?}");
+        }
     }
 }

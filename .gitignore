@@ -7,3 +7,4 @@ Data/LXGWWenKaiLite-Regular.ttf
 *.xcodeproj
 .DS_Store
 /target/
+__pycache__/

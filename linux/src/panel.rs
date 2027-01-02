@@ -11,14 +11,15 @@ use futures_util::StreamExt;
 use gtk::gdk::{Key, ModifierType};
 use gtk::{gdk, gio, glib};
 use kandong_core::analysis::{OfflineAnalysis, Segment};
-use kandong_core::passages;
 use kandong_core::reading::{Layout, Style};
 use kandong_core::text::has_han;
 
+use crate::app::App;
 use crate::backend::{self, Backend, Request};
 use crate::reading::{self, Fonts, Palette};
+use crate::store;
 use crate::workspace::Workspace;
-use crate::{Source, analyzer, capture};
+use crate::{Lookup, capture};
 
 const WIDTH: i32 = 480;
 const PADDING: i32 = 16;
@@ -52,6 +53,7 @@ struct Shown {
 }
 
 pub struct Panel {
+    app: Rc<App>,
     window: adw::ApplicationWindow,
     title: adw::WindowTitle,
     pin: gtk::ToggleButton,
@@ -81,7 +83,7 @@ fn folder() -> std::path::PathBuf {
 }
 
 impl Panel {
-    pub fn new(app: &adw::Application) -> Rc<Self> {
+    pub fn new(app: &Rc<App>) -> Rc<Self> {
         let title = adw::WindowTitle::new("Kandong", "");
         let pin = gtk::ToggleButton::builder().icon_name("view-pin-symbolic").tooltip_text("Keep open (P)").build();
         let header = adw::HeaderBar::builder().title_widget(&title).build();
@@ -122,7 +124,7 @@ impl Panel {
         view.append(&scroller);
         view.append(&card);
         let window = adw::ApplicationWindow::builder()
-            .application(app)
+            .application(&app.gtk)
             .title("Kandong")
             .width_request(WIDTH)
             // So the window is always as tall as what it shows.
@@ -132,6 +134,7 @@ impl Panel {
 
         let fonts = |style| Rc::new(Fonts::new(style, window.pango_context()));
         let panel = Rc::new(Self {
+            app: Rc::clone(app),
             short: fonts(Style::SHORT),
             passage: fonts(Style::PASSAGE),
             workspace: Workspace::new(folder()),
@@ -244,15 +247,25 @@ impl Panel {
         self.reading.grab_focus();
     }
 
-    pub fn open(self: Rc<Self>, source: Source) {
+    /// Looks up text from the main window. `backend` is a `BackendConfig::id`; `None` is the Default one.
+    pub fn look_up_text(self: Rc<Self>, text: &str, _source: store::Source, _backend: Option<&str>) {
+        self.open(Lookup::Text(text.to_owned()), false);
+    }
+
+    /// Shows a History entry with its saved Translation, without asking a Backend.
+    pub fn reopen(self: Rc<Self>, entry: &store::Entry) {
+        self.open(Lookup::Text(entry.text.clone()), false);
+    }
+
+    pub fn open(self: Rc<Self>, source: Lookup, _local: bool) {
         glib::spawn_future_local(async move {
             match source {
-                Source::Text(text) => {
+                Lookup::Text(text) => {
                     self.start("");
                     self.present();
                     self.look_up(text, "Other app", false).await;
                 }
-                Source::Selection => {
+                Lookup::Selection => {
                     let id = self.start("Selection");
                     self.present();
                     self.wait_for_keyboard().await;
@@ -267,7 +280,7 @@ impl Panel {
                         self.look_up(text.into(), "Selection", false).await;
                     }
                 }
-                Source::Clipboard => {
+                Lookup::Clipboard => {
                     let id = self.start("Clipboard");
                     self.present();
                     self.wait_for_keyboard().await;
@@ -288,7 +301,7 @@ impl Panel {
                         self.look_up(text.into(), "Clipboard", false).await;
                     }
                 }
-                Source::Capture => {
+                Lookup::Capture => {
                     self.close();
                     let id = self.start("Screen capture");
                     match capture::region().await {
@@ -392,12 +405,12 @@ impl Panel {
     /// Shows the Reading of `chinese`; false if it is no longer wanted or the dictionary is missing.
     async fn read(self: &Rc<Self>, id: u64, chinese: String) -> bool {
         let text = chinese.clone();
-        let analysis = gio::spawn_blocking(move || {
-            let passages = passages::split(&text);
-            let analyzer = analyzer()?;
-            Ok(if passages.is_empty() { analyzer.analyze(&text) } else { analyzer.analyze_passages(&passages, &text) })
-        });
-        let analysis: Result<OfflineAnalysis, String> = analysis.await.unwrap_or_else(|_| Err("Reading the text failed.".into()));
+        let analysis = match self.app.engine().await {
+            Ok(engine) => {
+                gio::spawn_blocking(move || engine.offline(&text)).await.map_err(|_| "Reading the text failed.".to_owned())
+            }
+            Err(error) => Err(error),
+        };
         if !self.is_current(id) {
             return false;
         }
@@ -626,9 +639,8 @@ impl Panel {
         if text.is_empty() {
             return;
         }
-        let command = ["spd-say", "--language", "cmn", "--", &text].map(std::ffi::OsStr::new);
-        if gio::Subprocess::newv(&command, gio::SubprocessFlags::STDERR_SILENCE).is_err() {
-            Self::say_in(&self.caption, "Speech needs Speech Dispatcher: sudo apt install speech-dispatcher");
+        if let Err(error) = crate::system::say(&text) {
+            Self::say_in(&self.caption, &error);
         }
     }
 }
