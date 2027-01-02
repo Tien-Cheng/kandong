@@ -252,6 +252,8 @@ impl Ai {
             std::iter::once((String::new(), "None".to_owned())).chain(some).collect::<Vec<_>>()
         };
         self.default.set(choices(|_| true), &settings.default_backend);
+        let has_default = settings.backend(&settings.default_backend).is_some();
+        self.default.row.set_subtitle(if has_default { "Answers Lookups" } else { "Choose or add one to have text translated" });
         let local = choices(BackendConfig::is_on_device);
         self.local.row.set_sensitive(local.len() > 1);
         self.local.set(local, &settings.local_backend);

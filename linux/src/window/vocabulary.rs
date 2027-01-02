@@ -149,7 +149,8 @@ impl Vocabulary {
             glib::Propagation::Proceed,
             move |_, key, _, held| {
                 if !is_delete(key, held) {
-                    return glib::Propagation::Proceed;
+                    let row = gtk::prelude::GtkWindowExt::focus(&this.shell.window);
+                    return row.map_or(glib::Propagation::Proceed, |row| widgets::open_menu(&row, key, held));
                 }
                 let chosen = this.selection.selection();
                 let chosen = (0..chosen.size() as u32).filter_map(|at| this.selection.item(chosen.nth(at)));
@@ -224,8 +225,10 @@ impl Vocabulary {
                 spawn(async move {
                     let gone = words.clone();
                     let failed = off_main(move || workspace.remove_words(&gone).map_err(|e| e.to_string())).await;
-                    if let Some(Err(error)) = failed {
-                        this.shell.toast(&format!("vocabulary.csv wasn’t changed: {error}"));
+                    match failed {
+                        Some(Err(error)) => this.shell.toast(&format!("vocabulary.csv wasn’t changed: {error}")),
+                        // Or they would seem to be back until the file has been read again.
+                        _ => this.rows.borrow_mut().retain(|row| !words.contains(&row.word.simplified)),
                     }
                     this.removals.done(&words);
                     this.shell.app.changed(Change::Workspace);
