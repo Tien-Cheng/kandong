@@ -76,7 +76,8 @@ pub fn shortcuts() -> Option<Vec<Shortcut>> {
 /// Two ways of writing the same keys are equal.
 fn parsed(accelerator: &str) -> Option<(gdk::Key, gdk::ModifierType)> {
     let (key, modifiers) = gtk::accelerator_parse(accelerator)?;
-    (key != gdk::Key::VoidSymbol).then(|| (key.to_lower(), modifiers))
+    // No keys at all aren't taken by another shortcut that has none.
+    key.name().filter(|name| name != "VoidSymbol").map(|_| (key.to_lower(), modifiers))
 }
 
 /// What already uses these keys, other than the shortcut at `own`.

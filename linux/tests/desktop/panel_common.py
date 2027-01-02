@@ -29,7 +29,7 @@ def is_explaining(body): return "patient Chinese teacher" in body["messages"][0]
 def dark(): gsettings("color-scheme", "prefer-dark")
 def gsettings(key_, value): subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", key_, value], check=True)
 
-def backend(name, port=18434, host="127.0.0.1"):
+def backend(name, port=PORT, host="127.0.0.1"):
     return {"id": name.lower(), "name": name, "kind": {"type": "openAi", "preset": "other", "url": f"http://{host}:{port}/v1"}, "model": "mock-small"}
 
 def look_up(text, *options, asks=1, shown=True):

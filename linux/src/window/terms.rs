@@ -127,8 +127,10 @@ impl Terms {
                 spawn(async move {
                     let gone = terms.clone();
                     let failed = off_main(move || workspace.remove_terms(&gone).map_err(|e| e.to_string())).await;
-                    if let Some(Err(error)) = failed {
-                        this.shell.toast(&format!("terms.csv wasn’t changed: {error}"));
+                    match failed {
+                        Some(Err(error)) => this.shell.toast(&format!("terms.csv wasn’t changed: {error}")),
+                        // Or they would seem to be back until the file has been read again.
+                        _ => this.terms.borrow_mut().retain(|term| !terms.contains(&term.chinese)),
                     }
                     this.removals.done(&terms);
                     this.shell.app.changed(Change::Workspace);
