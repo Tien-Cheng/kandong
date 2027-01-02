@@ -3,10 +3,12 @@
 pub mod acp;
 pub mod anthropic;
 pub mod chatgpt;
+mod google;
 mod http;
 mod limits;
 pub mod lmstudio;
 pub mod loopback;
+pub mod offline;
 pub mod openai;
 pub mod openrouter;
 
@@ -14,6 +16,7 @@ use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use kandong_core::prompts::Direction;
 use serde_json::Value;
 
 use crate::settings::{BackendConfig, Kind, ReadingMode, Task};
@@ -166,8 +169,29 @@ pub trait Backend: Send + Sync {
     fn identity(&self, _task: Task) -> Option<String> {
         None
     }
+    /// Set for one that only translates, which is given the text itself rather than a prompt: `ask` always fails.
+    fn translator(&self) -> Option<&dyn Translator> {
+        None
+    }
     /// Hears that the reply to `request` was read and used, and whether it is good enough to reuse.
     fn accept(&self, _request: &Request, _is_keepable: bool) {}
+}
+
+/// Translates without being told how, so without Terms, Context or corrected readings.
+pub trait Translator {
+    /// Gives `on_text` each Translation, with the place its text has in `texts`, as it is done. The
+    /// Chinese is Simplified, in both directions.
+    fn translate(
+        &self,
+        texts: &[String],
+        direction: Direction,
+        cancel: &Cancel,
+        on_text: &mut dyn FnMut(usize, String),
+    ) -> Result<(), Error>;
+}
+
+fn only_translates(name: &str) -> Error {
+    Error::Failed(format!("{name} only translates. Choose another Backend for this."))
 }
 
 /// The Backend for a config. Cheap: nothing is asked until it is used.
@@ -177,6 +201,8 @@ pub fn backend(config: &BackendConfig) -> Arc<dyn Backend> {
         Kind::Anthropic { .. } => Arc::new(anthropic::Anthropic::new(config)),
         Kind::OpenAi { .. } => Arc::new(openai::OpenAi::new(config)),
         Kind::Acp { .. } => Arc::new(acp::Acp::new(config)),
+        Kind::Google { .. } => Arc::new(google::Google::new(config)),
+        Kind::Offline => Arc::new(offline::Offline::new(config)),
     }
 }
 

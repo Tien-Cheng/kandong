@@ -5,6 +5,7 @@ mod ai;
 mod backend_page;
 mod history;
 mod lmstudio;
+mod offline;
 mod settings;
 mod shortcut;
 mod terms;

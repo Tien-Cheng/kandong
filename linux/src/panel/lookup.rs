@@ -348,7 +348,7 @@ impl Panel {
             }
         }
         self.draw();
-        if answer.error.is_none() && self.app.settings().always_explain {
+        if answer.error.is_none() && config.can_explain() && self.app.settings().always_explain {
             let session = self.session.borrow();
             let part = session.parts.iter().position(|part| part.chinese(reverse).is_some());
             let is_explained = session.explanation.is_shown() || session.parts.iter().any(|part| part.explanation.is_shown());
@@ -465,15 +465,22 @@ impl Panel {
             if session.text.is_empty() && session.picture.is_none() || ask == Ask::Flip && !session.can_flip() {
                 return;
             }
-            let explainer = session.explainer.as_ref().filter(|_| matches!(ask, Ask::Explain { .. }));
+            let explains = matches!(ask, Ask::Explain { .. });
+            if let Ask::Explain { part, .. } = ask
+                && session.to_explain(part).is_none()
+            {
+                return;
+            }
+            let explainer = session.explainer.as_ref().filter(|_| explains);
             let used = explainer.or(session.config.as_ref()).map(|used| session::latest(&settings, used));
+            let used = used.filter(|used| !explains || used.can_explain());
             let Some(config) = with.clone().or(used) else {
                 // Flipping text that has no Backend to ask still reads it the other way.
-                if session.missing.is_none() && !matches!(ask, Ask::Explain { .. }) {
+                if session.missing.is_none() && !explains {
                     drop(session);
                     return self.look_up_again(None, ask);
                 }
-                session.question = session.missing.is_some().then_some(ask);
+                session.question = (session.missing.is_some() || session.config.is_some()).then_some(ask);
                 let is_asking = session.question.is_some();
                 drop(session);
                 return if is_asking {
@@ -488,6 +495,8 @@ impl Panel {
         match ask {
             Ask::Explain { part, regenerate } => {
                 self.explain(part, config, with.is_some(), regenerate);
+                // Where a long text's question was.
+                self.draw_foot();
                 self.scroll_to_explanation(part);
             }
             Ask::Rest if self.session.borrow().untranslated() > 0 => {
@@ -529,7 +538,7 @@ impl Panel {
             let is_partly_done = !session.translated().is_empty() && session.untranslated() > 0;
             if is_partly_done && session.status != Status::Translating {
                 Ask::Rest
-            } else if session.status == Status::Done && session.explanation.error.is_some() {
+            } else if session.status == Status::Done && session.explanation.error.is_some() && config.can_explain() {
                 Ask::Explain { part: None, regenerate: false }
             } else {
                 Ask::Again

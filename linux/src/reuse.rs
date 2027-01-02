@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use ring::digest::{Context, SHA256};
 use serde_json::Value;
 
-use crate::ai::{Backend, Cancel, Error, Model, Progress, Reply, Request, Status};
+use crate::ai::{Backend, Cancel, Error, Model, Progress, Reply, Request, Status, Translator};
 use crate::settings::{ReadingMode, Task};
 use crate::store::Store;
 
@@ -214,6 +214,11 @@ impl Backend for Reusing {
 
     fn identity(&self, task: Task) -> Option<String> {
         self.base.identity(task)
+    }
+
+    /// Always asked afresh, as on the Mac.
+    fn translator(&self) -> Option<&dyn Translator> {
+        self.base.translator()
     }
 
     /// Keeps the reply, now that it has been read; a Regenerate's waits for `commit`.

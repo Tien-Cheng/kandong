@@ -19,7 +19,7 @@ go("history"); until(lambda: says("before seven"), what="History")
 # The first Lookup's menu, without the mouse.
 def menu(): key(CTRL, "f"); key(TAB); key(MENU); time.sleep(.5)
 menu(); choose(3); assert clipboard().startswith("I still haven’t"), clipboard()
-menu(); choose(1); shot("menus-again"); choose(2)
+menu(); choose(1); shot("menus-again"); choose(3)
 until(lambda: any("火锅" in str(r["messages"]) for r in Ai.requests), what="the Backend to be asked"); until(lambda: focus() == "Kandong", what="the panel"); time.sleep(1.5); shot("menus-panel"); key(ESC)
 until(lambda: focus().startswith("History"), what="the window"); time.sleep(.5)
 before = count(); key(CTRL, "f"); key(TAB); key(DELETE); until(lambda: count() == before - 1, what="one fewer")

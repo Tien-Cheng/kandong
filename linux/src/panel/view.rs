@@ -57,8 +57,7 @@ impl Header {
         let pin = gtk::ToggleButton::builder().icon_name("view-pin-symbolic").tooltip_text("Keep open (P)").build();
         describe(&pin, "Pin: keep open when clicking elsewhere");
         let (badge_icon, badge_name) = (gtk::Image::new(), gtk::Label::new(None));
-        badge_name.set_ellipsize(pango::EllipsizeMode::Middle);
-        badge_name.set_max_width_chars(14);
+        badge_name.set_ellipsize(pango::EllipsizeMode::End);
         let inside = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         inside.append(&badge_icon);
         inside.append(&badge_name);
@@ -323,7 +322,12 @@ impl Panel {
             describe(&header.flip, &if can_flip { format!("{does}. {will}") } else { does.to_owned() });
             header.say.set_visible(session.has_chinese());
             self.draw_badge(&session, &settings);
-            (session.analysis.segments.iter().any(|s| s.is_word() && s.is_traditional()), session.traditional)
+            let is_traditional = session.analysis.segments.iter().any(|s| s.is_word() && s.is_traditional());
+            // The other buttons don't get narrower, and would lie over each other.
+            let others = i32::from(can_flip || session.reverse) + i32::from(is_traditional);
+            header.badge_name.set_max_width_chars(if others == 0 { 17 } else { 10 });
+            header.badge_name.set_visible(others < 2);
+            (is_traditional, session.traditional)
         };
         header.traditional.set_visible(is_traditional);
         header.traditional.set_active(traditional);
@@ -656,7 +660,8 @@ impl Panel {
         root.append(&wrapped(buttons));
 
         let is_ready = |config: &&BackendConfig| statuses.get(&config.id).is_some_and(ai::Status::is_ready);
-        let others = settings.backends.iter().filter(|other| other.id != config.id).filter(is_ready);
+        let can_do = |other: &&BackendConfig| !matches!(ask, Ask::Explain { .. }) || other.can_explain();
+        let others = settings.backends.iter().filter(|other| other.id != config.id).filter(is_ready).filter(can_do);
         let others: Vec<gtk::Widget> =
             others.map(|other| self.backend_button(other, move |this, other| this.ask(ask, Some(other)))).collect();
         if !others.is_empty() {
@@ -675,22 +680,27 @@ impl Panel {
         button.upcast()
     }
 
-    /// Asked before a History entry's text goes to a Backend other than the one that answered it.
+    /// Asked before a text goes to a Backend other than the one that answered it.
     fn question(self: &Rc<Self>, session: &Session) -> Option<gtk::Widget> {
-        let (ask, gone) = (session.question?, session.missing.as_deref()?);
+        let (ask, gone) = (session.question?, session.missing.as_deref().unwrap_or_default());
         let root = card("kandong-card", 8);
         let asked = label(&["heading"]);
         let explains = matches!(ask, Ask::Explain { .. });
         asked.set_text(if explains { "Which Backend should explain this text?" } else { "Which Backend should get this text?" });
         root.append(&asked);
-        if !gone.is_empty() {
-            let why = label(&["dim-label"]);
-            why.set_text(&format!("{gone} is no longer set up, or may have changed since."));
-            root.append(&why);
+        let why = match &session.config {
+            _ if !gone.is_empty() => format!("{gone} is no longer set up, or may have changed since."),
+            Some(config) if explains && !config.can_explain() => format!("{} only translates.", config.name),
+            _ => String::new(),
+        };
+        if !why.is_empty() {
+            let label = label(&["dim-label"]);
+            label.set_text(&why);
+            root.append(&label);
         }
         let settings = self.app.settings();
         let pick = |config| self.backend_button(config, move |this, config| this.ask(ask, Some(config)));
-        let mut buttons: Vec<gtk::Widget> = settings.backends.iter().map(pick).collect();
+        let mut buttons: Vec<gtk::Widget> = settings.backends.iter().filter(|b| !explains || b.can_explain()).map(pick).collect();
         let cancel = gtk::Button::builder().label("Cancel").css_classes(["flat"]).build();
         self.on_click(&cancel, |this| {
             this.session.borrow_mut().question = None;

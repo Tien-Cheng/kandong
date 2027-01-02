@@ -296,12 +296,12 @@ mod tests {
         assert_eq!(backend_of(&settings, &Entry { backend: "Gone".into(), ..Entry::default() }), None);
 
         // The Backend on this computer now points at another one.
-        settings.backends[1].kind = Kind::OpenAi { preset: OpenAiPreset::Ollama, url: "https://example.com/v1".into() };
-        settings.backends[1].model = "new".into();
+        settings.backends[2].kind = Kind::OpenAi { preset: OpenAiPreset::Ollama, url: "https://example.com/v1".into() };
+        settings.backends[2].model = "new".into();
         assert_eq!(latest(&settings, &ollama), ollama);
         assert_eq!(backend_of(&settings, &entry(&ollama)), None);
         // Other edits are followed.
-        settings.backends[2].model = "new".into();
+        settings.backends[3].model = "new".into();
         assert_eq!(latest(&settings, &router).model, "new");
     }
 

@@ -46,5 +46,10 @@ pub fn show(shell: &Rc<Shell>) {
         "Ben Murphy, <a href=\"https://glossary.eto.tech\">CSET-ETO Chinese Technical Glossary</a>, <a href=\"https://creativecommons.org/licenses/by-nc/4.0/\">CC BY-NC 4.0</a>: for non-commercial use. Converted to CC-CEDICT’s format by Kandong.",
         gtk::License::Custom,
     );
+    credit(
+        "Offline Translate",
+        "<a href=\"https://crates.io/crates/fxtranslate\">fxtranslate</a> and, if you download them, <a href=\"https://github.com/mozilla/translations\">Firefox’s translation models</a>, <a href=\"https://www.mozilla.org/MPL/2.0/\">Mozilla Public License 2.0</a>",
+        gtk::License::Custom,
+    );
     about.present(Some(&shell.window));
 }

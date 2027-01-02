@@ -20,7 +20,7 @@ use crate::settings::{AcpPreset, BackendConfig, CHATGPT, Kind, OpenAiPreset};
 
 pub const USAGE: &str = "https://chatgpt.com/settings/usage";
 
-/// A recommended model on its way into LM Studio.
+/// A recommended model on its way into LM Studio, or Offline Translate's files.
 pub enum Download {
     /// How much of it is there, from 0 to 1.
     Under(f64, Cancel),
@@ -327,6 +327,7 @@ impl Ai {
                     new(BackendConfig::anthropic(), "Anthropic’s API, with a key"),
                     server(OpenAiPreset::OpenRouter, "Claude, Gemini, Qwen, DeepSeek and more, with a browser sign-in or a key"),
                     server(OpenAiPreset::OpenAi, "OpenAI’s API, with a key. For a ChatGPT plan, use the ChatGPT Backend"),
+                    new(BackendConfig::google(), "Translation only, with a Google Cloud key"),
                 ],
             ),
             ("Coding Agents", "Programs you have signed in to in a terminal. They may send text over the internet.", {
@@ -549,6 +550,8 @@ pub fn place(config: &BackendConfig) -> String {
     match &config.kind {
         Kind::ChatGpt { .. } => "Text is sent to OpenAI".into(),
         Kind::Acp { .. } => "Text goes to the agent, which may send it over the internet".into(),
+        Kind::Google { .. } => "Text is sent to Google".into(),
+        Kind::Offline => String::new(),
         Kind::Anthropic { url } | Kind::OpenAi { url, .. } => {
             let host = glib::Uri::parse(url, glib::UriFlags::NONE).ok().and_then(|uri| uri.host());
             format!("Text is sent to {}", host.as_deref().unwrap_or("its server"))

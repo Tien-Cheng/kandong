@@ -235,7 +235,7 @@ impl Agent {
                 reader.read(stdout);
             }
             // What it said last tells the user why it ended.
-            _ = no_more_errors.recv_timeout(Duration::from_millis(300));
+            _ = no_more_errors.recv_timeout(Duration::from_secs(1));
             reader.end(&reader.last_words(child.try_wait().ok().flatten()));
             // In this order, so the agent's id can't become another program's before it is used.
             _ = watcher.wait();

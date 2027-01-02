@@ -7,5 +7,9 @@ edition = "2024"
 license = "MIT"
 repository = "https://github.com/Tien-Cheng/kandong"
 
+# Its arithmetic is too slow to try out otherwise.
+[profile.dev.package.fxtranslate]
+opt-level = 3
+
 [workspace.lints.clippy]
 all = "warn"

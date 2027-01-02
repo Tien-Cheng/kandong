@@ -8,10 +8,11 @@ use adw::prelude::*;
 use gtk::glib;
 use gtk::glib::BoxedAnyObject;
 use gtk::glib::clone;
+use kandong_core::prompts::Direction;
 
 use super::ai::{self as section, Ai, USAGE};
 use super::widgets::Choice;
-use super::{lmstudio, off_main, spawn, widgets};
+use super::{lmstudio, off_main, offline, spawn, widgets};
 use crate::ai::{self, Cancel, Fix, Model, Request, Status};
 use crate::app::open_url;
 use crate::secrets;
@@ -64,12 +65,19 @@ impl BackendPage {
                     row.sync(&this.ai, config, models.as_ref().and_then(|m| m.as_ref().ok()).map(Vec::as_slice));
                 });
             }
+            Kind::Offline => {
+                let row = offline::Row::new(ai, &config.id);
+                this.content.add(&row.group);
+                this.on_sync(move |this, _| row.sync(&this.ai, &this.id));
+            }
             _ => {}
         }
         if !config.is_built_in() {
             this.add_connection(config);
         }
-        this.add_answers();
+        if config.can_explain() {
+            this.add_answers();
+        }
         this.add_roles(config);
         this
     }
@@ -200,10 +208,16 @@ impl BackendPage {
                 expected_length: 12,
                 ..Request::default()
             };
-            ai::backend(&config).ask(&request, &Cancel::default(), &mut |_| {})
+            let backend = ai::backend(&config);
+            let Some(translator) = backend.translator() else {
+                return backend.ask(&request, &Cancel::default(), &mut |_| {}).map(|reply| ai::visible(&reply.text));
+            };
+            let mut translation = String::new();
+            translator.translate(&[request.user], Direction::Learn, &Cancel::default(), &mut |_, text| translation = text)?;
+            Ok(translation)
         });
         match reply.await {
-            Some(Ok(reply)) => format!("It works: “{}” in {:.1} s", ai::visible(&reply.text), started.elapsed().as_secs_f64()),
+            Some(Ok(reply)) => format!("It works: “{reply}” in {:.1} s", started.elapsed().as_secs_f64()),
             Some(Err(error)) => error.to_string(),
             None => "Something went wrong.".into(),
         }
@@ -393,6 +407,13 @@ impl BackendPage {
         ));
         match &config.kind {
             Kind::Acp { preset, .. } => self.add_command(&group, *preset),
+            kind @ Kind::Google { .. } => {
+                self.add_key(&group, kind);
+                let get =
+                    widgets::link_row("Get a Key", "In Google Cloud: turn on the Cloud Translation API, then create an API key");
+                get.connect_activated(|_| open_url("https://console.cloud.google.com/apis/library/translate.googleapis.com"));
+                group.add(&get);
+            }
             kind => {
                 self.add_url(&group);
                 // LM Studio and Ollama have no keys.
@@ -902,6 +923,12 @@ fn about(config: &BackendConfig) -> &'static str {
         Kind::Anthropic { .. } => "Claude, through Anthropic’s API. It needs a key, which is kept in your keyring.",
         Kind::Acp { .. } => {
             "Only use agents you trust. Kandong runs each one in an empty folder and refuses its requests to use tools, but can’t stop the program itself from doing anything else. Sign in to it in a terminal first."
+        }
+        Kind::Google { .. } => {
+            "Translates quickly, through Google Cloud. It can’t explain, correct pinyin or use your Terms and Context. It needs a key, which is kept in your keyring, and a Google Cloud project with billing turned on: Google charges for what you translate past its free monthly amount."
+        }
+        Kind::Offline => {
+            "Translates on this computer with the models Firefox uses for web pages: free, private and without the internet. It is less accurate than an AI, above all with slang, and can’t explain, correct pinyin or use your Terms and Context."
         }
         Kind::OpenAi { preset, .. } => match preset {
             OpenAiPreset::LmStudio => {

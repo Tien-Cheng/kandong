@@ -5,7 +5,7 @@ A GTK 4 app on the same Rust Core as Kandong for Windows ([ADR 0013](adr/0013-wi
 ## Install
 
 ```sh
-sudo apt install libgtk-4-dev libadwaita-1-dev tesseract-ocr tesseract-ocr-chi-sim libsecret-tools speech-dispatcher
+sudo apt install g++ libgtk-4-dev libadwaita-1-dev tesseract-ocr tesseract-ocr-chi-sim libsecret-tools speech-dispatcher
 # and Rust, from https://rustup.rs
 scripts/install-linux.sh
 ```
@@ -35,7 +35,12 @@ There is also `kandong lookup 你好`, `kandong://lookup?text=你好`, `kandong 
 
 ## Translation
 
-The Reading and Words need no setup and work offline. For Translation, Explanation and English → Chinese, choose a Backend in **AI**: a ChatGPT plan, Claude, a local model through LM Studio or Ollama, OpenRouter or any OpenAI-compatible API, or a coding agent. [backends.md](backends.md) covers each one and what it is sent. Apple Intelligence and Apple Translate are only on the Mac.
+The Reading and Words need no setup and work offline. For Translation, Explanation and English → Chinese, choose a Backend in **AI**: a ChatGPT plan, Claude, a local model through LM Studio or Ollama, OpenRouter or any OpenAI-compatible API, a coding agent, or one of the two translators below. [backends.md](backends.md) covers each one and what it is sent. Apple Intelligence and Apple Translate are only on the Mac.
+
+Two Backends, only on Linux, translate and do nothing else, as Apple Translate does on the Mac. They skip your Terms and Context, the pinyin stays the dictionary's, and **Explain** asks which other Backend to use.
+
+- **Offline Translate** runs the models Firefox translates web pages with on this computer: free, private and without the internet, so it can be the Local Backend. Open it in **AI** and click **Download** (79 MB, 106 MB once unpacked; the files come from Mozilla's public store and are checked before they are used). Everyday and news text reads well; slang and work jargon often don't. It needs a processor with AVX2, which nearly all since 2015 have.
+- **Google Translate** uses Google's Cloud Translation API and your own key: **AI → Add… → Google Translate**. In Google Cloud, turn on billing and the Cloud Translation API, then create an API key. The first 500,000 characters a month were free in January 2027, and each Lookup counts, even of the same text ([pricing](https://cloud.google.com/translate/pricing)). Text is sent to Google.
 
 Ollama also lists models that run on its own servers (`…:cloud`, `…-cloud`). Kandong treats those as online: they can't be the Local Backend.
 
@@ -43,6 +48,7 @@ Ollama also lists models that run on its own servers (`…:cloud`, `…-cloud`).
 
 - `~/.config/kandong/`: your settings and, unless you choose another folder, the Workspace: `context.md`, `terms.csv`, `vocabulary.csv` and `dictionaries/`, as on the Mac.
 - `~/.local/share/kandong/history.sqlite`: History and the answers that can be reused.
+- `~/.local/share/kandong/offline/`: Offline Translate's files.
 - The keyring: API keys and sign-ins.
 
 ## Not the same as on the Mac
@@ -60,4 +66,4 @@ cargo test -p kandong-core -p kandong-linux
 cargo run -p kandong-linux -- lookup 你好
 ```
 
-`linux/tests/desktop/run.sh SCENARIO.py` drives a debug build in a headless GNOME session of its own, with a stand-in AI and keyring, and saves screenshots in `build/desktop`. To release, raise the version in `linux/Cargo.toml` and attach the package to a GitHub release tagged `linux-v` and that version.
+`linux/tests/desktop/run.sh SCENARIO.py` drives a debug build in a headless GNOME session of its own, with a stand-in AI and keyring, and saves screenshots in `build/desktop`. `translators.py` also tries Offline Translate if its downloaded files are in `build/models`. To release, raise the version in `linux/Cargo.toml` and attach the package to a GitHub release tagged `linux-v` and that version.

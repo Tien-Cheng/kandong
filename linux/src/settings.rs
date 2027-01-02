@@ -80,6 +80,10 @@ pub enum Kind {
     OpenAi { preset: OpenAiPreset, url: String },
     /// `command` replaces the preset's program if not empty; `arguments` are for `Other` only.
     Acp { preset: AcpPreset, command: String, arguments: Vec<String> },
+    /// Google Translate. It only translates.
+    Google { url: String },
+    /// Firefox's translation models, on this computer. They only translate.
+    Offline,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -151,6 +155,7 @@ pub struct BackendConfig {
 }
 
 pub const CHATGPT: &str = "chatgpt";
+pub const OFFLINE: &str = "offline";
 
 /// Ollama lists models that run on its own servers beside the ones here, as `name:cloud` or `name:120b-cloud`.
 pub fn is_cloud_model(model: &str) -> bool {
@@ -179,18 +184,31 @@ impl BackendConfig {
         Self::new(preset.name(), Kind::Acp { preset, command: String::new(), arguments: vec![] })
     }
 
+    pub fn google() -> Self {
+        Self::new("Google Translate", Kind::Google { url: "https://translation.googleapis.com/language/translate/v2".into() })
+    }
+
+    pub fn offline() -> Self {
+        Self { id: OFFLINE.into(), ..Self::new("Offline Translate", Kind::Offline) }
+    }
+
     pub fn is_built_in(&self) -> bool {
-        self.id == CHATGPT
+        self.id == CHATGPT || self.id == OFFLINE
+    }
+
+    /// Whether it is an AI that can be asked things, rather than one that only translates.
+    pub fn can_explain(&self) -> bool {
+        !matches!(self.kind, Kind::Google { .. } | Kind::Offline)
     }
 
     /// Whether text sent to it stays on this computer.
     pub fn is_on_device(&self) -> bool {
-        self.is_at_localhost() && !is_cloud_model(&self.model)
+        self.kind == Kind::Offline || self.is_at_localhost() && !is_cloud_model(&self.model)
     }
 
     /// Whether the server is on this computer, though it may pass text on.
     pub fn is_at_localhost(&self) -> bool {
-        let (Kind::Anthropic { url } | Kind::OpenAi { url, .. }) = &self.kind else { return false };
+        let (Kind::Anthropic { url } | Kind::OpenAi { url, .. } | Kind::Google { url }) = &self.kind else { return false };
         let host = gtk::glib::Uri::parse(url, gtk::glib::UriFlags::NONE).ok().and_then(|uri| uri.host());
         host.is_some_and(|host| ["localhost", "127.0.0.1", "::1"].contains(&host.as_str()))
     }
@@ -233,7 +251,7 @@ pub enum Typeface {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
-    /// Every Backend the user can choose, ChatGPT first.
+    /// Every Backend the user can choose, the built-in ones first.
     pub backends: Vec<BackendConfig>,
     /// A `BackendConfig::id`, or empty: there is no Backend until the user picks one (ADR 0013).
     pub default_backend: String,
@@ -259,7 +277,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            backends: vec![BackendConfig::chatgpt()],
+            backends: vec![BackendConfig::chatgpt(), BackendConfig::offline()],
             default_backend: String::new(),
             local_backend: String::new(),
             my_level: 0,
@@ -329,6 +347,9 @@ impl Settings {
         if self.backend(CHATGPT).is_none() {
             self.backends.insert(0, BackendConfig::chatgpt());
         }
+        if self.backend(OFFLINE).is_none() {
+            self.backends.insert(1, BackendConfig::offline());
+        }
         if self.backend(&self.default_backend).is_none() {
             self.default_backend.clear();
         }
@@ -371,7 +392,7 @@ mod tests {
         assert!(settings.backend_for(true).unwrap().is_on_device());
 
         // Pointed at another machine, it is no longer Local, and nothing takes its place.
-        settings.backends[1].kind = Kind::OpenAi { preset: OpenAiPreset::Ollama, url: "http://192.168.1.5:11434/v1".into() };
+        settings.backends[2].kind = Kind::OpenAi { preset: OpenAiPreset::Ollama, url: "http://192.168.1.5:11434/v1".into() };
         assert!(settings.backend_for(true).is_none());
         assert_eq!(settings.normalized().local_backend, "");
         // The same server, but a model that Ollama runs elsewhere.
@@ -384,6 +405,10 @@ mod tests {
                 !ollama.is_on_device() && settings.backend_for(true).is_none() && settings.normalized().local_backend.is_empty()
             );
         }
+        // Google is never Local; the translator on this computer can be.
+        let google = BackendConfig::google();
+        let settings = Settings { local_backend: google.id.clone(), backends: vec![google], ..Settings::default() }.normalized();
+        assert_eq!((settings.local_backend.as_str(), settings.backend(OFFLINE).unwrap().is_on_device()), ("", true));
         // Settings from an older or newer version.
         let partial: Settings = serde_json::from_str("{\"my_level\": 3, \"from_the_future\": 1}").unwrap();
         assert_eq!((partial.my_level, partial.history_days), (3, 90));

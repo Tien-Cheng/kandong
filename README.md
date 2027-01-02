@@ -129,6 +129,8 @@ See [GLOSSARY.md](GLOSSARY.md) for the vocabulary used in the code and [docs/adr
 
 Dictionary: [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) (CC BY-SA 4.0). HSK 3.0 levels: [complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary) (MIT). Both are downloaded by `scripts/fetch-data.sh` and not committed. The Reading is set in [LXGW WenKai Lite](https://github.com/lxgw/LxgwWenKai-Lite) (SIL OFL 1.1), downloaded by the same script and bundled in the app; the icon's 懂 is outlined from [LXGW WenKai](https://github.com/lxgw/LxgwWenKai).
 
+On Linux, Offline Translate is [fxtranslate](https://crates.io/crates/fxtranslate) with [Firefox's translation models](https://github.com/mozilla/translations) (both MPL 2.0), which are downloaded only if the user asks.
+
 ## License
 
 Code: [MIT](LICENSE). The dictionary data and the font keep their own licenses above; a built `Kandong.app` bundles them, so keep those notices if you redistribute the app.

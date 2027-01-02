@@ -13,7 +13,7 @@ use kandong_core::replies::{self, Correction};
 use kandong_core::text::{graphemes, has_han};
 use kandong_core::{chunker, partial_json};
 
-use crate::ai::{Backend, Cancel, Error, Progress, Request};
+use crate::ai::{Backend, Cancel, Error, Progress, Request, Translator};
 use crate::settings::{ReadingMode, Task};
 use crate::workspace::Workspace;
 
@@ -81,6 +81,12 @@ impl Engine {
         cancel: &Cancel,
         on_event: &mut dyn FnMut(Event),
     ) -> Result<Answer, Error> {
+        if let Some(translator) = backend.translator() {
+            let all: Vec<Passage> = analysis.passages.iter().map(|p| p.passage.clone()).collect();
+            let plain = Plain { translator, cancel, direction: Direction::Learn };
+            let answer = self.plainly(&analysis.source, &all, have, plain, on_event)?;
+            return Ok(Answer { analysis: analysis.clone(), ..answer });
+        }
         let asking = Asking::new(self, backend, cancel, Direction::Learn);
         if !analysis.passages.is_empty() {
             return asking.learn_passages(analysis, have, on_event);
@@ -104,7 +110,9 @@ impl Engine {
     ) -> Result<Answer, Error> {
         let asking = Asking::new(self, backend, cancel, Direction::Reverse);
         let passages = passages::split(text);
-        let mut answer = if passages.is_empty() {
+        let mut answer = if let Some(translator) = backend.translator() {
+            self.plainly(text, &passages, have, Plain { translator, cancel, direction: Direction::Reverse }, on_event)?
+        } else if passages.is_empty() {
             let parts = asking.reverse(text, on_event)?;
             let chinese = join(&parts, "", None);
             let note = parts.into_iter().map(|(_, reply)| reply.note).find(|note| !note.is_empty()).unwrap_or_default();
@@ -119,6 +127,62 @@ impl Engine {
             asking.read_in_context(&chinese, text, &mut answer.analysis).or_else(keep_dictionary_readings)?;
         }
         Ok(answer)
+    }
+
+    /// With a Backend that only translates. The text is made Simplified first, as some know nothing else.
+    fn plainly(
+        &self,
+        text: &str,
+        all: &[Passage],
+        have: &BTreeMap<i64, String>,
+        Plain { translator, cancel, direction }: Plain,
+        on_event: &mut dyn FnMut(Event),
+    ) -> Result<Answer, Error> {
+        let simplified = |text: &str| self.analyzer.analyze(text).segments.into_iter().map(|s| s.text).collect::<String>();
+        let needs = |p: &&Passage| replies::needs_translation(&p.text, direction);
+        let wanted: Vec<&Passage> = all.iter().filter(needs).filter(|p| !have.contains_key(&p.id)).collect();
+        let sent: Vec<String> =
+            if all.is_empty() { vec![simplified(text)] } else { wanted.iter().map(|p| simplified(&p.text)).collect() };
+        let (mut whole, mut texts) = (String::new(), have.clone());
+        let result = translator.translate(&sent, direction, cancel, &mut |at, translation| {
+            if cancel.is_cancelled() || translation.is_empty() {
+            } else if let Some(passage) = wanted.get(at) {
+                texts.insert(passage.id, translation);
+                on_event(Event::Passages { texts: texts.clone(), writing: None });
+            } else {
+                whole.clone_from(&translation);
+                on_event(Event::Translation(translation));
+            }
+        });
+        cancel.check()?;
+        let is_whole =
+            if all.is_empty() { !whole.is_empty() } else { all.iter().filter(needs).all(|p| texts.contains_key(&p.id)) };
+        let error = (!is_whole).then(|| result.err().unwrap_or(Error::Untranslated));
+        if let Some(error) = error.clone().filter(|_| texts.is_empty()) {
+            return Err(error);
+        }
+        let analysis = match direction {
+            Direction::Learn => OfflineAnalysis::default(),
+            Direction::Reverse if all.is_empty() => self.analyzer.analyze(&whole),
+            Direction::Reverse => self.chinese(all, &texts, None),
+        };
+        let translation = match direction {
+            _ if all.is_empty() => whole,
+            Direction::Learn => joined(all, &texts),
+            Direction::Reverse => analysis.source.clone(),
+        };
+        Ok(Answer { translation, passages: texts, analysis, error, ..Default::default() })
+    }
+
+    /// Reverse: the Chinese so far, as Passages of its own.
+    fn chinese(&self, all: &[Passage], texts: &BTreeMap<i64, String>, writing: Option<i64>) -> OfflineAnalysis {
+        let finished = all.iter().filter(|p| writing != Some(p.id));
+        let passages = finished.filter_map(|p| {
+            let text = texts.get(&p.id).cloned().unwrap_or_else(|| kept_as_it_is(p, Direction::Reverse)).replace('\n', "");
+            (!text.is_empty()).then(|| Passage { text, ..p.clone() })
+        });
+        let passages: Vec<Passage> = passages.collect();
+        self.analyzer.analyze_passages(&passages, &passages::join(&passages, false, |p| &p.text))
     }
 
     /// Markdown about `chinese`, giving `on_text` what has arrived so far. Text too long for the
@@ -190,6 +254,20 @@ impl Engine {
         let (reply, result) = Asking::new(self, backend, cancel, Direction::Learn).ask(&request, &mut |_| {}, &mut |_, _| {});
         result.map(|()| replies::visible(&reply))
     }
+}
+
+/// Who translates a text without a prompt, and which way.
+struct Plain<'a> {
+    translator: &'a dyn Translator,
+    cancel: &'a Cancel,
+    direction: Direction,
+}
+
+/// Learn: a long text's English as one.
+fn joined(all: &[Passage], texts: &BTreeMap<i64, String>) -> String {
+    let text = |p: &Passage| texts.get(&p.id).cloned().unwrap_or_else(|| kept_as_it_is(p, Direction::Learn));
+    let joined: Vec<Passage> = all.iter().map(|p| Passage { text: text(p), ..p.clone() }).collect();
+    passages::join(&joined, true, |p| &p.text)
 }
 
 /// Chinese mixed with English worth translating, which the user may want either way: read as it is,
@@ -450,10 +528,7 @@ impl<'a> Asking<'a> {
                 on_event(Event::Analysis(analysis.clone()));
             }
         }
-        let text = |p: &'_ Passage| texts.get(&p.id).cloned().unwrap_or_else(|| kept_as_it_is(p, Direction::Learn));
-        let joined: Vec<Passage> = all.iter().map(|p| Passage { text: text(p), ..p.clone() }).collect();
-        let translation = passages::join(&joined, true, |p| &p.text);
-        Ok(Answer { translation, passages: texts, analysis, error, ..Default::default() })
+        Ok(Answer { translation: joined(&all, &texts), passages: texts, analysis, error, ..Default::default() })
     }
 
     fn reverse_passages(&self, all: &[Passage], have: &BTreeMap<i64, String>, on_event: OnEvent) -> Result<Answer, Error> {
@@ -818,15 +893,8 @@ impl<'a> LongText<'a> {
         }
     }
 
-    /// Reverse: the Chinese so far, as Passages of its own.
     fn chinese(&self, texts: &BTreeMap<i64, String>, writing: Option<i64>) -> OfflineAnalysis {
-        let finished = self.all.iter().filter(|p| writing != Some(p.id));
-        let passages = finished.filter_map(|p| {
-            let text = texts.get(&p.id).cloned().unwrap_or_else(|| kept_as_it_is(p, Direction::Reverse)).replace('\n', "");
-            (!text.is_empty()).then(|| Passage { text, ..p.clone() })
-        });
-        let passages: Vec<Passage> = passages.collect();
-        self.asking.engine.analyzer.analyze_passages(&passages, &passages::join(&passages, false, |p| &p.text))
+        self.asking.engine.chinese(self.all, texts, writing)
     }
 }
 
@@ -1442,6 +1510,80 @@ mod tests {
             assert_eq!(look_up(&long(), &drops_once).1, is_reused);
             assert_eq!(drops_once.sent().len(), requests);
         }
+    }
+
+    /// Only translates: each text in brackets, until `fails_at`.
+    struct Bracketing {
+        fails_at: usize,
+        sent: Mutex<Vec<String>>,
+    }
+
+    impl Backend for Bracketing {
+        fn label(&self) -> String {
+            "Bracketing".into()
+        }
+        fn reading_mode(&self) -> ReadingMode {
+            ReadingMode::Off
+        }
+        fn status(&self) -> Status {
+            Status::Ready(String::new())
+        }
+        fn models(&self) -> Result<Vec<Model>, Error> {
+            Ok(vec![])
+        }
+        fn ask(&self, _: &Request, _: &Cancel, _: &mut dyn FnMut(Progress)) -> Result<Reply, Error> {
+            panic!("it was sent a prompt")
+        }
+        fn translator(&self) -> Option<&dyn Translator> {
+            Some(self)
+        }
+    }
+
+    impl Translator for Bracketing {
+        fn translate(
+            &self,
+            texts: &[String],
+            _: Direction,
+            _: &Cancel,
+            on_text: &mut dyn FnMut(usize, String),
+        ) -> Result<(), Error> {
+            for (at, text) in texts.iter().enumerate() {
+                if at == self.fails_at {
+                    return Err(Error::Failed("gone".into()));
+                }
+                self.sent.lock().unwrap().push(text.clone());
+                on_text(at, format!("好[{text}]"));
+            }
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn translates_plainly() {
+        let engine = engine();
+        let plain = |fails_at| Bracketing { fails_at, sent: Mutex::default() };
+        // Traditional is sent as Simplified, and nothing but the text is.
+        let backend = plain(9);
+        assert_eq!(learn(&engine, "還沒還", &backend).unwrap().translation, "好[还没还]");
+        let said = reverse(&engine, "See you", &backend).unwrap();
+        assert_eq!((said.translation.as_str(), said.analysis.source.as_str()), ("好[See you]", "好[See you]"));
+        assert_eq!(*backend.sent.lock().unwrap(), ["还没还", "See you"]);
+        assert_eq!(learn(&engine, "还没", &plain(0)), Err(Error::Failed("gone".into())));
+
+        // A long text keeps what was translated, and only the rest is asked for again.
+        let text = long();
+        let (analysis, backend) = (engine.offline(&text), plain(1));
+        let mut shown = 0;
+        let first = engine.learn(&analysis, &BTreeMap::new(), &backend, &Cancel::default(), &mut |_| shown += 1).unwrap();
+        assert_eq!((first.passages.len(), &first.error, shown), (1, &Some(Error::Failed("gone".into())), 1));
+        let backend = plain(99);
+        let rest = engine.learn(&analysis, &first.passages, &backend, &Cancel::default(), &mut |_| {}).unwrap();
+        let wanted = analysis.passages.iter().filter(|p| has_han(&p.passage.text)).count();
+        assert_eq!((rest.passages.len(), &rest.error, backend.sent.lock().unwrap().len()), (wanted, &None, wanted - 1));
+        let stopped = Cancel::default();
+        stopped.cancel();
+        let result = engine.learn(&analysis, &BTreeMap::new(), &plain(99), &stopped, &mut |_| panic!("shown after stopping"));
+        assert_eq!(result, Err(Error::Cancelled));
     }
 
     #[test]
