@@ -47,13 +47,13 @@ impl From<Failure> for Error {
 }
 
 /// Redirects are never followed: a key, or text meant for this computer, could go with them.
-pub fn agent(is_on_device: bool) -> ureq::Agent {
+pub fn agent(is_at_localhost: bool) -> ureq::Agent {
     ureq::Agent::config_builder()
         .http_status_as_error(false)
         .max_redirects(0)
         .timeout_connect(Some(Duration::from_secs(10)))
         // A proxy would take text for this computer off it.
-        .proxy(if is_on_device { None } else { ureq::Proxy::try_from_env() })
+        .proxy(if is_at_localhost { None } else { ureq::Proxy::try_from_env() })
         .build()
         .into()
 }
@@ -77,7 +77,7 @@ impl Client {
     /// `headers` go with every request, the key's among them.
     pub fn new(config: &BackendConfig, url: &str, key: &str, headers: Vec<(&'static str, String)>, hint: &'static str) -> Self {
         Self {
-            agent: agent(config.is_on_device()),
+            agent: agent(config.is_at_localhost()),
             name: config.name.clone(),
             label: label(config),
             url: url.to_owned(),

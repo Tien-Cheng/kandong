@@ -37,6 +37,8 @@ There is also `kandong lookup 你好`, `kandong://lookup?text=你好`, `kandong 
 
 The Reading and Words need no setup and work offline. For Translation, Explanation and English → Chinese, choose a Backend in **AI**: a ChatGPT plan, Claude, a local model through LM Studio or Ollama, OpenRouter or any OpenAI-compatible API, or a coding agent. [backends.md](backends.md) covers each one and what it is sent. Apple Intelligence and Apple Translate are only on the Mac.
 
+Ollama also lists models that run on its own servers (`…:cloud`, `…-cloud`). Kandong treats those as online: they can't be the Local Backend.
+
 ## Where things are
 
 - `~/.config/kandong/`: your settings and, unless you choose another folder, the Workspace: `context.md`, `terms.csv`, `vocabulary.csv` and `dictionaries/`, as on the Mac.

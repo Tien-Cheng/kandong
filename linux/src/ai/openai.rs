@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use super::http::{self, Client, Failure, Growing, Limit};
 use super::openrouter::{self, Credential};
 use super::{Backend, Cancel, Error, Fix, Model, Progress, Reply, Request, Status, lmstudio};
-use crate::settings::{BackendConfig, Kind, OpenAiPreset, ReadingMode, Task, Vision};
+use crate::settings::{BackendConfig, Kind, OpenAiPreset, ReadingMode, Task, Vision, is_cloud_model};
 
 const START_LM_STUDIO: &str = "Open LM Studio and start its server (in the Developer tab, or with `lms server start`).";
 
@@ -118,7 +118,7 @@ impl OpenAi {
         }
         let hint = match self.preset {
             OpenAiPreset::LmStudio => START_LM_STUDIO,
-            _ if self.config.is_on_device() => "Is the server running?",
+            _ if self.config.is_at_localhost() => "Is the server running?",
             _ => "Check your internet connection, and the address in the AI section.",
         };
         Ok(Client::new(&self.config, &self.url, &key, headers, hint))
@@ -159,8 +159,13 @@ impl OpenAi {
         if let Some(found) = self.found.get() {
             return Ok(found.clone());
         }
-        let first = self.list()?.into_iter().next().ok_or_else(|| Error::Failed(self.no_model()))?;
+        let first = self.list()?.into_iter().find(|m| self.may_pick(m)).ok_or_else(|| Error::Failed(self.no_model()))?;
         Ok(self.found.get_or_init(|| first.id).clone())
+    }
+
+    /// Text for this computer isn't sent off it because of what a server happens to list first.
+    fn may_pick(&self, model: &Model) -> bool {
+        !self.config.is_at_localhost() || !is_cloud_model(&model.id)
     }
 
     fn no_model(&self) -> String {
@@ -318,7 +323,9 @@ impl OpenAi {
         }
         // Asked even when a model is set, so a stopped server or a bad key shows up.
         let models = self.list()?;
-        let Some(model) = Some(&self.config.model).filter(|m| !m.is_empty()).or(models.first().map(|m| &m.id)) else {
+        let Some(model) =
+            Some(&self.config.model).filter(|m| !m.is_empty()).or(models.iter().find(|m| self.may_pick(m)).map(|m| &m.id))
+        else {
             return Ok(Status::NeedsSetup(self.no_model(), None));
         };
         Ok(Status::Ready(if self.config.is_on_device() { format!("On this computer · {model}") } else { model.clone() }))
@@ -417,6 +424,16 @@ mod tests {
 
     fn listing(ids: &[&str]) -> Answer {
         Answer::new(200, json!({"data": ids.iter().map(|id| json!({"id": id})).collect::<Vec<_>>()}))
+    }
+
+    #[test]
+    fn never_picks_a_cloud_model_by_itself() {
+        let server = Server::new(|_| listing(&["gpt-oss:120b-cloud", "qwen3:8b"]));
+        let ollama = backend(&server, OpenAiPreset::Ollama, "", |_| {});
+        assert_eq!(ollama.model().unwrap(), "qwen3:8b");
+        assert_eq!(ollama.status(), Status::Ready("On this computer · qwen3:8b".into()));
+        let server = Server::new(|_| listing(&["glm-5:cloud"]));
+        assert!(matches!(backend(&server, OpenAiPreset::Ollama, "", |_| {}).status(), Status::NeedsSetup(..)));
     }
 
     fn lm_studio_models() -> Answer {

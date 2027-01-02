@@ -152,6 +152,11 @@ pub struct BackendConfig {
 
 pub const CHATGPT: &str = "chatgpt";
 
+/// Ollama lists models that run on its own servers beside the ones here, as `name:cloud` or `name:120b-cloud`.
+pub fn is_cloud_model(model: &str) -> bool {
+    model.ends_with(":cloud") || model.ends_with("-cloud")
+}
+
 impl BackendConfig {
     fn new(name: &str, kind: Kind) -> Self {
         let id = gtk::glib::uuid_string_random().into();
@@ -180,6 +185,11 @@ impl BackendConfig {
 
     /// Whether text sent to it stays on this computer.
     pub fn is_on_device(&self) -> bool {
+        self.is_at_localhost() && !is_cloud_model(&self.model)
+    }
+
+    /// Whether the server is on this computer, though it may pass text on.
+    pub fn is_at_localhost(&self) -> bool {
         let (Kind::Anthropic { url } | Kind::OpenAi { url, .. }) = &self.kind else { return false };
         let host = gtk::glib::Uri::parse(url, gtk::glib::UriFlags::NONE).ok().and_then(|uri| uri.host());
         host.is_some_and(|host| ["localhost", "127.0.0.1", "::1"].contains(&host.as_str()))
@@ -364,6 +374,16 @@ mod tests {
         settings.backends[1].kind = Kind::OpenAi { preset: OpenAiPreset::Ollama, url: "http://192.168.1.5:11434/v1".into() };
         assert!(settings.backend_for(true).is_none());
         assert_eq!(settings.normalized().local_backend, "");
+        // The same server, but a model that Ollama runs elsewhere.
+        let mut ollama = BackendConfig::openai(OpenAiPreset::Ollama);
+        assert!(ollama.is_on_device());
+        for model in ["gpt-oss:120b-cloud", "glm-5:cloud"] {
+            ollama.model = model.into();
+            let settings = Settings { local_backend: ollama.id.clone(), backends: vec![ollama.clone()], ..Settings::default() };
+            assert!(
+                !ollama.is_on_device() && settings.backend_for(true).is_none() && settings.normalized().local_backend.is_empty()
+            );
+        }
         // Settings from an older or newer version.
         let partial: Settings = serde_json::from_str("{\"my_level\": 3, \"from_the_future\": 1}").unwrap();
         assert_eq!((partial.my_level, partial.history_days), (3, 90));
