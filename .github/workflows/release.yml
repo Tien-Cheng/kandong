@@ -84,8 +84,10 @@ jobs:
           prerelease=() appcast=()
           [[ "$GITHUB_REF_NAME" == *-* ]] && prerelease=(--prerelease)
           [[ -f appcast.xml ]] && appcast=(appcast.xml)
+          # Windows releases have tags of their own, which GitHub could otherwise take for the previous release.
+          since="$(git describe --tags --abbrev=0 --match 'v*' --exclude '*-*' "$GITHUB_REF_NAME^")"
           gh release create "$GITHUB_REF_NAME" Kandong.dmg "$ZIP" "$ZIP.sha256" "${appcast[@]}" "${prerelease[@]}" \
-            --title "Kandong ${GITHUB_REF_NAME}" --notes-file notes.md --generate-notes --verify-tag
+            --title "Kandong ${GITHUB_REF_NAME}" --notes-file notes.md --generate-notes --notes-start-tag "$since" --verify-tag
       - name: Check out the Homebrew tap
         if: ${{ !contains(github.ref_name, '-') }}
         uses: actions/checkout@v5

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["core", "windows", "linux"]
+members = ["core", "windows", "linux", "xtask"]
 
 [workspace.package]
 edition = "2024"

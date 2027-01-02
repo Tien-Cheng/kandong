@@ -29,7 +29,8 @@ pub enum Event {
 }
 
 /// Takes off the title bar and keeps it out of the taskbar and Alt+Tab.
-pub fn strip(window: HWND, tell: impl Fn(Event) + 'static) {
+/// False if the window can't say when it is left or closed, which would leave it stuck on the screen.
+pub fn strip(window: HWND, tell: impl Fn(Event) + 'static) -> bool {
     unsafe {
         let style = GetWindowLongPtrW(window, GWL_STYLE) as u32;
         let frame = WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
@@ -43,8 +44,12 @@ pub fn strip(window: HWND, tell: impl Fn(Event) + 'static) {
             (&raw const corners).cast(),
             size_of_val(&corners) as u32,
         );
-        let tell: Box<Tell> = Box::new(Box::new(tell));
-        _ = SetWindowSubclass(window, Some(subclass), 1, Box::into_raw(tell) as usize);
+        let tell: *mut Tell = Box::into_raw(Box::new(Box::new(tell)));
+        let listens = SetWindowSubclass(window, Some(subclass), 1, tell as usize).as_bool();
+        if !listens {
+            drop(Box::from_raw(tell));
+        }
+        listens
     }
 }
 
@@ -128,6 +133,12 @@ pub fn hide(window: HWND) {
 
 pub fn has_keyboard(window: HWND) -> bool {
     unsafe { GetForegroundWindow() == window }
+}
+
+/// Whether the user is still where they asked for the Lookup. 0 is nowhere in particular.
+pub fn still_at(asked_from: isize, panel: HWND) -> bool {
+    let front = unsafe { GetForegroundWindow() };
+    asked_from == 0 || front.0 as isize == asked_from || front == panel
 }
 
 /// Gives the panel the keyboard. Windows lets only the app that had the last input do that, so Kandong

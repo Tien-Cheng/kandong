@@ -57,7 +57,8 @@ impl Syllable {
 
 /// Standard placement: a/e take the mark; in "ou" the o does; otherwise the last vowel.
 fn mark_index(body: &[char]) -> Option<usize> {
-    let lower: Vec<char> = body.iter().flat_map(|c| c.to_lowercase()).collect();
+    // One for one, as full lowercasing makes two characters of some: İ.
+    let lower: Vec<char> = body.iter().map(|c| if *c == 'Ü' { 'ü' } else { c.to_ascii_lowercase() }).collect();
     lower
         .iter()
         .position(|c| matches!(c, 'a' | 'e'))
@@ -93,6 +94,8 @@ mod tests {
         }
         assert_eq!(Syllable::numbered("le5").tone, 5);
         assert_eq!(Syllable::numbered("·").tone, 0);
+        assert_eq!(Syllable::numbered("LU:4").text, "LǛ");
+        assert_eq!(Syllable::numbered("İa3").text, "İǎ", "a letter that lowercases to two");
     }
 
     #[test]

@@ -125,11 +125,22 @@ Tests: `swift test`. Backend eval (多音字, Translation fidelity, Reverse, Exp
 
 See [GLOSSARY.md](GLOSSARY.md) for the vocabulary used in the code and [docs/adr](docs/adr) for the main decisions. `scripts/make-screenshots.sh` regenerates the pictures of the panel; the first one is a real Lookup on `docs/images/hero-page.html`.
 
+### Windows (in development)
+
+A Windows 11 version is being built in `windows/`, on a Rust Core in `core/` ([why](docs/adr/0013-windows-companion-on-a-shared-rust-core.md)). There's no release yet. With [Rust](https://rustup.rs) installed:
+
+```powershell
+cargo xtask fetch-data
+cargo run --release -p kandong-windows
+```
+
 ## Data
 
 Dictionary: [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) (CC BY-SA 4.0). HSK 3.0 levels: [complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary) (MIT). Both are downloaded by `scripts/fetch-data.sh` and not committed. The Reading is set in [LXGW WenKai Lite](https://github.com/lxgw/LxgwWenKai-Lite) (SIL OFL 1.1), downloaded by the same script and bundled in the app; the icon's 懂 is outlined from [LXGW WenKai](https://github.com/lxgw/LxgwWenKai).
 
 On Linux, Offline Translate is [fxtranslate](https://crates.io/crates/fxtranslate) with [Firefox's translation models](https://github.com/mozilla/translations) (both MPL 2.0), which are downloaded only if the user asks.
+
+The Windows and Linux apps and their Core split text with [jieba-rs](https://github.com/messense/jieba-rs) (MIT), and count each character's usual reading from the CPP dataset in [g2pM](https://github.com/kakaobrain/g2pM) (Apache 2.0).
 
 ## License
 

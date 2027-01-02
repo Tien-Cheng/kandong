@@ -34,8 +34,9 @@ pub struct Selection {
     pub method: Option<Method>,
 }
 
-/// Terminals: Ctrl+C there can stop a program, so only UI Automation is used.
-const TERMINALS: [&str; 9] = [
+/// Ctrl+C there can stop a program, so only UI Automation is used: terminals, and windows that may have
+/// one inside without saying so.
+const TERMINALS: [&str; 11] = [
     "CASCADIA_HOSTING_WINDOW_CLASS",
     "ConsoleWindowClass",
     "PseudoConsoleWindow",
@@ -45,6 +46,10 @@ const TERMINALS: [&str; 9] = [
     "org.wezfurlong.wezterm",
     "kitty",
     "VirtualConsoleClass",
+    // JetBrains' apps, which tell UI Automation nothing unless a setting is on.
+    "SunAwtFrame",
+    // Remote Desktop.
+    "TscShellContainerClass",
 ];
 
 pub struct Reader(IUIAutomation);
@@ -64,8 +69,13 @@ impl Reader {
         }
     }
 
-    pub fn read(&self) -> Selection {
-        let window = unsafe { GetForegroundWindow() };
+    /// What is selected in the window the user asked from, or none if they have since left it.
+    pub fn read(&self, window: isize) -> Option<Selection> {
+        let window = HWND(window as *mut _);
+        let process = process(window);
+        if !is_in_front(window) || process == std::process::id() {
+            return None;
+        }
         let fallback = caret(window).unwrap_or_else(pointer);
         let focused = unsafe { self.0.GetFocusedElement() }.ok();
         let mut found = focused.as_ref().and_then(|element| self.selected_text(element));
@@ -80,18 +90,26 @@ impl Reader {
                 }
             }
         }
+        if !is_in_front(window) {
+            return None;
+        }
         if let Some((text, bounds)) = found {
-            return Selection {
+            return Some(Selection {
                 text,
                 bounds: bounds.unwrap_or(fallback),
                 window: window.0 as isize,
                 method: Some(Method::Automation),
-            };
+            });
         }
-        let copied = if is_terminal(window, focused.as_ref()) { None } else { clipboard::copy_selection() };
+        // Asked again just before the keys are sent, as they go to whatever has the keyboard by then.
+        let is_safe = || {
+            let focused = unsafe { self.0.GetFocusedElement() }.ok();
+            focused.is_some_and(|element| may_copy(window, process, &element)) && is_in_front(window)
+        };
+        let copied = clipboard::copy_selection(process, is_safe);
         let text = copied.map(|text| text.trim().to_owned()).unwrap_or_default();
         let method = (!text.is_empty()).then_some(Method::Copy);
-        Selection { text, bounds: fallback, window: window.0 as isize, method }
+        Some(Selection { text, bounds: fallback, window: window.0 as isize, method })
     }
 
     /// The focused element may be a part of the one that has the text, so its parents are asked too.
@@ -167,13 +185,32 @@ fn is_browser(window: HWND) -> bool {
     matches!(class(window).as_str(), "Chrome_WidgetWin_1" | "MozillaWindowClass")
 }
 
-fn is_terminal(window: HWND, focused: Option<&IUIAutomationElement>) -> bool {
-    // VS Code and other web-based editors have terminals inside them, made with xterm.js.
-    let inner = focused
-        .and_then(|element| unsafe { element.CurrentClassName() }.ok())
-        .map(|name| String::from_utf16_lossy(&name))
-        .unwrap_or_default();
-    TERMINALS.contains(&class(window).as_str()) || inner.contains("xterm") || inner.contains("TermControl")
+fn is_in_front(window: HWND) -> bool {
+    unsafe { GetForegroundWindow() == window }
+}
+
+fn process(window: HWND) -> u32 {
+    let mut process = 0;
+    unsafe { GetWindowThreadProcessId(window, Some(&mut process)) };
+    process
+}
+
+/// Whether Ctrl+C is sure to copy here. Not knowing counts as no.
+fn may_copy(window: HWND, process: u32, focused: &IUIAutomationElement) -> bool {
+    let (Ok(inner), Ok(owner)) = (unsafe { focused.CurrentClassName() }, unsafe { focused.CurrentProcessId() }) else {
+        return false;
+    };
+    let inner = String::from_utf16_lossy(&inner);
+    // A browser's own process answers for its pages, so another's means the keyboard has moved on.
+    (!is_browser(window) || owner as u32 == process) && is_plain(&class(window), &inner)
+}
+
+/// By the classes of the window and of what has the keyboard in it.
+fn is_plain(window: &str, focused: &str) -> bool {
+    // VS Code and other web-based editors have terminals inside them, made with xterm.js. Until such an
+    // app has made its text readable, all it says is that its window has the keyboard.
+    let unclear = ["Chrome_WidgetWin_1", "Chrome_RenderWidgetHostHWND", "MozillaWindowClass"].contains(&focused);
+    !TERMINALS.contains(&window) && !focused.contains("xterm") && !focused.contains("TermControl") && !unclear
 }
 
 fn caret(window: HWND) -> Option<RECT> {
@@ -196,4 +233,19 @@ fn pointer() -> RECT {
     let mut at = POINT::default();
     _ = unsafe { GetCursorPos(&mut at) };
     RECT { left: at.x, top: at.y - 12, right: at.x, bottom: at.y + 12 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn never_sends_ctrl_c_where_it_may_stop_a_program() {
+        assert!(is_plain("Notepad", "RichEditD2DPT"));
+        assert!(is_plain("Chrome_WidgetWin_1", ""), "a web page's own elements often have no class");
+        assert!(!is_plain("CASCADIA_HOSTING_WINDOW_CLASS", "TermControl"));
+        assert!(!is_plain("Chrome_WidgetWin_1", "xterm-helper-textarea"));
+        assert!(!is_plain("Chrome_WidgetWin_1", "Chrome_WidgetWin_1"), "may be a terminal inside it");
+        assert!(!is_plain("SunAwtFrame", ""));
+    }
 }

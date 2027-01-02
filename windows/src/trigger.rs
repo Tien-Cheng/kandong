@@ -1,5 +1,6 @@
 //! Tapping right Ctrl, anywhere in Windows.
 
+use std::cell::Cell;
 use std::sync::mpsc::Sender;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -10,7 +11,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     VK_RSHIFT, VK_RWIN,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, GetMessageW, KBDLLHOOKSTRUCT, MSG, SetWindowsHookExW, WH_KEYBOARD_LL, WM_KEYDOWN, WM_SYSKEYDOWN,
+    CallNextHookEx, GetForegroundWindow, GetMessageW, HHOOK, KBDLLHOOKSTRUCT, MSG, SetWindowsHookExW, UnhookWindowsHookEx,
+    WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_MOUSEMOVE, WM_SYSKEYDOWN,
 };
 
 /// Marks the keys Kandong itself sends, so they don't count as the user's.
@@ -34,18 +36,25 @@ impl Tap {
             (true, true) => {}
             (true, false) => return self.down.take().is_some_and(|down| alone && now - down <= LONGEST_TAP),
             // Anything else pressed while it is down makes it a shortcut, however short.
-            (false, true) if self.down.is_some() => self.down = Some(now - LONGEST_TAP * 2),
-            (false, _) => {}
+            (false, true) => self.spoil(now),
+            (false, false) => {}
         }
         false
     }
+
+    /// Something else happened while it was down, so letting go of it won't be a tap.
+    fn spoil(&mut self, now: Instant) {
+        if self.down.is_some() {
+            self.down = Some(now - LONGEST_TAP * 2);
+        }
+    }
 }
 
-static TAPPED: OnceLock<Mutex<(Tap, Sender<()>)>> = OnceLock::new();
+static TAPPED: OnceLock<Mutex<(Tap, Sender<isize>)>> = OnceLock::new();
 
-/// Sends on every tap. Windows drops a keyboard hook that is slow to answer, so this has a thread of
+/// Sends the window in front on every tap. Windows drops a keyboard hook that is slow to answer, so this has a thread of
 /// its own and does nothing but notice taps.
-pub fn watch(tapped: Sender<()>) {
+pub fn watch(tapped: Sender<isize>) {
     assert!(TAPPED.set(Mutex::new((Tap::default(), tapped))).is_ok(), "watching already");
     std::thread::spawn(|| unsafe {
         if let Err(error) = SetWindowsHookExW(WH_KEYBOARD_LL, Some(keyboard), None, 0) {
@@ -70,13 +79,41 @@ unsafe extern "system" fn keyboard(code: i32, message: WPARAM, data: LPARAM) -> 
             let is_trigger = key.vkCode == u32::from(VK_RCONTROL.0);
             let is_down = matches!(message.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
             let alone = !is_trigger || !anything_held();
+            if is_trigger {
+                watch_mouse(is_down);
+            }
             if let Some(state) = TAPPED.get()
                 && let Ok(mut state) = state.lock()
                 && state.0.key(is_trigger, is_down, alone, Instant::now())
             {
-                _ = state.1.send(());
+                _ = state.1.send(unsafe { GetForegroundWindow() }.0 as isize);
             }
         }
+    }
+    unsafe { CallNextHookEx(None, code, message, data) }
+}
+
+/// Only while right Ctrl is down, as every movement of the mouse would otherwise pass through here.
+fn watch_mouse(watch: bool) {
+    thread_local!(static HOOK: Cell<Option<HHOOK>> = const { Cell::new(None) });
+    match (watch, HOOK.get()) {
+        (true, None) => HOOK.set(unsafe { SetWindowsHookExW(WH_MOUSE_LL, Some(mouse), None, 0) }.ok()),
+        (false, Some(hook)) => {
+            _ = unsafe { UnhookWindowsHookEx(hook) };
+            HOOK.set(None);
+        }
+        _ => {}
+    }
+}
+
+/// Ctrl+click and Ctrl+wheel, which may be over before Ctrl is let go.
+unsafe extern "system" fn mouse(code: i32, message: WPARAM, data: LPARAM) -> LRESULT {
+    if code >= 0
+        && message.0 as u32 != WM_MOUSEMOVE
+        && let Some(state) = TAPPED.get()
+        && let Ok(mut state) = state.lock()
+    {
+        state.0.spoil(Instant::now());
     }
     unsafe { CallNextHookEx(None, code, message, data) }
 }
@@ -104,6 +141,18 @@ mod tests {
         );
         assert_eq!(run(&[(true, true, false, 0), (true, false, true, 80)]), 0, "another modifier held");
         assert_eq!(run(&[(true, true, true, 0), (true, false, false, 80)]), 0, "Ctrl+click");
+    }
+
+    #[test]
+    fn a_click_or_the_wheel_while_it_is_down_makes_it_no_tap() {
+        let (mut tap, start) = (Tap::default(), Instant::now());
+        let at = |ms| start + Duration::from_millis(ms);
+        tap.key(true, true, true, at(0));
+        tap.spoil(at(50));
+        assert!(!tap.key(true, false, true, at(120)));
+        tap.spoil(at(150));
+        tap.key(true, true, true, at(200));
+        assert!(tap.key(true, false, true, at(260)), "the next one is a tap again");
     }
 
     #[test]
