@@ -1243,7 +1243,8 @@ mod tests {
         assert_eq!(backend.sent().len(), 3);
         // Nor is one that is there but always fails, for ever.
         let failing = scripted(ReadingMode::Off, |_, _, _| Err(Error::Failed("HTTP 500".into())));
-        assert!(learn(&engine(), &long(), &failing).is_err() && failing.sent().len() == 3);
+        let twice = format!("{}\n{}", long(), long());
+        assert!(learn(&engine(), &twice, &failing).is_err() && failing.sent().len() == 3);
     }
 
     #[test]
