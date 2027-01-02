@@ -424,3 +424,207 @@ pub fn sign_out(account: &str) -> Result<(), Error> {
 pub fn finish() {
     Session::finish();
 }
+
+#[cfg(test)]
+mod tests {
+    use super::stand::{ID, NOW, Stand};
+    use super::*;
+    use crate::settings::Thinking;
+    use std::thread;
+
+    fn event(kind: &str, mut fields: Value) -> String {
+        fields["type"] = kind.into();
+        format!("event: {kind}\ndata: {fields}\n\n")
+    }
+
+    fn success(text: &str) -> String {
+        event("response.output_text.delta", json!({"delta": text}))
+            + &event("response.completed", json!({"response": {"status": "completed"}}))
+    }
+
+    /// Signed in, with a server that replies with this.
+    fn stand(reply: &str) -> (Stand, ChatGpt) {
+        let stand = Stand::new();
+        stand.save(ID, json!({}));
+        stand.script.lock().unwrap().reply = Some(reply.into());
+        let backend = ChatGpt::with(&BackendConfig::chatgpt(), stand.session());
+        (stand, backend)
+    }
+
+    fn request() -> Request {
+        Request { system: "Translate".into(), user: "你好".into(), ..Request::default() }
+    }
+
+    fn ask(backend: &ChatGpt) -> Result<String, Error> {
+        backend.ask(&request(), &Cancel::default(), &mut |_| {}).map(|reply| reply.text)
+    }
+
+    fn asked(stand: &Stand) -> usize {
+        stand.forms("/responses").len()
+    }
+
+    #[test]
+    fn needs_an_account_with_the_plan() {
+        let (stand, _) = stand(&success("Hello"));
+        let fix = |backend: ChatGpt| match backend.status() {
+            Status::NeedsSetup(message, Some(Fix::ConnectChatGpt)) => message,
+            status => panic!("{status:?}"),
+        };
+        let with = |account: &str| {
+            let mut config = BackendConfig::chatgpt();
+            config.kind = Kind::ChatGpt { account: Some(account.into()) };
+            ChatGpt::with(&config, stand.session())
+        };
+        stand.save("no-plan", json!({"scopes": ["openid"]}));
+        assert!(fix(with("another")).contains("connect your plan"));
+        assert!(fix(with("no-plan")).contains("Enable ChatGPT plan usage"));
+        assert!(ask(&with("no-plan")).is_err() && ask(&with("another")).is_err());
+        assert!(stand.script.lock().unwrap().calls.is_empty());
+        assert!(with(ID).status().is_ready());
+    }
+
+    #[test]
+    fn asks_as_the_plan_needs() {
+        let (stand, mut backend) = stand(&success("{\"translation\":\"Hello\"}"));
+        let models = backend.models().unwrap();
+        assert_eq!(models.iter().map(|m| (m.id.as_str(), m.name.as_str())).collect::<Vec<_>>(), [("first", "First model"), ("second", "second")]);
+        assert_eq!(backend.status(), Status::Ready("Using ChatGPT plan · First model".into()));
+        assert!(backend.supports_images());
+        backend.config.thinking = Some(Thinking::new("off", "high"));
+        assert_eq!(backend.identity(Task::Translate).unwrap(), "chatgpt\u{1F}first\u{1F}off");
+        let schema = json!({"type": "object"});
+        let request = Request { image: Some(vec![1, 2, 3]), schema: Some(schema.clone()), ..request() };
+        backend.ask(&request, &Cancel::default(), &mut |_| {}).unwrap();
+        {
+            let script = stand.script.lock().unwrap();
+            let call = script.calls.last().unwrap();
+            assert_eq!(call.authorization, "Bearer prior-access");
+            let content = json!([
+                {"type": "input_text", "text": "你好"}, {"type": "input_image", "image_url": "data:image/png;base64,AQID"},
+            ]);
+            // Exactly these fields: the plan refuses others.
+            assert_eq!(
+                call.json,
+                json!({
+                    "model": "first", "instructions": "Translate", "input": [{"role": "user", "content": content}],
+                    "store": false, "stream": true, "reasoning": {"effort": "none"},
+                    "text": {"format": {"type": "json_schema", "name": "result", "strict": true, "schema": schema}},
+                })
+            );
+        }
+        backend.config.thinking = None;
+        assert_eq!(backend.body(&request, "first")["reasoning"], Value::Null);
+
+        backend.config.model = "second".into();
+        assert!(!backend.supports_images());
+        backend.config.vision = Vision::Yes;
+        assert!(backend.supports_images());
+        // Another account's model isn't swapped for one of this account's.
+        backend.config.model = "elsewhere".into();
+        assert!(ask(&backend).unwrap_err().to_string().contains("no model available"));
+        assert!(!backend.status().is_ready());
+        assert_eq!(asked(&stand), 1);
+    }
+
+    #[test]
+    fn reads_streams() {
+        let thought = event("response.reasoning_summary_text.delta", json!({"delta": "Hm"}));
+        let text = ": keepalive\r\nevent: response.output_text.delta\r\ndata: {\"type\":\"response.output_text.delta\",\r\ndata: \"delta\":\"你好 🌞\"}\r\n\r\n";
+        let (_stand, backend) = stand(&[&thought, &thought, text, &success("!")].concat());
+        let (mut seen, mut thoughts) = (vec![], 0);
+        let reply = backend.ask(&request(), &Cancel::default(), &mut |progress| match progress {
+            Progress::Thinking => thoughts += 1,
+            Progress::Text(text) => seen.push(text.to_owned()),
+        });
+        assert_eq!(reply, Ok(Reply { text: "你好 🌞!".into(), is_complete: true }));
+        assert_eq!((seen, thoughts), (vec!["你好 🌞".to_owned(), "你好 🌞!".into()], 1));
+    }
+
+    #[test]
+    fn a_reply_must_be_whole() {
+        let part = event("response.output_text.delta", json!({"delta": "part"}));
+        let refusal = json!({"response": {"status": "completed", "output": [{"content": [{"type": "refusal"}]}]}});
+        for (stream, error) in [
+            (part.clone(), limits::cut_off("ChatGPT")),
+            (format!("{part}data: [DONE]\n\n"), limits::cut_off("ChatGPT")),
+            (part.clone() + &event("response.incomplete", json!({})), limits::cut_off("ChatGPT")),
+            (part.clone() + &event("response.refusal.delta", json!({})), limits::refused("ChatGPT")),
+            (part + &event("response.completed", refusal), limits::refused("ChatGPT")),
+            (success(&"Oops. ".repeat(100)), limits::repeating("ChatGPT")),
+            (event("error", json!({"message": "No", "code": "bad"})), Error::Failed("No (bad) Request: request-test.".into())),
+            ("data: {bad}\n\n".into(), Error::BadReply("ChatGPT sent something that isn't an event.".into())),
+            (success(""), Error::BadReply("ChatGPT finished without an answer.".into())),
+        ] {
+            let (_stand, backend) = stand(&stream);
+            assert_eq!(ask(&backend).unwrap_err(), error, "{stream}");
+        }
+    }
+
+    #[test]
+    fn explains_refusals_without_the_token() {
+        let (stand, backend) = stand(r#"{"detail": "Restricted for prior-access"}"#);
+        stand.script.lock().unwrap().reply_status = 403;
+        let message = ask(&backend).unwrap_err().to_string();
+        assert!(message.contains("403") && message.contains("Restricted for [redacted]") && message.contains("request-test"));
+        stand.script.lock().unwrap().reply = Some(r#"{"error": {"code": "context_length_exceeded"}}"#.into());
+        stand.script.lock().unwrap().reply_status = 400;
+        assert_eq!(ask(&backend).unwrap_err(), Error::ContextTooLong);
+    }
+
+    #[test]
+    fn remembers_that_the_plan_ran_out() {
+        let limit = json!({"code": "subscription_sharing_usage_limit_exceeded", "message": "Limit for prior-access"});
+        let late = event("response.output_text.delta", json!({"delta": "part"}))
+            + &event("response.failed", json!({"response": {"error": limit}}));
+        for (status, reply) in [(429, json!({"error": limit}).to_string()), (200, late)] {
+            let (stand, backend) = stand(&reply);
+            stand.script.lock().unwrap().reply_status = status;
+            let message = ask(&backend).unwrap_err().to_string();
+            assert!(message.contains("Limit for [redacted] (subscription_sharing_usage_limit_exceeded)"), "{message}");
+            // Another Backend for the same account knows, and doesn't ask.
+            let again = ChatGpt::with(&backend.config, backend.session.clone());
+            let Status::NeedsSetup(said, Some(Fix::OpenUrl { url, .. })) = again.status() else { panic!() };
+            assert_eq!((said, url.as_str()), (message, USAGE));
+            assert!(ask(&again).is_err());
+            assert_eq!(asked(&stand), 1);
+        }
+        // This one passes by itself.
+        let (stand, backend) = stand(r#"{"error": {"code": "subscription_sharing_usage_unavailable", "message": "Later"}}"#);
+        stand.script.lock().unwrap().reply_status = 503;
+        assert!(ask(&backend).is_err() && backend.status().is_ready());
+        assert_eq!(asked(&stand), 1);
+    }
+
+    #[test]
+    fn stops_waiting() {
+        let (stand, mut backend) = stand("");
+        stand.script.lock().unwrap().reply = None;
+        let start = Instant::now();
+        let cancel = Cancel::default();
+        // The user moves on, or signs out, while nothing comes.
+        for (count, stop) in [(1, &(|| cancel.cancel()) as &(dyn Fn() + Sync)), (2, &|| backend.session.sign_out(ID).unwrap())] {
+            thread::scope(|scope| {
+                let wanted = if count == 1 { cancel.clone() } else { Cancel::default() };
+                let waiting = scope.spawn(|| backend.ask(&request(), &{ wanted }, &mut |_| {}));
+                while asked(&stand) < count {
+                    thread::sleep(Duration::from_millis(5));
+                }
+                stop();
+                let error = waiting.join().unwrap().unwrap_err();
+                assert_eq!(error, if count == 1 { Error::Cancelled } else { Fault::SignedOut.into() });
+            });
+        }
+        backend.session.sign_in(None, &Cancel::default(), &|url| stand.browse(url)).unwrap();
+        backend.limit = Some(Duration::from_millis(600));
+        assert_eq!(ask(&backend), Err(limits::timed_out("ChatGPT", Duration::from_secs(1))));
+        assert!(start.elapsed() < Duration::from_secs(5), "{:?}", start.elapsed());
+    }
+
+    #[test]
+    fn renews_before_asking() {
+        let (stand, backend) = stand(&success("Hello"));
+        *stand.now.lock().unwrap() = NOW + 3590.0;
+        assert_eq!(ask(&backend).unwrap(), "Hello");
+        assert_eq!(stand.script.lock().unwrap().calls.last().unwrap().authorization, "Bearer access-secret");
+    }
+}

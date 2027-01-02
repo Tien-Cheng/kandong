@@ -876,3 +876,362 @@ fn check_claims(claims: &Value, issuer: &str, client: &str, nonce: &str, now: f6
         None => Err(unverified()),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::stand::{ID, NOW, SCOPES, Stand, encode, sign};
+    use super::*;
+    use serde_json::json;
+
+    fn sign_in(stand: &Stand, account: Option<&str>) -> Result<Registration, Error> {
+        stand.session().sign_in(account, &Cancel::default(), &|url| stand.browse(url))
+    }
+
+    fn token(session: &Arc<Session>, account: &str) -> Result<String, Fault> {
+        session.pass(Some(account), &Cancel::default()).map(|pass| pass.token)
+    }
+
+    #[test]
+    fn checks_the_callback() {
+        let check = |fields: &[(&str, &str)], client| {
+            check_callback(&fields.iter().map(|(k, v)| ((*k).into(), (*v).into())).collect(), "state", client)
+        };
+        let (state, code) = (("state", "state"), ("code", "code"));
+        assert_eq!(check(&[state, code, ("client_id", "issued")], None).unwrap(), "issued");
+        assert_eq!(check(&[state, code], Some("saved")).unwrap(), "saved");
+        assert!(check(&[("state", "wrong"), code, ("client_id", "issued")], None).is_err());
+        assert!(check(&[state, ("code", ""), ("client_id", "issued")], None).is_err());
+        assert!(check(&[state, code], None).is_err());
+        assert!(check(&[state, code, ("client_id", NEW_CLIENT)], None).is_err());
+        assert!(check(&[state, code, ("client_id", "other")], Some("saved")).is_err());
+        let denied = ("error", "access_denied");
+        assert_eq!(check(&[state, denied], None).unwrap_err(), Fault::NoPlan.into());
+        assert_ne!(check(&[("state", "wrong"), denied], None).unwrap_err(), Fault::NoPlan.into());
+    }
+
+    #[test]
+    fn writes_forms() {
+        assert_eq!(form(&[("token", "a+b &x=1/中"), ("id", "a-._~")]), "token=a%2Bb%20%26x%3D1%2F%E4%B8%AD&id=a-._~");
+    }
+
+    #[test]
+    fn registers_and_keeps_a_sign_in() {
+        let stand = Stand::new();
+        let who = sign_in(&stand, None).unwrap();
+        assert_eq!((who.client_id.as_str(), who.label.as_str()), (ID, "person@example.com · gistered"));
+        assert!(who.has_plan());
+        let visit = stand.script.lock().unwrap().visits[0].clone();
+        assert_eq!((visit["client_id"].as_str(), visit["agent_name_hint"].as_str()), (NEW_CLIENT, "Kandong"));
+        assert_eq!((visit["scope"].as_str(), visit["resource"].as_str()), (SCOPES, RESOURCE));
+        assert_eq!((visit["response_type"].as_str(), visit["code_challenge_method"].as_str()), ("code", "S256"));
+        assert!(visit["redirect_uri"].starts_with("http://127.0.0.1:") && visit["redirect_uri"].ends_with(CALLBACK));
+        assert_eq!(visit["ext_agent_host_id"], stand.keyring.secrets.lock().unwrap()[HOST]);
+        let sent = &stand.forms("/token")[0];
+        assert_eq!((sent["client_id"].as_str(), sent["code"].as_str()), (ID, "callback-code"));
+        assert_eq!((&sent["redirect_uri"], sent["resource"].as_str()), (&visit["redirect_uri"], RESOURCE));
+        assert_eq!(encode(digest::digest(&digest::SHA256, sent["code_verifier"].as_bytes())), visit["code_challenge"]);
+
+        // Kandong is started again.
+        let session = stand.session();
+        assert_eq!(session.accounts().unwrap(), [who]);
+        assert_eq!(token(&session, ID).unwrap(), "access-secret");
+        assert_eq!(session.pass(None, &Cancel::default()).unwrap().account, ID);
+        assert_eq!(stand.saved(ID)["refresh_token"], "refresh-secret");
+        assert_eq!(stand.saved(ID)["expires_at"], NOW + 3600.0);
+        // No token is in what lists them.
+        assert!(!stand.keyring.json(INDEX).to_string().contains("secret"));
+    }
+
+    #[test]
+    fn another_person_does_not_replace_an_account() {
+        let stand = Stand::new();
+        stand.save(ID, json!({}));
+        stand.script.lock().unwrap().subject = "another-user";
+        assert_eq!(sign_in(&stand, Some(ID)).unwrap_err(), unverified());
+        // Not by adding an account with the same id either.
+        assert_eq!(sign_in(&stand, None).unwrap_err(), unverified());
+        assert_eq!(stand.saved(ID)["access_token"], "prior-access");
+        let visit = &stand.script.lock().unwrap().visits[0];
+        assert_eq!((visit["client_id"].as_str(), visit["login_hint"].as_str()), (ID, "person@example.com"));
+        assert!(!visit.contains_key("agent_name_hint") && !visit.contains_key("prompt"));
+    }
+
+    #[test]
+    fn a_sign_in_without_the_plan_is_kept_and_asks_for_consent_next() {
+        let stand = Stand::new();
+        (stand.script.lock().unwrap().scopes, stand.script.lock().unwrap().has_no_tokens) = ("openid email", true);
+        assert!(!sign_in(&stand, None).unwrap().has_plan());
+        assert_eq!(token(&stand.session(), ID).unwrap_err(), Fault::NoPlan);
+        (stand.script.lock().unwrap().scopes, stand.script.lock().unwrap().has_no_tokens) = (SCOPES, false);
+        assert!(sign_in(&stand, Some(ID)).unwrap().has_plan());
+        assert_eq!(stand.script.lock().unwrap().visits[1]["prompt"], "consent");
+        assert_eq!(token(&stand.session(), ID).unwrap(), "access-secret");
+    }
+
+    #[test]
+    fn a_code_that_is_refused_is_asked_for_once_more() {
+        let stand = Stand::new();
+        stand.script.lock().unwrap().bad_codes = 1;
+        sign_in(&stand, None).unwrap();
+        {
+            let visits = &stand.script.lock().unwrap().visits;
+            assert_eq!((visits.len(), visits[1]["client_id"].as_str()), (2, ID));
+            assert!(!visits[1].contains_key("agent_name_hint"));
+            assert!(["state", "nonce", "code_challenge"].iter().all(|name| visits[0][*name] != visits[1][*name]));
+        }
+        stand.script.lock().unwrap().bad_codes = 5;
+        assert!(sign_in(&stand, None).is_err());
+        assert_eq!(stand.script.lock().unwrap().visits.len(), 4);
+    }
+
+    #[test]
+    fn checks_every_claim() {
+        let stand = Stand::new();
+        for (name, value) in [
+            ("iss", json!("https://other.example")),
+            ("aud", json!("other")),
+            ("aud", json!([ID, "second"])),
+            ("aud", json!([ID, 1])),
+            ("nonce", json!("other")),
+            ("exp", json!(NOW - 1.0)),
+            ("exp", json!(true)),
+            ("iat", json!(true)),
+            ("iat", json!(NOW + 300.0)),
+            ("iat", Value::Null),
+            ("nbf", json!(true)),
+            ("nbf", json!(NOW + 300.0)),
+            ("sub", json!("")),
+        ] {
+            stand.script.lock().unwrap().claims = json!({name: value});
+            assert_eq!(sign_in(&stand, None).unwrap_err(), unverified(), "{name}: {value}");
+        }
+        assert!(stand.session().accounts().unwrap().is_empty());
+        stand.script.lock().unwrap().claims = json!({"aud": [ID, "second"], "azp": ID, "nbf": NOW});
+        sign_in(&stand, None).unwrap();
+    }
+
+    #[test]
+    fn checks_the_signature_and_where_the_keys_are() {
+        let stand = Stand::new();
+        let session = stand.session();
+        let issuer = stand.script.lock().unwrap().address.clone();
+        let claims = json!({"iss": issuer, "aud": "id", "sub": "user", "iat": NOW, "exp": NOW + 300.0, "nonce": "n"});
+        let check = |token: &str| session.identity(token, "id", "n", &Cancel::default());
+        let good = sign(&json!({"alg": "RS256", "kid": "key"}), &claims);
+        assert_eq!(check(&good).unwrap().subject, "user");
+
+        let parts: Vec<&str> = good.split('.').collect();
+        let mut other = claims.clone();
+        other["sub"] = json!("someone else");
+        for bad in [
+            format!("{}.{}.{}", parts[0], parts[1], encode([0; 256])),
+            format!("{}.{}.{}", parts[0], encode(other.to_string()), parts[2]),
+            format!("{}.{}.", parts[0], parts[1]),
+            format!("{}.{}", parts[0], parts[1]),
+            format!("{good}.x"),
+            sign(&json!({"alg": "none", "kid": "key"}), &claims),
+            sign(&json!({"alg": "HS256", "kid": "key"}), &claims),
+            sign(&json!({"alg": "RS256"}), &claims),
+            sign(&json!({"alg": "RS256", "kid": "unknown"}), &claims),
+            sign(&json!({"alg": "RS256", "kid": "other"}), &claims),
+        ] {
+            assert_eq!(check(&bad).unwrap_err(), unverified(), "{bad}");
+        }
+        stand.script.lock().unwrap().keys_at = Some("https://elsewhere.example/keys");
+        assert!(check(&good).is_err());
+        stand.script.lock().unwrap().keys_at = None;
+        stand.script.lock().unwrap().issuer = Some("https://elsewhere.example");
+        assert!(check(&good).is_err());
+        let real = Session::new(Box::new(stand.keyring), AUTH, API, Box::new(|| NOW));
+        assert!(real.is_trusted("https://auth.openai.com/keys"));
+        for bad in ["http://auth.openai.com/keys", "https://auth.openai.com.evil.example/", "https://auth.openai.com@evil.example/"] {
+            assert!(!real.is_trusted(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn requests_at_once_share_one_renewal() {
+        let stand = Stand::new();
+        stand.save(ID, json!({"expires_at": NOW - 10.0}));
+        stand.script.lock().unwrap().delay = Duration::from_millis(200);
+        let session = stand.session();
+        thread::scope(|scope| {
+            // One that stops waiting doesn't stop the renewal.
+            let cancel = Cancel::default();
+            cancel.cancel();
+            assert_eq!(session.pass(Some(ID), &cancel).err(), Some(Fault::Other(Error::Cancelled)));
+            let asked: Vec<_> = (0..12).map(|_| scope.spawn(|| token(&session, ID))).collect();
+            asked.into_iter().for_each(|asked| assert_eq!(asked.join().unwrap().unwrap(), "access-secret"));
+        });
+        let sent = stand.forms("/token");
+        assert_eq!(sent.len(), 1);
+        assert_eq!((sent[0]["grant_type"].as_str(), sent[0]["refresh_token"].as_str()), ("refresh_token", "prior-refresh"));
+        assert_eq!((sent[0]["client_id"].as_str(), sent[0].get("scope")), (ID, None));
+        assert_eq!(stand.saved(ID)["refresh_token"], "refresh-secret");
+        assert_eq!(stand.saved(ID)["is_signed_in"], true);
+    }
+
+    #[test]
+    fn a_renewed_token_outlives_a_locked_keyring() {
+        let stand = Stand::new();
+        stand.save(ID, json!({"expires_at": NOW - 10.0}));
+        let session = stand.session();
+        session.accounts().unwrap();
+        *stand.keyring.is_locked.lock().unwrap() = true;
+        assert_eq!(token(&session, ID).unwrap(), "access-secret");
+        assert_eq!(stand.saved(ID)["refresh_token"], "prior-refresh");
+        *stand.keyring.is_locked.lock().unwrap() = false;
+        assert_eq!(token(&session, ID).unwrap(), "access-secret");
+        assert_eq!(stand.saved(ID)["refresh_token"], "refresh-secret");
+        assert_eq!(stand.forms("/token").len(), 1);
+    }
+
+    #[test]
+    fn does_not_renew_too_early() {
+        let stand = Stand::new();
+        stand.save(ID, json!({"expires_at": NOW + 20.0, "earliest_refresh_at": NOW + 30.0}));
+        let session = stand.session();
+        assert_eq!(token(&session, ID).unwrap(), "prior-access");
+        *stand.now.lock().unwrap() += 25.0;
+        assert!(matches!(token(&session, ID), Err(Fault::Other(_))));
+        assert!(stand.forms("/token").is_empty());
+        *stand.now.lock().unwrap() += 10.0;
+        assert_eq!(token(&session, ID).unwrap(), "access-secret");
+    }
+
+    #[test]
+    fn only_a_used_up_token_ends_a_sign_in() {
+        for (code, is_over) in [("temporarily_unavailable", false), ("refresh_token_reused", true)] {
+            let stand = Stand::new();
+            stand.save(ID, json!({"expires_at": NOW - 10.0}));
+            stand.script.lock().unwrap().token_error = Some(code);
+            let session = stand.session();
+            let error = token(&session, ID).unwrap_err();
+            assert_eq!(error == Fault::SignedOut, is_over);
+            assert!(!Error::from(error).to_string().contains("secret"));
+            assert_eq!(stand.saved(ID).is_null(), is_over);
+            // It stays listed, and can be signed in to again with the same id.
+            let session = stand.session();
+            assert_eq!(session.accounts().unwrap()[0].is_signed_in, !is_over);
+            stand.script.lock().unwrap().token_error = None;
+            assert_eq!(sign_in(&stand, Some(ID)).unwrap().client_id, ID);
+            assert_eq!(stand.script.lock().unwrap().visits[0]["client_id"], ID);
+        }
+    }
+
+    #[test]
+    fn signs_out_here_even_if_openai_does_not_confirm_it() {
+        let stand = Stand::new();
+        stand.save(ID, json!({}));
+        stand.save("oaiapp_other", json!({}));
+        stand.script.lock().unwrap().revoke_status = 503;
+        let session = stand.session();
+        let pass = session.pass(Some(ID), &Cancel::default()).unwrap();
+        assert!(session.sign_out(ID).unwrap_err().to_string().contains("ChatGPT Settings"));
+        assert!(pass.ended.is_cancelled());
+        let sent = stand.forms("/revoke");
+        assert_eq!(sent.len(), 3);
+        assert_eq!((sent[0]["token"].as_str(), sent[0]["client_id"].as_str()), ("prior-refresh", ID));
+        assert_eq!(sent[0]["token_type_hint"], "refresh_token");
+        assert!(stand.saved(ID).is_null());
+        for session in [session, stand.session()] {
+            assert_eq!(session.accounts().unwrap().len(), 1);
+            assert_eq!(token(&session, ID).unwrap_err(), Fault::SignedOut);
+            assert_eq!(token(&session, "oaiapp_other").unwrap(), "prior-access");
+        }
+        stand.script.lock().unwrap().revoke_status = 200;
+        stand.session().sign_out("oaiapp_other").unwrap();
+        // And in again, as someone new.
+        assert_eq!(sign_in(&stand, Some(ID)).unwrap().client_id, ID);
+        assert_eq!(stand.script.lock().unwrap().visits[0]["client_id"], NEW_CLIENT);
+    }
+
+    #[test]
+    fn a_sign_out_during_a_renewal_revokes_the_new_token_too() {
+        let stand = Stand::new();
+        stand.save(ID, json!({"expires_at": NOW - 10.0}));
+        stand.script.lock().unwrap().delay = Duration::from_millis(300);
+        let session = stand.session();
+        thread::scope(|scope| {
+            let asked = scope.spawn(|| token(&session, ID));
+            while stand.forms("/token").is_empty() {
+                thread::sleep(Duration::from_millis(5));
+            }
+            session.sign_out(ID).unwrap();
+            assert_eq!(asked.join().unwrap().unwrap_err(), Fault::SignedOut);
+        });
+        let start = Instant::now();
+        while stand.forms("/revoke").len() < 2 && start.elapsed() < Duration::from_secs(5) {
+            thread::sleep(Duration::from_millis(20));
+        }
+        let revoked: Vec<String> = stand.forms("/revoke").iter().map(|form| form["token"].clone()).collect();
+        assert!(revoked.contains(&"prior-refresh".into()) && revoked.contains(&"refresh-secret".into()), "{revoked:?}");
+        assert!(stand.saved(ID).is_null());
+    }
+
+    #[test]
+    fn a_locked_keyring_changes_nothing() {
+        let stand = Stand::new();
+        stand.save(ID, json!({}));
+        let session = stand.session();
+        session.accounts().unwrap();
+        *stand.keyring.is_locked.lock().unwrap() = true;
+        assert!(session.sign_in(Some(ID), &Cancel::default(), &|url| stand.browse(url)).is_err());
+        assert_eq!(token(&session, ID).unwrap(), "prior-access");
+        // Signing out still stops it here, and tells OpenAI.
+        assert!(session.sign_out(ID).is_err());
+        assert_eq!(token(&session, ID).unwrap_err(), Fault::SignedOut);
+        assert_eq!(stand.forms("/revoke").len(), 1);
+
+        // Locked when it starts, and unlocked to save the new sign-in: the others are still listed.
+        let late = stand.session();
+        assert!(late.accounts().unwrap().is_empty());
+        *stand.keyring.is_locked.lock().unwrap() = false;
+        let who = Registration { client_id: "new".into(), ..sign_in(&Stand::new(), None).unwrap() };
+        let mut record: Record = serde_json::from_value(stand.saved(ID)).unwrap();
+        record.who = who;
+        late.save(&mut late.state(), record).unwrap();
+        assert_eq!(stand.keyring.json(INDEX).as_array().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_long_record_keeps_its_refresh_token() {
+        let stand = Stand::new();
+        stand.script.lock().unwrap().access_token = "x".repeat(8000);
+        sign_in(&stand, None).unwrap();
+        assert_eq!((&stand.saved(ID)["access_token"], &stand.saved(ID)["refresh_token"]), (&Value::Null, &json!("refresh-secret")));
+        assert_eq!(token(&stand.session(), ID).unwrap().len(), 8000);
+    }
+
+    #[test]
+    fn stops_signing_in() {
+        let stand = Stand::new();
+        stand.save(ID, json!({}));
+        let session = stand.session();
+        // Cancelled while the browser is open, which closes the port.
+        let cancel = Cancel::default();
+        let port = Mutex::new(String::new());
+        let opened = |url: &str| {
+            *port.lock().unwrap() = url.split("127.0.0.1%3A").nth(1).unwrap()[..5].trim_end_matches('%').to_owned();
+            cancel.cancel();
+        };
+        assert_eq!(session.sign_in(None, &cancel, &opened).unwrap_err(), Error::Cancelled);
+        assert!(std::net::TcpStream::connect(format!("127.0.0.1:{}", port.lock().unwrap())).is_err());
+        // Too late.
+        let late = |url: &str| {
+            *stand.now.lock().unwrap() += 601.0;
+            stand.browse(url);
+        };
+        assert!(session.sign_in(None, &Cancel::default(), &late).unwrap_err().to_string().contains("expired"));
+        // Another one began, or the account was signed out.
+        let again = |_: &str| session.state().attempt += 1;
+        assert_eq!(session.sign_in(None, &Cancel::default(), &again).unwrap_err(), Error::Cancelled);
+        // The user said no.
+        let denied = |url: &str| stand.answer(url, &[("error", "access_denied")]);
+        assert_eq!(session.sign_in(None, &Cancel::default(), &denied).unwrap_err(), Fault::NoPlan.into());
+        assert!(stand.forms("/token").is_empty());
+        assert_eq!(stand.saved(ID)["access_token"], "prior-access");
+        let out = |_: &str| session.sign_out(ID).unwrap();
+        assert_eq!(session.sign_in(Some(ID), &Cancel::default(), &out).unwrap_err(), Error::Cancelled);
+    }
+}
