@@ -22,6 +22,7 @@ pub enum Failure {
     Unreachable(String),
     Http {
         status: u16,
+        /// As the server sent it: not to be shown, in case it says the key back.
         body: String,
         /// A sentence for the user.
         message: String,
@@ -159,12 +160,11 @@ impl Client {
 
     /// What a failed answer means. `request` is the server's name for the request, if it gave one.
     pub fn failure(&self, status: u16, body: &str, request: Option<&str>) -> Failure {
-        let body = self.redacted(body);
-        if is_context_overflow(status, &body) {
+        if is_context_overflow(status, body) {
             return Error::ContextTooLong.into();
         }
-        let said = serde_json::from_str(&body).ok().and_then(|json| error_message(&json)).unwrap_or_else(|| body.clone());
-        let mut said: String = said.trim().chars().take(300).collect();
+        let said = serde_json::from_str(body).ok().and_then(|json| error_message(&json)).unwrap_or_else(|| body.to_owned());
+        let mut said: String = self.redacted(said.trim()).chars().take(300).collect();
         if let Some(request) = request {
             said += &format!(" Request: {request}.");
         }
@@ -175,7 +175,7 @@ impl Client {
             429 => format!("{name} is busy or over its limit. Wait a little, then try again. It said: {said}"),
             _ => format!("{name} returned HTTP {status}: {said}"),
         };
-        Failure::Http { status, body, message }
+        Failure::Http { status, body: body.to_owned(), message }
     }
 
     /// A server may say a key back in an error.
@@ -259,7 +259,8 @@ impl Limit {
     }
 
     pub fn of(request: &Request) -> Self {
-        Self::new(if request.task == Task::Explain { 180 } else { 90 } + request.expected_length as u64 / 20)
+        let base = if request.task == Task::Explain { 180 } else { 90 };
+        Self::new(base + request.expected_length as u64 / 20)
     }
 
     fn left(&self) -> Duration {
@@ -487,6 +488,12 @@ mod tests {
         assert_eq!(resolve_thinking("off", &["high", "low"]), "low", "a model that always thinks gets its least");
         assert_eq!(resolve_thinking("", &["off", "on"]), "");
         assert_eq!(resolve_thinking("medium", &[]), "medium");
+    }
+
+    #[test]
+    fn gives_longer_texts_longer() {
+        let seconds = |task, expected_length| Limit::of(&Request { task, expected_length, ..Request::default() }).seconds;
+        assert_eq!((seconds(Task::Explain, 2000), seconds(Task::Translate, 2000)), (280, 190));
     }
 
     #[test]
