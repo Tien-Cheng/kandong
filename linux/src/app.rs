@@ -69,6 +69,17 @@ impl Analyzer {
     }
 }
 
+/// Changes with the files in a folder.
+fn stamp(folder: &std::path::Path) -> u64 {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let files = std::fs::read_dir(folder).into_iter().flatten().flatten();
+    let mut files: Vec<_> = files.filter_map(|f| Some((f.file_name(), f.metadata().ok()?.modified().ok()?))).collect();
+    files.sort();
+    let mut hasher = DefaultHasher::new();
+    files.hash(&mut hasher);
+    hasher.finish()
+}
+
 impl App {
     pub fn new(gtk: &adw::Application) -> Rc<Self> {
         let settings = Settings::load(&settings::folder());
@@ -120,8 +131,20 @@ impl App {
                 });
             });
         }
-        // Most often too many programs are watching files. Edits are then seen at the next Lookup.
-        let monitor = monitor.inspect_err(|error| eprintln!("Changes to the Workspace's files won't be noticed: {error}"));
+        // The desktop's programs share a small number of watches, and can use them up.
+        if monitor.is_err() {
+            let (this, before) = (Rc::downgrade(self), Cell::new(stamp(workspace.folder())));
+            glib::timeout_add_local(std::time::Duration::from_secs(2), move || {
+                let Some(this) = this.upgrade().filter(|this| Arc::ptr_eq(&this.workspace(), &workspace)) else {
+                    return glib::ControlFlow::Break;
+                };
+                let now = stamp(workspace.folder());
+                if before.replace(now) != now {
+                    this.changed(Change::Workspace);
+                }
+                glib::ControlFlow::Continue
+            });
+        }
         *self.watcher.borrow_mut() = monitor.ok();
     }
 
