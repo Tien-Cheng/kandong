@@ -29,7 +29,7 @@ pub struct Header {
     flip: gtk::Button,
     traditional: gtk::ToggleButton,
     say: gtk::Button,
-    badge: gtk::MenuButton,
+    pub badge: gtk::MenuButton,
     badge_icon: gtk::Image,
     badge_name: gtk::Label,
     /// Changed in place, as a new one would close the menu while it is open.
@@ -374,6 +374,9 @@ impl Panel {
         }
         last.append(Some("AI Settings…"), Some("panel.ai"));
         header.menu.append_section(None, &last);
+        if let Some(popover) = header.badge.popover().filter(|_| header.badge.is_active()) {
+            popover.child_focus(gtk::DirectionType::TabForward);
+        }
     }
 
     /// Draws the Reading and its Translation, in Passages if the text is long.
@@ -742,15 +745,20 @@ impl Panel {
         let session = self.session.borrow();
         let is_ready = session.has_chinese() && matches!(session.status, Status::Done | Status::Failed(_) | Status::NoBackend);
         let mut questions: Vec<gtk::Widget> = vec![];
-        let ask = |title: &str, buttons: Vec<gtk::Widget>, place: &str| {
+        let ask = |title: &str, before: &str, buttons: Vec<gtk::Widget>| {
             let root = card("kandong-card", 8);
             let asked = label(&["heading"]);
             asked.set_text(title);
             root.append(&asked);
-            root.append(&wrapped(buttons));
-            let place_label = label(&["caption", "dim-label"]);
-            place_label.set_text(place);
-            root.append(&place_label);
+            let row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+            if !before.is_empty() {
+                row.append(&gtk::Label::builder().label(before).css_classes(["dim-label"]).build());
+            }
+            buttons.iter().for_each(|button| row.append(button));
+            root.append(&row);
+            let place = label(&["caption", "dim-label"]);
+            place.set_text("You can change this in Settings.");
+            root.append(&place);
             root.upcast::<gtk::Widget>()
         };
         let choice = |text: &str, tooltip: &str, act: fn(&Rc<Self>, u8), level: u8| {
@@ -765,9 +773,9 @@ impl Panel {
             let answer = |this: &Rc<Self>, level| {
                 this.app.update_settings(|settings| (settings.my_level, settings.has_chosen_level) = (level, true));
             };
-            let level = |level: u8| choice(&format!("HSK {level}"), &format!("Words up to HSK {level} are known"), answer, level);
+            let level = |level: u8| choice(&level.to_string(), &format!("Words up to HSK {level} are known"), answer, level);
             let buttons = (1..=6).map(level).chain([choice("Not Now", "", answer, 0)]).collect();
-            questions.push(ask("Fold away words you already know? Up to:", buttons, "You can change this in Settings."));
+            questions.push(ask("Fold away words you already know?", "Up to HSK", buttons));
         } else if is_ready && session.may_ask_login && !settings.has_answered_open_at_login && !system::opens_at_login() {
             let answer = |this: &Rc<Self>, yes: u8| {
                 // It stays, with the reason, if that fails.
@@ -777,7 +785,7 @@ impl Panel {
                 }
             };
             let buttons = vec![choice("Open at Login", "", answer, 1), choice("Not Now", "", answer, 0)];
-            questions.push(ask("Open Kandong when you log in?", buttons, "You can change this in Settings."));
+            questions.push(ask("Open Kandong when you log in?", "", buttons));
         }
         drop(session);
         self.fill(&self.questions, questions);

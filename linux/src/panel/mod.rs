@@ -60,6 +60,8 @@ pub struct Panel {
     is_slow: Cell<bool>,
     is_editing_term: Cell<bool>,
     has_spoken: Cell<bool>,
+    /// Whether the window has had the keyboard since it was shown: until then it can't have been left.
+    was_active: Cell<bool>,
     fonts: RefCell<Option<(Typeface, Rc<Fonts>, Rc<Fonts>)>>,
     saved: RefCell<Rc<HashSet<String>>>,
     /// Whether each Backend can answer, as last checked.
@@ -154,6 +156,7 @@ impl Panel {
             is_slow: Cell::default(),
             is_editing_term: Cell::default(),
             has_spoken: Cell::default(),
+            was_active: Cell::default(),
             fonts: RefCell::default(),
             saved: RefCell::default(),
             statuses: RefCell::default(),
@@ -172,10 +175,13 @@ impl Panel {
             glib::Propagation::Stop
         });
         let this = Rc::clone(self);
-        self.window.connect_is_active_notify(move |window| {
-            if !window.is_active() && !this.header.pin.is_active() {
-                this.close();
-            }
+        self.window.connect_is_active_notify(move |_| this.close_if_left());
+        // A menu takes the keyboard from the window. Once it is gone, either the window has it back or
+        // the user is elsewhere.
+        let this = Rc::clone(self);
+        self.window.connect_focus_widget_notify(move |_| {
+            let this = Rc::clone(&this);
+            glib::timeout_add_local_once(Duration::from_millis(200), move || this.close_if_left());
         });
         let this = Rc::clone(self);
         adw::StyleManager::default().connect_dark_notify(move |_| this.set_colours());
@@ -247,17 +253,15 @@ impl Panel {
     fn pressed(self: &Rc<Self>, key: Key, modifiers: ModifierType) -> glib::Propagation {
         let held = modifiers
             & (ModifierType::CONTROL_MASK | ModifierType::ALT_MASK | ModifierType::SUPER_MASK | ModifierType::SHIFT_MASK);
-        let focus = gtk::prelude::GtkWindowExt::focus(&self.window);
-        let is_in = |kind: glib::Type| focus.as_ref().is_some_and(|w| w.type_().is_a(kind) || w.ancestor(kind).is_some());
         // An open menu, or the fields of a Term, have the keyboard to themselves.
-        if is_in(gtk::Popover::static_type()) {
+        if self.has_open_menu() {
             return glib::Propagation::Proceed;
         }
         if self.is_editing_term.get() && key == Key::Escape {
             self.stop_editing_term();
             return glib::Propagation::Stop;
         }
-        if is_in(gtk::Entry::static_type()) {
+        if self.focus_is_in(gtk::Entry::static_type()) {
             return glib::Propagation::Proceed;
         }
         if held == ModifierType::CONTROL_MASK | ModifierType::SHIFT_MASK && key.to_lower() == Key::c {
@@ -266,7 +270,7 @@ impl Panel {
             return glib::Propagation::Stop;
         }
         // Space presses a button, or opens a fold, that Tab has reached.
-        let on_control = is_in(gtk::Button::static_type()) || is_in(gtk::Expander::static_type());
+        let on_control = self.focus_is_in(gtk::Button::static_type()) || self.focus_is_in(gtk::Expander::static_type());
         if !held.is_empty() || on_control && key == Key::space {
             return glib::Propagation::Proceed;
         }
@@ -289,11 +293,33 @@ impl Panel {
         glib::Propagation::Stop
     }
 
+    fn focus_is_in(&self, kind: glib::Type) -> bool {
+        let focus = gtk::prelude::GtkWindowExt::focus(&self.window);
+        focus.is_some_and(|focus| focus.type_().is_a(kind) || focus.ancestor(kind).is_some())
+    }
+
+    /// An open menu has the keyboard to itself, and the window counts as inactive meanwhile. The
+    /// badge's is asked by itself, as its items, and the focus with them, go when it is filled again.
+    fn has_open_menu(&self) -> bool {
+        self.header.badge.is_active() || self.context_menu.is_visible() || self.focus_is_in(gtk::Popover::static_type())
+    }
+
+    fn close_if_left(&self) {
+        if self.window.is_active() {
+            self.was_active.set(true);
+        }
+        let is_here = !self.was_active.get() || self.window.is_active() || self.has_open_menu();
+        if self.window.is_visible() && !is_here && !self.header.pin.is_active() {
+            self.close();
+        }
+    }
+
     fn close(&self) {
         // Anything still being asked is no longer wanted.
         self.cancel.borrow().cancel();
         self.current.set(self.current.get() + 1);
         self.window.set_visible(false);
+        self.was_active.set(false);
         if self.has_spoken.take() {
             // Saying nothing stops what is being said.
             _ = system::say("");
