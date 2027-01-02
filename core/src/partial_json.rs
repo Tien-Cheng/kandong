@@ -9,8 +9,9 @@ pub struct Entry {
 }
 
 /// The string value of the first `key` property so far, or none if it hasn't started.
-/// `{"translation": "Chinese class at` gives "Chinese class at". Only object keys count: a string
-/// value that happens to equal `key` is skipped.
+/// `{"translation": "Chinese class at` gives "Chinese class at". Only the first object's own
+/// properties count, as they do once the reply is complete: not what is nested in it, nor a string
+/// value that happens to equal `key`.
 pub fn string_value(key: &str, text: &str) -> Option<String> {
     let mut reader = Reader::new(text);
     reader.find(key)?;
@@ -69,22 +70,27 @@ impl Reader {
         found
     }
 
-    /// Moves to the value of the first `key` property.
+    /// Moves to the value of the first object's first `key` property.
     fn find(&mut self, key: &str) -> Option<()> {
+        self.skip(|c| c != '{');
+        let mut depth = 0;
         loop {
-            self.skip(|c| c != '"');
-            if !self.take('"') {
-                return None;
-            }
-            let (string, true) = self.string() else { return None };
-            let after = self.at;
-            self.skip(char::is_whitespace);
-            // A string is a key only with a colon after it.
-            if !self.take(':') {
-                self.at = after;
-            } else if string == key {
-                self.skip(char::is_whitespace);
-                return Some(());
+            self.skip(|c| !matches!(c, '"' | '{' | '}' | '[' | ']'));
+            let found = self.peek(0)?;
+            self.at += 1;
+            match found {
+                '{' | '[' => depth += 1,
+                '"' => {
+                    let (string, true) = self.string() else { return None };
+                    self.skip(char::is_whitespace);
+                    // A string is a key only with a colon after it.
+                    if self.take(':') && depth == 1 && string == key {
+                        self.skip(char::is_whitespace);
+                        return Some(());
+                    }
+                }
+                _ if depth == 1 => return None,
+                _ => depth -= 1,
             }
         }
     }
@@ -136,5 +142,22 @@ impl Reader {
         let low = (self.peek(6) == Some('\\') && self.peek(7) == Some('u')).then(|| self.hex(8))??;
         let low = (0xDC00..0xE000).contains(&low).then_some(low)?;
         Some((char::from_u32(0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00))?, 12))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_first_objects_own_properties_count() {
+        let value = |text: &str| string_value("translation", text);
+        assert_eq!(value(r#"{"metadata": {"translation": "nested"}, "translation": "act"#).as_deref(), Some("act"));
+        assert_eq!(value(r#"{"list": [{"translation": "nested"}, "translation"], "translation": "a"#).as_deref(), Some("a"));
+        assert_eq!(value(r#"{"metadata": {"translation": "nested"#), None);
+        assert_eq!(value(r#"{"note": "a } and a {", "translation": "a"#).as_deref(), Some("a"));
+        assert_eq!(value(r#"{"note": "none"} {"translation": "another"}"#), None);
+        assert_eq!(value("Here it is:\n```json\n{\"translation\": \"a").as_deref(), Some("a"));
+        assert!(string_values("passages", r#"{"note": {"passages": {"p01": "nested"}}}"#).is_empty());
     }
 }

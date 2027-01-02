@@ -5,6 +5,7 @@
 
 pub mod analysis;
 pub mod analyzer;
+pub mod backend;
 pub mod cedict;
 pub mod chunker;
 pub mod context;
