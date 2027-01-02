@@ -27,18 +27,16 @@ pub fn family(typeface: Typeface) -> &'static str {
 #[derive(Clone, Copy)]
 pub struct Palette {
     pub dark: bool,
-    pub contrast: bool,
 }
 
 impl Palette {
     /// As the desktop is set now.
     pub fn current() -> Self {
-        let style = adw::StyleManager::default();
-        Self { dark: style.is_dark(), contrast: style.is_high_contrast() }
+        Self { dark: adw::StyleManager::default().is_dark() }
     }
 
     fn pick(self, light: u32, dark: u32, light_contrast: u32, dark_contrast: u32) -> u32 {
-        match (self.dark, self.contrast) {
+        match (self.dark, adw::StyleManager::default().is_high_contrast()) {
             (false, false) => light,
             (true, false) => dark,
             (false, true) => light_contrast,
