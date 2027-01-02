@@ -84,6 +84,18 @@ pub fn read_text(png: &[u8]) -> Result<String, String> {
     Ok(without_gaps(String::from_utf8_lossy(&output.stdout).trim()))
 }
 
+/// The Backend's reading of a picture, unless there is none, or it only has the characters Tesseract
+/// read in another order: models now and then shuffle a line, and Tesseract keeps the true order.
+pub fn preferred(read: &str, printed: &str) -> String {
+    let (read, printed) = (read.trim(), printed.trim());
+    let characters = |text: &str| {
+        let mut all: Vec<char> = text.chars().filter(|c| !c.is_whitespace()).collect();
+        all.sort_unstable();
+        all
+    };
+    if read.is_empty() || characters(read) == characters(printed) { printed } else { read }.to_owned()
+}
+
 struct TemporaryFile(PathBuf);
 
 impl TemporaryFile {
@@ -114,6 +126,14 @@ fn without_gaps(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn prefers_the_backend_but_for_order() {
+        assert_eq!(super::preferred("", " 你好 "), "你好");
+        assert_eq!(super::preferred("你好吗", "你女子吗"), "你好吗");
+        assert_eq!(super::preferred("世界\n你好", "你好\n世 界"), "你好\n世 界");
+        assert_eq!(super::preferred("你好", ""), "你好");
+    }
+
     #[test]
     fn closes_gaps() {
         assert_eq!(super::without_gaps("今天 我 请 你 ， 好 吗 ？\nsee you there 明天"), "今天我请你，好吗？\nsee you there明天");
