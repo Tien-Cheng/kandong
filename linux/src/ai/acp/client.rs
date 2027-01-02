@@ -115,7 +115,21 @@ struct State {
     errors: String,
     /// Closing this ends the agent: see `leash`.
     leash: Option<ChildStdin>,
-    ended: Option<String>,
+    ended: Option<Fault>,
+}
+
+impl State {
+    fn end(&mut self, why: Fault) {
+        if self.ended.is_some() {
+            return;
+        }
+        self.leash = None;
+        self.sessions.clear();
+        for (_, waiting) in self.waiting.drain() {
+            _ = waiting.send(Event::Done(Err(why.clone())));
+        }
+        self.ended = Some(why);
+    }
 }
 
 /// Ends an agent, whatever it started, and its folder, once Kandong closes this program's stdin: on
@@ -164,7 +178,7 @@ impl Drop for Use {
 }
 
 impl Agent {
-    /// Starts one in a new folder in `root`. Nothing is said to it yet.
+    /// Starts one in a new folder in `root`.
     pub fn start(launch: &Launch, limits: Limits, root: &Path) -> Result<Arc<Self>, Fault> {
         let name = launch.program.file_name().unwrap_or_default().to_string_lossy().into_owned();
         let failed = |e: std::io::Error| Fault::Ended(format!("Couldn't start {name}: {e}"));
@@ -223,6 +237,8 @@ impl Agent {
             _ = watcher.wait();
             _ = child.wait();
         });
+        let greeter = agent.clone();
+        thread::spawn(move || greeter.greet());
         Ok(agent)
     }
 
@@ -246,16 +262,7 @@ impl Agent {
 
     /// Ends the agent and whatever it started, and everything waiting for it.
     pub fn end(&self, why: &str) {
-        let mut state = self.state();
-        if state.ended.is_some() {
-            return;
-        }
-        state.ended = Some(why.to_owned());
-        state.leash = None;
-        state.sessions.clear();
-        for (_, waiting) in state.waiting.drain() {
-            _ = waiting.send(Event::Done(Err(Fault::Ended(why.to_owned()))));
-        }
+        self.state().end(Fault::Ended(why.to_owned()));
     }
 
     fn last_words(&self, status: Option<std::process::ExitStatus>) -> String {
@@ -281,13 +288,12 @@ impl Agent {
                     }
                 }
                 Err(RecvTimeoutError::Timeout) => {
-                    let state = self.state();
+                    let mut state = self.state();
+                    if state.uses == 0 && state.idle_since.elapsed() >= self.limits.idle {
+                        state.end(Fault::Ended("The agent wasn't being used.".into()));
+                    }
                     if state.ended.is_some() {
                         return;
-                    }
-                    if state.uses == 0 && state.idle_since.elapsed() >= self.limits.idle {
-                        drop(state);
-                        return self.end_if_idle();
                     }
                 }
                 Err(RecvTimeoutError::Disconnected) => return,
@@ -371,7 +377,7 @@ impl Agent {
     fn post(&self, method: &str, params: &Value, to: Option<&Sender<Event>>) -> Result<u64, Fault> {
         let mut state = self.state();
         if let Some(why) = &state.ended {
-            return Err(Fault::Ended(why.clone()));
+            return Err(why.clone());
         }
         let id = state.next_id;
         state.next_id += 1;
@@ -419,20 +425,36 @@ impl Agent {
         result
     }
 
-    /// Introduces Kandong, the first time. Two Lookups may both do it, which does no harm.
-    fn hello(&self, patience: Patience) -> Result<Value, Fault> {
-        if let Some(hello) = self.state().hello.clone() {
-            return Ok(hello);
-        }
+    /// Introduces Kandong, once, on a thread of its own: whoever asked first may not wait for it.
+    fn greet(&self) {
         // Saying nothing of files and a terminal is how ACP says there are none.
         let params = json!({
             "protocolVersion": 1,
             "clientCapabilities": {"_meta": {"parameterizedModelPicker": true}},
             "clientInfo": {"name": "kandong", "version": env!("CARGO_PKG_VERSION")},
         });
-        let hello = self.request("initialize", &params, self.limits.handshake, patience)?;
-        self.state().hello = Some(hello.clone());
-        Ok(hello)
+        let patience = Patience { cancel: &Cancel::default(), until: None };
+        let hello = self.request("initialize", &params, self.limits.handshake, patience);
+        let mut state = self.state();
+        match hello {
+            Ok(hello) => state.hello = Some(hello),
+            Err(fault) => state.end(fault),
+        }
+    }
+
+    fn hello(&self, patience: Patience) -> Result<Value, Fault> {
+        loop {
+            let state = self.state();
+            if let Some(hello) = &state.hello {
+                return Ok(hello.clone());
+            }
+            if let Some(why) = &state.ended {
+                return Err(why.clone());
+            }
+            drop(state);
+            patience.check()?;
+            thread::sleep(Duration::from_millis(20));
+        }
     }
 
     fn new_session(&self, patience: Patience) -> Result<(Value, Offer), Fault> {
@@ -550,14 +572,6 @@ impl Agent {
     pub fn end_if_stuck(&self) {
         if self.state().uses <= 1 {
             self.end("The agent stopped replying.");
-        }
-    }
-
-    fn end_if_idle(&self) {
-        // `take` may have come first.
-        let idle = self.state().uses == 0;
-        if idle {
-            self.end("The agent wasn't being used.");
         }
     }
 }
