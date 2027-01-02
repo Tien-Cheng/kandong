@@ -7,7 +7,6 @@
 
 mod ai;
 mod app;
-mod backend;
 mod capture;
 mod dictionaries;
 mod engine;
