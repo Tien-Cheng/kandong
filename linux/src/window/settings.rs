@@ -27,6 +27,8 @@ pub struct SettingsPage {
     shell: Rc<Shell>,
     pub page: adw::NavigationPage,
     login: adw::SwitchRow,
+    /// The switch is being set to what the desktop has, not by the user.
+    loading_login: Cell<bool>,
     shortcuts: adw::PreferencesGroup,
     shortcut_rows: RefCell<Vec<adw::ActionRow>>,
     shown_shortcuts: RefCell<Option<Option<Vec<Shortcut>>>>,
@@ -82,9 +84,14 @@ impl SettingsPage {
         let unknown_only = switch(&learning, "Pinyin Only Above My Level", "");
         let typeface = Choice::new("Chinese Typeface", "LXGW WenKai shows each stroke as it is written");
         learning.add(&typeface.row);
-        let explain = switch(&learning, "Always Explain", "Asks for an Explanation with every Lookup, which takes longer and uses more of a plan or key");
+        let explain = switch(
+            &learning,
+            "Always Explain",
+            "Asks for an Explanation with every Lookup, which takes longer and uses more of a plan or key",
+        );
 
-        let workspace = group(&content, "Workspace", "Plain files, which you or an AI agent can edit. Changes apply to the next Lookup.");
+        let workspace =
+            group(&content, "Workspace", "Plain files, which you or an AI agent can edit. Changes apply to the next Lookup.");
         let folder = widgets::row("Folder", "");
         folder.add_css_class("property");
         let choose = widgets::button("Choose…");
@@ -112,11 +119,16 @@ impl SettingsPage {
         technical.add_suffix(&download);
         dictionaries.add(&technical);
 
-        let history = group(&content, "History", "Lookups, the AI’s answers and how often you meet your Vocabulary are kept on this computer only. Deleting a Lookup deletes the answers about it.");
+        let history = group(
+            &content,
+            "History",
+            "Lookups, the AI’s answers and how often you meet your Vocabulary are kept on this computer only. Deleting a Lookup deletes the answers about it.",
+        );
         let days = Choice::new("Keep History For", "");
         history.add(&days.row);
 
-        let updates_group = group(&content, "Updates", "Asks GitHub for the newest version, and says nothing about you or this computer.");
+        let updates_group =
+            group(&content, "Updates", "Asks GitHub for the newest version, and says nothing about you or this computer.");
         let updates = switch(&updates_group, "Check for Updates Automatically", "");
         let version = widgets::row(&format!("Version {}", env!("CARGO_PKG_VERSION")), "");
         let check = widgets::button("Check Now");
@@ -124,7 +136,12 @@ impl SettingsPage {
         updates_group.add(&version);
 
         let more = group(&content, "Feedback", "");
-        open_row(&more, "Send Feedback…", "Opens a new issue on GitHub, which is public. You read it, finish it and send it yourself", about::send_feedback);
+        open_row(
+            &more,
+            "Send Feedback…",
+            "Opens a new issue on GitHub, which is public. You read it, finish it and send it yourself",
+            about::send_feedback,
+        );
         let credits = widgets::row("About Kandong", "Version, and the licences of its dictionary and typeface");
         credits.set_activatable(true);
         credits.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
@@ -135,6 +152,7 @@ impl SettingsPage {
             shell: Rc::clone(shell),
             page: widgets::page("Settings", &adw::HeaderBar::new(), &content),
             login,
+            loading_login: Cell::default(),
             shortcuts,
             shortcut_rows: RefCell::default(),
             shown_shortcuts: RefCell::default(),
@@ -164,6 +182,9 @@ impl SettingsPage {
             #[weak(rename_to = this)]
             self,
             move |row| {
+                if this.loading_login.get() {
+                    return;
+                }
                 let opens = row.is_active();
                 this.shell.app.update_settings(|settings| settings.has_answered_open_at_login = true);
                 spawn(async move {
@@ -184,10 +205,12 @@ impl SettingsPage {
             })
         ));
         let app_ = Rc::clone(app);
-        self.level.connect_picked(move |level| app_.update_settings(|settings| {
-            settings.my_level = level;
-            settings.has_chosen_level = true;
-        }));
+        self.level.connect_picked(move |level| {
+            app_.update_settings(|settings| {
+                settings.my_level = level;
+                settings.has_chosen_level = true;
+            })
+        });
         let app_ = Rc::clone(app);
         self.typeface.connect_picked(move |typeface| app_.update_settings(|settings| settings.typeface = typeface));
         let switched = |row: &adw::SwitchRow, set: fn(&mut crate::settings::Settings, bool)| {
@@ -288,8 +311,9 @@ impl SettingsPage {
 
     async fn load_login(&self) {
         if let Some(opens) = off_main(system::opens_at_login).await {
-            // The same as it is now, so the switch's own handler has nothing to do.
+            self.loading_login.set(true);
             self.login.set_active(opens);
+            self.loading_login.set(false);
         }
     }
 
@@ -430,7 +454,11 @@ impl SettingsPage {
         let now = self.shell.app.settings().history_days;
         if days != 0 && (now == 0 || days < now) {
             let heading = format!("Delete Lookups Older Than {}?", duration(days));
-            if !self.shell.confirm(&heading, "They and the answers about them will be deleted from this computer.", "_Delete").await {
+            if !self
+                .shell
+                .confirm(&heading, "They and the answers about them will be deleted from this computer.", "_Delete")
+                .await
+            {
                 return self.sync();
             }
         }

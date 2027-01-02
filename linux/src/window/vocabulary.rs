@@ -66,7 +66,8 @@ impl Vocabulary {
         let level = column(&view, "HSK", level, |a, b| a.level.unwrap_or(u8::MAX).cmp(&b.level.unwrap_or(u8::MAX)));
         let seen = |row: &Row| widgets::text(&format!("{}×", row.seen), 1, &["dim-label", "numeric"]).upcast();
         let seen = column(&view, "Seen", seen, |a, b| a.seen.cmp(&b.seen));
-        let found = column(&view, "Found in", |row| tipped(&row.word.sentence, 2, &[]), |a, b| a.word.sentence.cmp(&b.word.sentence));
+        let found =
+            column(&view, "Found in", |row| tipped(&row.word.sentence, 2, &[]), |a, b| a.word.sentence.cmp(&b.word.sentence));
         found.set_expand(true);
         let added = |row: &Row| widgets::text(&row.word.added, 1, &["dim-label", "numeric"]).upcast();
         let added = column(&view, "Added", added, |a, b| (&a.word.added, a.at).cmp(&(&b.word.added, b.at)));
@@ -195,11 +196,14 @@ impl Vocabulary {
             let sorter = view.sorter().and_downcast::<gtk::ColumnViewSorter>();
             let now = sorter.and_then(|s| Some((s.primary_sort_column()? == *column).then(|| s.primary_sort_order()))).flatten();
             let first = if [4, 6].contains(&at) { gtk::SortType::Descending } else { gtk::SortType::Ascending };
-            view.sort_by_column(Some(column), match now {
-                Some(gtk::SortType::Ascending) => gtk::SortType::Descending,
-                Some(_) => gtk::SortType::Ascending,
-                None => first,
-            });
+            view.sort_by_column(
+                Some(column),
+                match now {
+                    Some(gtk::SortType::Ascending) => gtk::SortType::Descending,
+                    Some(_) => gtk::SortType::Ascending,
+                    None => first,
+                },
+            );
         });
         actions.add_action(&sort);
         self.page.insert_action_group("vocabulary", Some(&actions));
@@ -279,10 +283,10 @@ impl Vocabulary {
 
     /// The HSK levels, which come later: the dictionary takes a moment to load the first time.
     async fn find_levels(self: &Rc<Self>, turn: u64) {
-        let unknown = self.rows.borrow().iter().map(|row| row.word.simplified.clone());
         let unknown: Vec<String> = {
-            let levels = self.levels.borrow();
-            unknown.filter(|word| !levels.contains_key(word)).collect()
+            let (rows, levels) = (self.rows.borrow(), self.levels.borrow());
+            let words = rows.iter().map(|row| &row.word.simplified);
+            words.filter(|word| !levels.contains_key(*word)).cloned().collect()
         };
         if unknown.is_empty() {
             return;
@@ -294,7 +298,13 @@ impl Vocabulary {
                 // Read as several words, so it isn't in the list as one.
                 _ => None,
             };
-            unknown.into_iter().map(|word| (level(&word), word)).map(|(level, word)| (word, level)).collect::<Vec<_>>()
+            unknown
+                .into_iter()
+                .map(|word| {
+                    let level = level(&word);
+                    (word, level)
+                })
+                .collect::<Vec<_>>()
         });
         let found = found.await.unwrap_or_default();
         self.levels.borrow_mut().extend(found);
@@ -337,7 +347,9 @@ impl Vocabulary {
         self.empty.set_icon_name(Some("dialog-warning-symbolic"));
         self.empty.set_title("vocabulary.csv Can’t Be Read");
         let error = glib::markup_escape_text(error);
-        self.empty.set_description(Some(&format!("{error}\nOpen it from the menu above to put it right. Nothing in it has been changed.")));
+        self.empty.set_description(Some(&format!(
+            "{error}\nOpen it from the menu above to put it right. Nothing in it has been changed."
+        )));
         self.stack.set_visible_child_name("empty");
     }
 }
@@ -345,9 +357,9 @@ impl Vocabulary {
 /// Without regard to tones or case, so "hao" finds hǎo, and "ni hao" or "nihao" finds nǐ hǎo.
 fn matches(word: &Word, search: &str) -> bool {
     let (plain, letters) = (search.to_lowercase(), folded(search));
-    [&word.simplified, &word.traditional, &word.pinyin, &word.gloss].into_iter().any(|field| {
-        field.to_lowercase().contains(&plain) || !letters.is_empty() && folded(field).contains(&letters)
-    })
+    [&word.simplified, &word.traditional, &word.pinyin, &word.gloss]
+        .into_iter()
+        .any(|field| field.to_lowercase().contains(&plain) || !letters.is_empty() && folded(field).contains(&letters))
 }
 
 pub fn level_name(level: u8) -> String {
@@ -431,7 +443,8 @@ mod tests {
 
     #[test]
     fn finds_words() {
-        let word = Word { simplified: "你好".into(), pinyin: "nǐ hǎo".into(), gloss: "Hello; hi (3)".into(), ..Word::default() };
+        let word =
+            Word { simplified: "你好".into(), pinyin: "nǐ hǎo".into(), gloss: "Hello; hi (3)".into(), ..Word::default() };
         for search in ["", "你", "hao", "nǐ", "nihao", "ni hao", "hello", "HI", "(3)"] {
             assert!(matches(&word, search), "{search}");
         }

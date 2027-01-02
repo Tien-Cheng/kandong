@@ -6,8 +6,8 @@ use std::time::Instant;
 
 use adw::prelude::*;
 use gtk::glib;
-use gtk::glib::clone;
 use gtk::glib::BoxedAnyObject;
+use gtk::glib::clone;
 
 use super::ai::{self as section, Ai, USAGE};
 use super::widgets::Choice;
@@ -129,7 +129,8 @@ impl BackendPage {
         buttons.append(&fix);
         buttons.append(&test);
         group.add(&buttons);
-        let outcome = gtk::Label::builder().wrap(true).xalign(0.0).margin_top(8).visible(false).css_classes(["dim-label"]).build();
+        let outcome =
+            gtk::Label::builder().wrap(true).xalign(0.0).margin_top(8).visible(false).css_classes(["dim-label"]).build();
         outcome.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         group.add(&outcome);
         self.content.add(&group);
@@ -172,10 +173,16 @@ impl BackendPage {
             section::show_status(&icon, now.as_ref());
             status.set_subtitle(section::message(now.as_ref()));
             place.set_title(&section::place(config));
-            place_icon.set_icon_name(Some(if config.is_on_device() { "computer-symbolic" } else { "network-workgroup-symbolic" }));
+            place_icon.set_icon_name(Some(if config.is_on_device() {
+                "computer-symbolic"
+            } else {
+                "network-workgroup-symbolic"
+            }));
             // Signing in has its own part of the page.
             let now = match &now {
-                Some(Status::NeedsSetup(_, Some(now))) if !matches!(now, Fix::ConnectChatGpt | Fix::ConnectOpenRouter) => Some(now),
+                Some(Status::NeedsSetup(_, Some(now))) if !matches!(now, Fix::ConnectChatGpt | Fix::ConnectOpenRouter) => {
+                    Some(now)
+                }
                 _ => None,
             };
             fix.set_visible(now.is_some());
@@ -272,7 +279,9 @@ impl BackendPage {
                     row.add_suffix(&out);
                     let (page, id) = (this.clone(), account.id.clone());
                     check.connect_toggled(move |check| {
-                        let Some(page) = page.upgrade().filter(|page| check.is_active() && page.ai.account().as_ref() != Some(&id)) else {
+                        let Some(page) =
+                            page.upgrade().filter(|page| check.is_active() && page.ai.account().as_ref() != Some(&id))
+                        else {
                             return;
                         };
                         page.ai.choose_account(Some(id.clone()));
@@ -333,7 +342,11 @@ impl BackendPage {
             let official = origin(&url(config)) == origin(OpenAiPreset::OpenRouter.url());
             let (typed, browser) = this.keys.get().unwrap_or_default();
             signed_in.set_visible(browser);
-            signed_in.set_subtitle(if official { "" } else { "That sign-in is only ever used at https://openrouter.ai, not at the URL below." });
+            signed_in.set_subtitle(if official {
+                ""
+            } else {
+                "That sign-in is only ever used at https://openrouter.ai, not at the URL below."
+            });
             // With a key typed there is no need to, though one may.
             sign_in.set_visible(this.keys.get().is_some() && official && !browser);
             sign_in.set_css_classes(if typed { &[] } else { &["suggested-action"] });
@@ -433,7 +446,8 @@ impl BackendPage {
             if off_main(move || secrets::get(&account).is_some()).await != Some(false) {
                 let (from, to) = (origin(&old).unwrap_or_default(), origin(&new).unwrap_or_default());
                 let plain = if new.starts_with("http://") { ", without encryption" } else { "" };
-                let body = format!("The key saved for “{}” was for {from}. Kandong would now send it to {to}{plain}.", config.name);
+                let body =
+                    format!("The key saved for “{}” was for {from}. Kandong would now send it to {to}{plain}.", config.name);
                 let dialog = adw::AlertDialog::new(Some("Use the Saved Key at the New URL?"), Some(&body));
                 dialog.add_responses(&[("cancel", "_Cancel"), ("delete", "_Delete the Key"), ("send", "_Use It There")]);
                 dialog.set_default_response(Some("cancel"));
@@ -642,7 +656,10 @@ impl BackendPage {
             images.set([(Vision::Auto, "Detect"), (Vision::Yes, "Yes"), (Vision::No, "No")], &config.vision);
         });
 
-        let reading = Choice::new("Reading Corrections", "Whether it may change the dictionary’s pinyin for the context, as with 还 hái or huán");
+        let reading = Choice::new(
+            "Reading Corrections",
+            "Whether it may change the dictionary’s pinyin for the context, as with 还 hái or huán",
+        );
         group.add(&reading.row);
         reading.connect_picked(clone!(
             #[weak(rename_to = this)]
@@ -694,7 +711,8 @@ impl BackendPage {
         if config.is_built_in() {
             return;
         }
-        let remove = gtk::Button::builder().label("Remove…").halign(gtk::Align::Start).css_classes(["destructive-action"]).build();
+        let remove =
+            gtk::Button::builder().label("Remove…").halign(gtk::Align::Start).css_classes(["destructive-action"]).build();
         remove.connect_clicked(clone!(
             #[weak(rename_to = this)]
             self,
@@ -749,10 +767,12 @@ impl BackendPage {
                 });
                 let offered = models.as_ref().and_then(|models| models.as_ref().ok()).map(Vec::as_slice).unwrap_or_default();
                 let wanted = typed.to_lowercase();
-                let found = offered.iter().filter(|m| m.id.to_lowercase().contains(&wanted) || m.name.to_lowercase().contains(&wanted));
+                let found =
+                    offered.iter().filter(|m| m.id.to_lowercase().contains(&wanted) || m.name.to_lowercase().contains(&wanted));
                 let named = |id: &str, name: String| Model { id: id.into(), name, ..Model::default() };
                 let first = typed.is_empty().then(|| named("", "The first one offered".into()));
-                let other = (!typed.is_empty() && !offered.iter().any(|model| model.id == typed)).then(|| named(&typed, format!("Use “{typed}”")));
+                let other = (!typed.is_empty() && !offered.iter().any(|model| model.id == typed))
+                    .then(|| named(&typed, format!("Use “{typed}”")));
                 widgets::update(&list, first.into_iter().chain(found.cloned()).chain(other).collect());
             }
         ));
@@ -806,7 +826,11 @@ fn level_name(level: &str) -> String {
     match level {
         "xhigh" => "Extra high".into(),
         // From a server, so it may be anything.
-        level => level.chars().next().map(|first| first.to_uppercase().collect::<String>() + &level[first.len_utf8()..]).unwrap_or_default(),
+        level => level
+            .chars()
+            .next()
+            .map(|first| first.to_uppercase().collect::<String>() + &level[first.len_utf8()..])
+            .unwrap_or_default(),
     }
 }
 
@@ -863,21 +887,37 @@ fn split_words(text: &str) -> Option<Vec<String>> {
 
 fn join_words(words: &[String]) -> String {
     let is_plain = |word: &str| !word.is_empty() && word.chars().all(|c| c.is_alphanumeric() || "-_=./:,@+".contains(c));
-    let quoted = words.iter().map(|word| if is_plain(word) { word.clone() } else { glib::shell_quote(word).to_string_lossy().into_owned() });
+    let quoted = words
+        .iter()
+        .map(|word| if is_plain(word) { word.clone() } else { glib::shell_quote(word).to_string_lossy().into_owned() });
     quoted.collect::<Vec<_>>().join(" ")
 }
 
 fn about(config: &BackendConfig) -> &'static str {
     match &config.kind {
-        Kind::ChatGpt { .. } => "Uses an eligible ChatGPT plan, such as Plus or Pro. There is no key to copy and nothing to install.",
+        Kind::ChatGpt { .. } => {
+            "Uses an eligible ChatGPT plan, such as Plus or Pro. There is no key to copy and nothing to install."
+        }
         Kind::Anthropic { .. } => "Claude, through Anthropic’s API. It needs a key, which is kept in your keyring.",
-        Kind::Acp { .. } => "Only use agents you trust. Kandong runs each one in an empty folder and refuses its requests to use tools, but can’t stop the program itself from doing anything else. Sign in to it in a terminal first.",
+        Kind::Acp { .. } => {
+            "Only use agents you trust. Kandong runs each one in an empty folder and refuses its requests to use tools, but can’t stop the program itself from doing anything else. Sign in to it in a terminal first."
+        }
         Kind::OpenAi { preset, .. } => match preset {
-            OpenAiPreset::LmStudio => "Runs models on this computer. Install LM Studio and start its server (Developer tab, or “lms server start”), then download a model. Thinking makes small models slow, so Kandong translates with it off.",
-            OpenAiPreset::Ollama => "Runs models on this computer, apart from its own cloud models. Install Ollama, then “ollama pull” a model.",
-            OpenAiPreset::OpenRouter => "One account for Claude, Gemini, Qwen, DeepSeek and more. Sign in with your browser, or type a key. Either is kept in your keyring.",
-            OpenAiPreset::OpenAi => "OpenAI’s API, which is paid for apart from a ChatGPT plan. It needs a key, which is kept in your keyring.",
-            OpenAiPreset::Other => "Any server with OpenAI’s chat completions API. If it needs a key, the key is kept in your keyring.",
+            OpenAiPreset::LmStudio => {
+                "Runs models on this computer. Install LM Studio and start its server (Developer tab, or “lms server start”), then download a model. Thinking makes small models slow, so Kandong translates with it off."
+            }
+            OpenAiPreset::Ollama => {
+                "Runs models on this computer, apart from its own cloud models. Install Ollama, then “ollama pull” a model."
+            }
+            OpenAiPreset::OpenRouter => {
+                "One account for Claude, Gemini, Qwen, DeepSeek and more. Sign in with your browser, or type a key. Either is kept in your keyring."
+            }
+            OpenAiPreset::OpenAi => {
+                "OpenAI’s API, which is paid for apart from a ChatGPT plan. It needs a key, which is kept in your keyring."
+            }
+            OpenAiPreset::Other => {
+                "Any server with OpenAI’s chat completions API. If it needs a key, the key is kept in your keyring."
+            }
         },
     }
 }
@@ -901,7 +941,9 @@ mod tests {
     #[test]
     fn knows_who_gets_a_key() {
         assert_eq!(origin("https://A.example:443/v1"), origin("https://a.example/other"));
-        for other in ["http://a.example", "https://a.example:8443", "https://a.example.evil.example", "https://a.example@evil.example"] {
+        for other in
+            ["http://a.example", "https://a.example:8443", "https://a.example.evil.example", "https://a.example@evil.example"]
+        {
             assert_ne!(origin("https://a.example"), origin(other), "{other}");
         }
     }

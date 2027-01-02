@@ -185,7 +185,9 @@ impl Terms {
         self.empty.set_icon_name(Some("dialog-warning-symbolic"));
         self.empty.set_title("terms.csv Can’t Be Read");
         let error = glib::markup_escape_text(error);
-        self.empty.set_description(Some(&format!("{error}\nOpen it from the menu above to put it right. Nothing in it has been changed.")));
+        self.empty.set_description(Some(&format!(
+            "{error}\nOpen it from the menu above to put it right. Nothing in it has been changed."
+        )));
         _ = self.empty.child().inspect(|add| add.set_visible(false));
         self.stack.set_visible_child_name("empty");
     }

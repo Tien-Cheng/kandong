@@ -85,7 +85,10 @@ impl History {
             move |_, key, _, held| {
                 let Some(row) = widgets::focused(&this.view) else { return glib::Propagation::Proceed };
                 if is_delete(key, held) {
-                    _ = row.activate_action("history.delete", Some(&row.widget_name().parse::<i64>().unwrap_or_default().to_variant()));
+                    _ = row.activate_action(
+                        "history.delete",
+                        Some(&row.widget_name().parse::<i64>().unwrap_or_default().to_variant()),
+                    );
                     return glib::Propagation::Stop;
                 }
                 widgets::open_menu(&row, key, held)
@@ -152,7 +155,7 @@ impl History {
                 this.empty.set_icon_name(Some("document-open-recent-symbolic"));
                 this.empty.set_title("No Lookups Yet");
                 let keys = shortcut.unwrap_or_default().into_iter().find(|s| s.command == "selection").map(|s| s.accelerator);
-                let keys = keys.and_then(|keys| gtk::accelerator_parse(keys)).filter(|(key, _)| *key != gtk::gdk::Key::VoidSymbol);
+                let keys = keys.and_then(gtk::accelerator_parse).filter(|(key, _)| *key != gtk::gdk::Key::VoidSymbol);
                 this.empty.set_description(Some(&match keys {
                     Some((key, held)) => format!(
                         "Highlight Chinese in any app and press {}.",

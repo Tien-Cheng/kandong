@@ -60,7 +60,7 @@ pub fn record(shell: &Rc<Shell>, shortcut: &Shortcut, done: impl Fn() + 'static)
                     say(&hint, "Hold Ctrl, Alt or Super as well, so that typing doesn’t set it off");
                     return glib::Propagation::Stop;
                 }
-                Pressed::Keys(keys) => keys,
+                Pressed::Keys(keys) => keys.map(|(key, held)| gtk::accelerator_name(key, held).to_string()).unwrap_or_default(),
             };
             now.set_accelerator(&keys);
             now.set_visible(!keys.is_empty());
@@ -98,8 +98,8 @@ enum Pressed {
     Nothing,
     /// A key that is used for typing.
     Plain,
-    /// As GTK writes it; empty for none.
-    Keys(String),
+    /// `None` takes the shortcut's keys away.
+    Keys(Option<(Key, ModifierType)>),
 }
 
 fn accelerator(key: Key, held: ModifierType) -> Pressed {
@@ -110,10 +110,10 @@ fn accelerator(key: Key, held: ModifierType) -> Pressed {
     let is_function = key.name().is_some_and(|name| name.strip_prefix('F').is_some_and(|n| n.parse::<u8>().is_ok()));
     match key {
         Key::Escape if held.is_empty() => Pressed::Cancel,
-        Key::BackSpace if held.is_empty() => Pressed::Keys(String::new()),
+        Key::BackSpace if held.is_empty() => Pressed::Keys(None),
         _ if is_modifier => Pressed::Nothing,
         _ if (held - ModifierType::SHIFT_MASK).is_empty() && !is_function => Pressed::Plain,
-        _ => Pressed::Keys(gtk::accelerator_name(key.to_lower(), held).into()),
+        _ => Pressed::Keys(Some((key.to_lower(), held))),
     }
 }
 
@@ -132,9 +132,9 @@ mod tests {
     fn reads_keys() {
         let (ctrl, alt, shift) = (ModifierType::CONTROL_MASK, ModifierType::ALT_MASK, ModifierType::SHIFT_MASK);
         let none = ModifierType::empty();
-        assert_eq!(accelerator(Key::L, ctrl | alt | shift), Pressed::Keys("<Shift><Control><Alt>l".into()));
-        assert_eq!(accelerator(Key::F9, none), Pressed::Keys("F9".into()));
-        assert_eq!(accelerator(Key::BackSpace, none), Pressed::Keys(String::new()));
+        assert_eq!(accelerator(Key::L, ctrl | alt | shift), Pressed::Keys(Some((Key::l, ctrl | alt | shift))));
+        assert_eq!(accelerator(Key::F9, none), Pressed::Keys(Some((Key::F9, none))));
+        assert_eq!(accelerator(Key::BackSpace, none), Pressed::Keys(None));
         assert_eq!(accelerator(Key::Escape, none), Pressed::Cancel);
         assert_eq!(accelerator(Key::Control_L, ctrl), Pressed::Nothing);
         assert_eq!(accelerator(Key::l, shift), Pressed::Plain);

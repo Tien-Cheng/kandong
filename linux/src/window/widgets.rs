@@ -67,9 +67,8 @@ pub fn item<T: Clone + 'static>(object: &glib::Object) -> Option<T> {
 /// Shows `new` in `list`, leaving the rows at each end that are the same, so that the keyboard and the
 /// scrolling stay where they are.
 pub fn update<T: PartialEq + 'static>(list: &gio::ListStore, new: Vec<T>) {
-    let is_same = |at: usize, new: &T| {
-        list.item(at as u32).and_downcast::<BoxedAnyObject>().is_some_and(|old| *old.borrow::<T>() == *new)
-    };
+    let is_same =
+        |at: usize, new: &T| list.item(at as u32).and_downcast::<BoxedAnyObject>().is_some_and(|old| *old.borrow::<T>() == *new);
     let (old, count) = (list.n_items() as usize, new.len());
     let start = new.iter().enumerate().take_while(|(at, new)| is_same(*at, new)).count();
     let room = old.min(count) - start;
@@ -193,6 +192,8 @@ impl<T: Clone + PartialEq + 'static> Choice<T> {
     }
 }
 
+type Remove = Box<dyn Fn(Vec<String>)>;
+
 /// Removals that can be undone: the rows go at once, and the file is changed when the toast does. So
 /// Undo has nothing to put back, and can't lose columns the user added.
 #[derive(Default)]
@@ -200,7 +201,7 @@ pub struct Removals {
     /// Rows not to show, though they may still be in the file.
     pub hidden: RefCell<HashSet<String>>,
     waiting: RefCell<Option<(adw::Toast, Vec<String>)>>,
-    remove: RefCell<Option<Box<dyn Fn(Vec<String>)>>>,
+    remove: RefCell<Option<Remove>>,
 }
 
 impl Removals {

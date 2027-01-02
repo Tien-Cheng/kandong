@@ -118,6 +118,8 @@ fn spawn(work: impl Future<Output = ()> + 'static) {
     glib::spawn_future_local(work);
 }
 
+type Run = Box<dyn Fn(&Rc<MainWindow>)>;
+
 pub struct MainWindow {
     shell: Rc<Shell>,
     split: adw::NavigationSplitView,
@@ -145,7 +147,8 @@ impl MainWindow {
             .build();
         let shell = Rc::new(Shell { app: Rc::clone(app), window, toasts });
 
-        let sidebar = gtk::ListBox::builder().css_classes(["navigation-sidebar"]).selection_mode(gtk::SelectionMode::Single).build();
+        let sidebar =
+            gtk::ListBox::builder().css_classes(["navigation-sidebar"]).selection_mode(gtk::SelectionMode::Single).build();
         for tab in Tab::ALL {
             let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
             row.append(&gtk::Image::from_icon_name(tab.icon()));
@@ -223,7 +226,7 @@ impl MainWindow {
 
         let keys = gtk::ShortcutController::new();
         keys.set_scope(gtk::ShortcutScope::Global);
-        let mut on = |trigger: &str, run: Box<dyn Fn(&Rc<Self>)>| {
+        let on = |trigger: &str, run: Run| {
             let this = Rc::downgrade(self);
             let run = gtk::CallbackAction::new(move |_, _| {
                 _ = this.upgrade().map(|this| run(&this));

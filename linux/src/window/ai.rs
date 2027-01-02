@@ -306,18 +306,29 @@ impl Ai {
         let agent = |preset| {
             let is_installed = installed.contains(&preset);
             let about = if is_installed { "Installed on this computer" } else { "Not found on this computer" };
-            new(BackendConfig::acp(preset), if preset == AcpPreset::Other { "Any program that speaks the Agent Client Protocol" } else { about })
+            new(
+                BackendConfig::acp(preset),
+                if preset == AcpPreset::Other { "Any program that speaks the Agent Client Protocol" } else { about },
+            )
         };
         let groups = [
-            ("On This Computer", "Free and private, and needs a computer with enough memory.", vec![
-                server(OpenAiPreset::LmStudio, "Kandong can download a model that suits this computer"),
-                server(OpenAiPreset::Ollama, "For models you have pulled"),
-            ]),
-            ("Online Services", "Text you look up is sent to them.", vec![
-                new(BackendConfig::anthropic(), "Anthropic’s API, with a key"),
-                server(OpenAiPreset::OpenRouter, "Claude, Gemini, Qwen, DeepSeek and more, with a browser sign-in or a key"),
-                server(OpenAiPreset::OpenAi, "OpenAI’s API, with a key. For a ChatGPT plan, use the ChatGPT Backend"),
-            ]),
+            (
+                "On This Computer",
+                "Free and private, and needs a computer with enough memory.",
+                vec![
+                    server(OpenAiPreset::LmStudio, "Kandong can download a model that suits this computer"),
+                    server(OpenAiPreset::Ollama, "For models you have pulled"),
+                ],
+            ),
+            (
+                "Online Services",
+                "Text you look up is sent to them.",
+                vec![
+                    new(BackendConfig::anthropic(), "Anthropic’s API, with a key"),
+                    server(OpenAiPreset::OpenRouter, "Claude, Gemini, Qwen, DeepSeek and more, with a browser sign-in or a key"),
+                    server(OpenAiPreset::OpenAi, "OpenAI’s API, with a key. For a ChatGPT plan, use the ChatGPT Backend"),
+                ],
+            ),
             ("Coding Agents", "Programs you have signed in to in a terminal. They may send text over the internet.", {
                 AcpPreset::ALL.map(agent).into()
             }),
