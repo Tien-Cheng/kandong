@@ -1,5 +1,7 @@
 //! `cargo xtask fetch-data [--force]`: downloads the dictionaries and the Reading's typeface into Data/,
 //! as `scripts/fetch-data.sh` does, but without needing Bash or Python. Keep the two in step.
+//!
+//! `cargo xtask package`: builds target/package/Kandong.msix for the Microsoft Store.
 
 use std::error::Error;
 use std::fs;
@@ -22,7 +24,8 @@ fn main() -> ExitCode {
     let result = match arguments.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["fetch-data"] => fetch_data(false),
         ["fetch-data", "--force"] => fetch_data(true),
-        _ => Err("usage: cargo xtask fetch-data [--force]".into()),
+        ["package"] => package(),
+        _ => Err("usage: cargo xtask fetch-data [--force] | package".into()),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -31,6 +34,81 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// The package isn't signed, as the Store does that. Windows won't install it until then.
+fn package() -> Result<()> {
+    fetch_data(false)?;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    run(Command::new("cargo").args(["build", "--release", "--locked", "-p", "kandong-windows"]).current_dir(&root))?;
+    let target = root.join("target/package");
+    let files = target.join("files");
+    if files.exists() {
+        fs::remove_dir_all(&files)?;
+    }
+    // Where the app looks for them: see `resource` in windows/src/main.rs.
+    for (from, to) in [
+        ("target/release/kandong.exe", "kandong.exe"),
+        ("windows/package/AppxManifest.xml", "AppxManifest.xml"),
+        ("windows/package/Assets", "Assets"),
+        ("windows/assets/kandong.ico", "windows/assets/kandong.ico"),
+        ("Data/cedict_ts.u8", "Data/cedict_ts.u8"),
+        ("Data/hsk.tsv", "Data/hsk.tsv"),
+        ("Data/LXGWWenKaiLite-Regular.ttf", "Data/LXGWWenKaiLite-Regular.ttf"),
+        ("LICENSE", "LICENSE"),
+    ] {
+        copy(&root.join(from), &files.join(to))?;
+    }
+    // Lets Windows find the icons for each size.
+    let index = files.join("resources.pri");
+    let config = target.join("priconfig.xml");
+    run(Command::new(sdk_tool("makepri.exe")?).args(["createconfig", "/o", "/dq", "en-US", "/cf"]).arg(&config))?;
+    run(Command::new(sdk_tool("makepri.exe")?)
+        .args(["new", "/o", "/pr"])
+        .arg(&files)
+        .arg("/cf")
+        .arg(&config)
+        .arg("/mn")
+        .arg(files.join("AppxManifest.xml"))
+        .arg("/of")
+        .arg(&index))?;
+    let package = target.join("Kandong.msix");
+    run(Command::new(sdk_tool("makeappx.exe")?).args(["pack", "/o", "/d"]).arg(&files).arg("/p").arg(&package))?;
+    println!("{}", package.display());
+    Ok(())
+}
+
+fn copy(from: &Path, to: &Path) -> Result<()> {
+    if from.is_dir() {
+        for file in fs::read_dir(from)? {
+            let file = file?;
+            copy(&file.path(), &to.join(file.file_name()))?;
+        }
+        return Ok(());
+    }
+    fs::create_dir_all(to.parent().ok_or("no folder to copy to")?)?;
+    fs::copy(from, to).map_err(|error| format!("{}: {error}", from.display()))?;
+    Ok(())
+}
+
+fn run(command: &mut Command) -> Result<()> {
+    let output = command.output()?;
+    if output.status.success() {
+        return Ok(());
+    }
+    let said = [output.stdout, output.stderr].concat();
+    Err(format!("{} failed:\n{}", command.get_program().display(), String::from_utf8_lossy(&said).trim()).into())
+}
+
+/// From the newest Windows SDK here that has it.
+fn sdk_tool(name: &str) -> Result<PathBuf> {
+    let kits = PathBuf::from(std::env::var("ProgramFiles(x86)")?).join("Windows Kits/10/bin");
+    let mut tools: Vec<PathBuf> = fs::read_dir(kits)?
+        .filter_map(|version| Some(version.ok()?.path().join("x64").join(name)))
+        .filter(|p| p.exists())
+        .collect();
+    tools.sort();
+    tools.pop().ok_or_else(|| format!("{name} isn't here: install the Windows SDK").into())
 }
 
 fn fetch_data(force: bool) -> Result<()> {
