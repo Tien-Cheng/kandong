@@ -1,9 +1,9 @@
 //! Grammar patterns in a text, such as 虽然…但是, found by rule from its words alone: see
-//! `data/grammar.txt` for the patterns and how they are written.
+//! the packs in `grammar/` for the patterns, and its README for how they are written.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::BTreeSet;
 use std::ops::Range;
-use std::sync::LazyLock;
+use std::sync::Arc;
 
 use crate::analysis::{OfflineAnalysis, Segment};
 
@@ -11,15 +11,36 @@ use crate::analysis::{OfflineAnalysis, Segment};
 const IN_CLAUSE: usize = 14;
 const IN_SENTENCE: usize = 40;
 
+/// A file of patterns: those of some HSK levels.
+#[derive(Debug)]
+pub struct Pack {
+    /// "HSK 1–2".
+    pub name: String,
+    /// Higher in a newer one.
+    pub version: u32,
+    pub patterns: Vec<Pattern>,
+}
+
 #[derive(Debug)]
 pub struct Pattern {
     /// As it is known: "虽然…但是".
-    pub name: &'static str,
-    pub meaning: &'static str,
-    why: &'static str,
-    pub example: &'static str,
-    pub example_meaning: &'static str,
+    pub name: String,
+    pub meaning: String,
+    why: String,
+    pub example: String,
+    pub example_meaning: String,
     forms: Vec<Vec<Token>>,
+}
+
+/// The patterns to look for.
+#[derive(Debug, Default)]
+pub struct Grammar(Vec<Known>);
+
+#[derive(Debug)]
+struct Known {
+    pattern: Arc<Pattern>,
+    level: Arc<str>,
+    is_shown: bool,
 }
 
 #[derive(Debug)]
@@ -32,10 +53,10 @@ struct Token {
 #[derive(Debug)]
 enum What {
     /// Any of these words, however they were divided, each with its pinyin if that matters.
-    Words(Vec<(&'static str, Option<&'static str>)>),
+    Words(Vec<(String, Option<String>)>),
     Verb,
     Any,
-    /// The last `Verb` or `Any` again.
+    /// The last marked `Verb` or `Any` again.
     Same,
     Gap {
         crosses_clauses: bool,
@@ -44,13 +65,15 @@ enum What {
     End,
     Not(Box<Token>),
     /// None of these words come just before.
-    NotAfter(Vec<&'static str>),
+    NotAfter(Vec<String>),
 }
 
 /// A pattern in a text, with what it does there.
 #[derive(Clone, Debug)]
 pub struct Found {
-    pub pattern: &'static Pattern,
+    pub pattern: Arc<Pattern>,
+    /// The name of its pack.
+    pub level: Arc<str>,
     /// Why it is used here, with the text's own words.
     pub why: String,
     /// The clauses it was first found in, as segments.
@@ -59,26 +82,42 @@ pub struct Found {
     pub words: BTreeSet<usize>,
 }
 
-static PATTERNS: LazyLock<Vec<Pattern>> = LazyLock::new(|| {
-    let text = include_str!("../data/grammar.txt");
-    let blocks = text.split("\n\n").map(|block| block.lines().filter(|line| !line.starts_with('#')).collect::<Vec<_>>());
-    blocks.filter(|lines| !lines.is_empty()).map(|lines| Pattern::parse(&lines)).collect()
-});
+impl Pack {
+    /// Says what is wrong with a file that isn't a whole pack, such as a download cut short.
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let header = |name: &str| text.lines().find_map(|line| line.strip_prefix(name)).map(str::trim);
+        let name = header("# name:").ok_or("it has no name")?.to_owned();
+        let version = header("# version:").and_then(|version| version.parse().ok()).ok_or("it has no version")?;
+        if header("# end").is_none() {
+            return Err("its end is missing".into());
+        }
+        let blocks = text.split("\n\n").map(|block| block.lines().filter(|line| !line.starts_with('#')).collect::<Vec<_>>());
+        let blocks = blocks.filter(|lines| lines.iter().any(|line| !line.trim().is_empty()));
+        let patterns = blocks.map(|lines| Pattern::parse(&lines).ok_or_else(|| format!("“{}” isn’t written right", lines[0])));
+        Ok(Self { name, version, patterns: patterns.collect::<Result<_, _>>()? })
+    }
+}
 
 impl Pattern {
-    fn parse(lines: &[&'static str]) -> Self {
-        let pair = |line: &'static str| line.split_once(" | ").unwrap_or((line, ""));
-        let (forms, rest): (Vec<&str>, Vec<&str>) = lines[1..].iter().partition(|line| line.starts_with("= "));
-        let ((name, meaning), (example, example_meaning)) = (pair(lines[0]), pair(rest[1]));
-        let forms = forms.iter().map(|form| form[2..].split_whitespace().map(Token::parse).collect()).collect();
-        Self { name, meaning, why: rest[0], example, example_meaning, forms }
+    fn parse(lines: &[&str]) -> Option<Self> {
+        let pair = |line: &str| line.split_once(" | ").map(|(a, b)| (a.to_owned(), b.to_owned()));
+        let (first, rest) = lines.split_first()?;
+        let (forms, rest): (Vec<&str>, Vec<&str>) = rest.iter().partition(|line| line.starts_with("= "));
+        let [why, example] = rest[..] else { return None };
+        let ((name, meaning), (example, example_meaning)) = (pair(first)?, pair(example)?);
+        let forms: Vec<Vec<Token>> = forms.iter().map(|form| form[2..].split_whitespace().map(Token::parse).collect()).collect();
+        (!forms.is_empty()).then(|| Self { name, meaning, why: why.to_owned(), example, example_meaning, forms })
     }
 }
 
 impl Token {
-    fn parse(text: &'static str) -> Self {
+    fn parse(text: &str) -> Self {
         if let Some(text) = text.strip_prefix("<!") {
-            return Self { what: What::NotAfter(text.split('|').collect()), is_optional: false, is_marked: false };
+            return Self {
+                what: What::NotAfter(text.split('|').map(str::to_owned).collect()),
+                is_optional: false,
+                is_marked: false,
+            };
         }
         if let Some(text) = text.strip_prefix('!') {
             return Self { what: What::Not(Box::new(Self::parse(text))), is_optional: false, is_marked: false };
@@ -86,6 +125,10 @@ impl Token {
         let (text, is_optional) = text.strip_suffix('?').map_or((text, false), |text| (text, true));
         let (text, is_bracketed) =
             text.strip_prefix('[').and_then(|text| text.strip_suffix(']')).map_or((text, false), |text| (text, true));
+        let word = |text: &str| match text.split_once(':') {
+            Some((word, pinyin)) => (word.to_owned(), Some(pinyin.to_owned())),
+            None => (text.to_owned(), None),
+        };
         let what = match text {
             "V" => What::Verb,
             "W" => What::Any,
@@ -94,7 +137,7 @@ impl Token {
             "……" => What::Gap { crosses_clauses: true },
             "^" => What::Start,
             "$" => What::End,
-            _ => What::Words(text.split('|').map(|w| w.split_once(':').map_or((w, None), |(w, p)| (w, Some(p)))).collect()),
+            _ => What::Words(text.split('|').map(word).collect()),
         };
         let is_marked = is_bracketed || matches!(what, What::Words(_));
         Self { what, is_optional, is_marked }
@@ -105,14 +148,15 @@ impl Token {
         !matches!(self.what, What::Start | What::End | What::Not(_) | What::NotAfter(_))
     }
 
-    /// Where it may end if it starts at `at`, likeliest first. `same` is the last `Verb` or `Any`.
+    /// Where it may end if it starts at `at`, likeliest first. `same` is the last marked `Verb` or `Any`.
     fn ends(&self, text: &[Segment], at: usize, same: Option<&str>) -> Vec<usize> {
         let word = text.get(at).filter(|segment| segment.is_word());
         let one = |is_it: bool| if is_it { vec![at + 1] } else { vec![] };
         let mut ends = match &self.what {
             What::Words(words) => {
                 // The longest first: 但是 before 但.
-                let mut ends: Vec<_> = words.iter().filter_map(|(word, pinyin)| spell(text, at, word, *pinyin)).collect();
+                let mut ends: Vec<_> =
+                    words.iter().filter_map(|(word, pinyin)| spell(text, at, word, pinyin.as_deref())).collect();
                 ends.sort_unstable_by(|a, b| b.cmp(a));
                 ends
             }
@@ -134,7 +178,7 @@ impl Token {
             }
             What::NotAfter(words) => {
                 let before = at.checked_sub(1).map_or("", |before| text[before].text.as_str());
-                return if words.iter().any(|word| before.ends_with(word)) { vec![] } else { vec![at] };
+                return if words.iter().any(|word| before.ends_with(word.as_str())) { vec![] } else { vec![at] };
             }
             What::Not(other) => return if other.ends(text, at, same).is_empty() { vec![at] } else { vec![] },
         };
@@ -159,10 +203,12 @@ fn pause(segment: &Segment) -> Pause {
         Pause::None
     } else if segment.text.contains(['。', '！', '？', '!', '?', '；', '\n']) {
         Pause::Sentence
-    } else if segment.text.trim_start_matches([' ', '”', '’', '」', '）', ')', '"']).starts_with(|c: char| {
-        // An emoji, say, ends a clause as well as a comma does.
-        !c.is_alphanumeric() && !"、“‘「《〈（(\"'@#%-·".contains(c)
-    }) {
+    } else if segment.text.contains('，')
+        || segment.text.trim_start_matches([' ', '”', '’', '」', '）', ')', '"']).starts_with(|c: char| {
+            // An emoji, say, ends a clause as well as a comma does.
+            !c.is_alphanumeric() && !"、“‘「《〈（(\"'@#%-·".contains(c)
+        })
+    {
         Pause::Clause
     } else {
         Pause::None
@@ -200,7 +246,7 @@ type Places = Vec<Range<usize>>;
 fn matches(tokens: &[Token], text: &[Segment], at: usize, same: Option<&str>) -> Option<Places> {
     let Some((token, rest)) = tokens.split_first() else { return Some(vec![]) };
     token.ends(text, at, same).into_iter().find_map(|end| {
-        let is_class = matches!(token.what, What::Verb | What::Any) && end > at;
+        let is_class = matches!(token.what, What::Verb | What::Any) && token.is_marked && end > at;
         let same = if is_class { Some(text[at].text.as_str()) } else { same };
         let mut places = matches(rest, text, end, same)?;
         places.insert(0, at..end);
@@ -218,8 +264,10 @@ fn divided(text: &[Segment]) -> Vec<(usize, Segment)> {
             _ if !segment.is_word() => &[],
             [_, '一', '下'] => &[1, 2],
             [a, '一', b] if a == b => &[1, 1, 1],
-            ['一', c] if "个天句次口条张件本种杯块家年分".contains(c) => &[1, 1],
-            ['才', '能'] | ['把', '门'] => &[1, 1],
+            ['一', c] if "个天句次口条张件本种杯块家年分步遍".contains(c) => &[1, 1],
+            ['才', '能'] | ['把', '门'] | ['事', '由'] | ['趁', _] => &[1, 1],
+            ['往' | '向' | '朝', c] if "前后上下左右东西南北里外".contains(c) => &[1, 1],
+            [c, '给'] if "发送交还借寄递卖留带".contains(c) => &[1, 1],
             _ => &[],
         };
         if lengths.is_empty() {
@@ -243,10 +291,12 @@ struct Match {
     words: BTreeSet<usize>,
 }
 
-fn find_in(text: &[Segment]) -> Vec<Match> {
+fn find_in(known: &[Known], text: &[Segment]) -> Vec<Match> {
     let mut found: Vec<Match> = vec![];
-    let forms =
-        PATTERNS.iter().enumerate().flat_map(|(at, p)| p.forms.iter().enumerate().map(move |(nth, form)| (at, nth, form)));
+    let forms = known
+        .iter()
+        .enumerate()
+        .flat_map(|(at, known)| known.pattern.forms.iter().enumerate().map(move |(nth, form)| (at, nth, form)));
     for (pattern, nth, form) in forms {
         let mut at = 0;
         while at < text.len() {
@@ -270,34 +320,59 @@ fn find_in(text: &[Segment]) -> Vec<Match> {
     found
 }
 
-/// The patterns in a text, each once, in the order they come up.
-pub fn find(analysis: &OfflineAnalysis) -> Vec<Found> {
-    let whole = std::iter::once(0..analysis.segments.len()).filter(|_| analysis.passages.is_empty());
-    let mut all: Vec<Found> = vec![];
-    for range in whole.chain(analysis.passages.iter().map(|passage| passage.range())) {
-        let (from, text): (Vec<usize>, Vec<Segment>) = divided(&analysis.segments[range.clone()]).into_iter().unzip();
-        let text = text.as_slice();
-        // Where the segment at `at` is in the whole text; past the end, where this part of it ends.
-        let whole = |at: usize| from.get(at).map_or(range.end, |at| at + range.start);
-        let mut matches = find_in(text);
-        matches.sort_by_key(|found| (found.words.first().copied(), found.pattern));
-        for Match { pattern, form, places, words } in matches {
-            let pattern = &PATTERNS[pattern];
-            let words = words.into_iter().map(whole);
-            if let Some(found) = all.iter_mut().find(|found| std::ptr::eq(found.pattern, pattern)) {
-                found.words.extend(words);
-                continue;
-            }
-            let (start, end) = (places.first().map_or(0, |p| p.start), places.last().map_or(0, |p| p.end));
-            let ends = |segment: &Segment| pause(segment) != Pause::None;
-            let start = text[..start].iter().rposition(ends).map_or(0, |at| at + 1);
-            let end = text[end..].iter().position(ends).map_or(text.len(), |at| end + at);
-            let parts = pattern.forms[form].iter().zip(&places).filter(|(token, _)| token.is_part()).map(|(_, place)| place);
-            let why = why(pattern, text, parts);
-            all.push(Found { pattern, why, place: whole(start)..whole(end), words: words.collect() });
-        }
+impl Grammar {
+    /// The patterns of all of `packs`, in order of level. Those not to be shown are still looked for, as
+    /// their words would otherwise be taken for part of another pattern.
+    pub fn new(packs: impl IntoIterator<Item = (Pack, bool)>) -> Self {
+        let known = packs.into_iter().flat_map(|(pack, is_shown)| {
+            let level: Arc<str> = pack.name.into();
+            pack.patterns.into_iter().map(move |pattern| Known {
+                pattern: Arc::new(pattern),
+                level: Arc::clone(&level),
+                is_shown,
+            })
+        });
+        Self(known.collect())
     }
-    all
+
+    /// The patterns in a text, each once, in the order they come up.
+    pub fn find(&self, analysis: &OfflineAnalysis) -> Vec<Found> {
+        let whole = std::iter::once(0..analysis.segments.len()).filter(|_| analysis.passages.is_empty());
+        let mut all: Vec<Found> = vec![];
+        for range in whole.chain(analysis.passages.iter().map(|passage| passage.range())) {
+            let (from, text): (Vec<usize>, Vec<Segment>) = divided(&analysis.segments[range.clone()]).into_iter().unzip();
+            let text = text.as_slice();
+            // Where the segment at `at` is in the whole text; past the end, where this part of it ends.
+            let whole = |at: usize| from.get(at).map_or(range.end, |at| at + range.start);
+            let mut matches = find_in(&self.0, text);
+            matches.sort_by_key(|found| (found.words.first().copied(), found.pattern));
+            for Match { pattern, form, places, words } in matches {
+                let Known { pattern, level, is_shown } = &self.0[pattern];
+                if !is_shown {
+                    continue;
+                }
+                let words = words.into_iter().map(whole);
+                if let Some(found) = all.iter_mut().find(|found| Arc::ptr_eq(&found.pattern, pattern)) {
+                    found.words.extend(words);
+                    continue;
+                }
+                let (start, end) = (places.first().map_or(0, |p| p.start), places.last().map_or(0, |p| p.end));
+                let ends = |segment: &Segment| pause(segment) != Pause::None;
+                let start = text[..start].iter().rposition(ends).map_or(0, |at| at + 1);
+                let end = text[end..].iter().position(ends).map_or(text.len(), |at| end + at);
+                let parts = pattern.forms[form].iter().zip(&places).filter(|(token, _)| token.is_part()).map(|(_, place)| place);
+                let why = why(pattern, text, parts);
+                all.push(Found {
+                    pattern: Arc::clone(pattern),
+                    level: Arc::clone(level),
+                    why,
+                    place: whole(start)..whole(end),
+                    words: words.collect(),
+                });
+            }
+        }
+        all
+    }
 }
 
 /// Puts what the numbered tokens matched in place of {1}, {2}…
@@ -307,11 +382,4 @@ fn why<'a>(pattern: &Pattern, text: &[Segment], parts: impl Iterator<Item = &'a 
         let said = said.trim_matches(|c: char| !c.is_alphanumeric());
         why.replace(&format!("{{{}}}", at + 1), said)
     })
-}
-
-/// Every pattern there is, for tests and lists.
-pub fn patterns() -> &'static [Pattern] {
-    let names: HashSet<_> = PATTERNS.iter().map(|pattern| pattern.name).collect();
-    debug_assert_eq!(names.len(), PATTERNS.len());
-    &PATTERNS
 }

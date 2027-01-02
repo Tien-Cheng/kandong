@@ -267,6 +267,8 @@ pub struct Settings {
     pub pinyin_for_unknown_only: bool,
     pub typeface: Typeface,
     pub always_explain: bool,
+    /// The packs of Grammar patterns that are shown, as in `grammar::PACKS`.
+    pub grammar: Vec<String>,
     /// The Workspace's folder; `~` is the home folder.
     pub workspace: String,
     /// 0 keeps History for ever.
@@ -287,6 +289,7 @@ impl Default for Settings {
             pinyin_for_unknown_only: false,
             typeface: Typeface::Kai,
             always_explain: false,
+            grammar: vec![crate::grammar::PACKS[0].0.into()],
             workspace: "~/.config/kandong".into(),
             history_days: 90,
             check_for_updates: true,

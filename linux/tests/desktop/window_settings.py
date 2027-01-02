@@ -1,4 +1,5 @@
 """Settings: what each thing changes, recording a shortcut, and a desktop whose shortcuts Kandong can't set."""
+import shutil
 from window_data import *
 for name in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY"): os.environ[name] = "http://127.0.0.1:9"
 def saved(): return json.load(open(f"{CONFIG}/settings.json"))
@@ -27,6 +28,14 @@ pick("Chinese Typeface", "This computer’s own"); until(lambda: saved()["typefa
 press("Always Explain", "switch"); until(lambda: saved()["always_explain"], what="the switch")
 press("Check for Updates Automatically", "switch"); until(lambda: saved()["check_for_updates"], what="the switch")
 press("Check Now", "button"); time.sleep(1.5); shot("settings-update")
+
+# Grammar: a level that isn't here yet is downloaded, which fails, and one that is here is just shown.
+assert saved()["grammar"] == ["hsk1-2"]
+press("HSK 3–4", "switch"); until(lambda: says("The patterns couldn’t be downloaded"), what="the failure"); time.sleep(.3); shot("settings-grammar-failed")
+assert saved()["grammar"] == ["hsk1-2"] and says("Not downloaded")
+os.makedirs(f"{HOME}/.local/share/kandong/grammar", exist_ok=True); shutil.copy(f"{os.environ["KANDONG_REPO"]}/grammar/hsk7-9.txt", f"{HOME}/.local/share/kandong/grammar/")
+press("HSK 7–9", "switch"); until(lambda: saved()["grammar"] == ["hsk1-2", "hsk7-9"], what="the level")
+press("HSK 1–2", "switch"); until(lambda: saved()["grammar"] == ["hsk7-9"], what="it to go"); shot("settings-grammar")
 
 # Keeping less of History asks first.
 pick("Keep History For", "1 month"); until(lambda: says("Delete Older Lookups?"), what="the question"); time.sleep(.3); shot("settings-history"); key(ESC); time.sleep(.5)

@@ -8,6 +8,7 @@ use ksni::blocking::TrayMethods;
 use ksni::menu::{MenuItem, StandardItem};
 
 use crate::app::{App, Change, open_url};
+use crate::grammar;
 use crate::system::{self, Update};
 
 struct Tray {
@@ -120,6 +121,9 @@ pub fn start(app: &Rc<App>) {
                     Err(error) => eprintln!("{error}"),
                 };
                 _ = gio::spawn_blocking(check).await;
+                if gio::spawn_blocking(grammar::update).await.unwrap_or(false) {
+                    app.reload_grammar();
+                }
             }
             glib::timeout_future(Duration::from_secs(24 * 60 * 60)).await;
         }

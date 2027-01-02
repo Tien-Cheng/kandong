@@ -37,7 +37,9 @@ There is also `kandong lookup 你好`, `kandong://lookup?text=你好`, `kandong 
 
 Under the Translation, **Grammar** lists the patterns in the text, such as 虽然…但是, 把 or 还没. Click one to mark its words in the Reading and see why it is used there, with an example. A long text's are folded into one line.
 
-They are found by rule on this computer, with no Backend, so they also work with Offline Translate. Rules can miss a pattern or, now and then, see one that isn't there; **Explain** asks an AI to go deeper. The patterns are in [`core/data/grammar.txt`](../core/data/grammar.txt), which says how to write more.
+There are about 240, in four levels. HSK 1–2 comes with Kandong; turn on HSK 3–4, 5–6 or 7–9 in **Settings → Grammar** and it is downloaded from GitHub (a few kilobytes), after which it works offline. Turn off a level you know to see only what is above it. While **Check for Updates Automatically** is on, new and corrected patterns are downloaded too.
+
+They are found by rule on this computer, with no Backend, so they also work with Offline Translate. Rules can miss a pattern or, now and then, see one that isn't there; **Explain** asks an AI to go deeper. The patterns are in [`grammar/`](../grammar), which says how to write more.
 
 ## Translation
 
@@ -54,6 +56,7 @@ Ollama also lists models that run on its own servers (`…:cloud`, `…-cloud`).
 
 - `~/.config/kandong/`: your settings and, unless you choose another folder, the Workspace: `context.md`, `terms.csv`, `vocabulary.csv` and `dictionaries/`, as on the Mac.
 - `~/.local/share/kandong/history.sqlite`: History and the answers that can be reused.
+- `~/.local/share/kandong/grammar/`: the Grammar patterns that were downloaded.
 - `~/.local/share/kandong/offline/`: Offline Translate's files.
 - The keyring: API keys and sign-ins.
 

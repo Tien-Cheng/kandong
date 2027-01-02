@@ -1,11 +1,13 @@
-//! The patterns in `data/grammar.txt`. Needs Data/, which scripts/fetch-data.sh fills.
+//! The patterns in the packs in `grammar/`. Needs Data/, which scripts/fetch-data.sh fills.
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 use kandong_core::analyzer::OfflineAnalyzer;
 use kandong_core::cedict::CeDict;
-use kandong_core::grammar::{self, Found};
+use kandong_core::grammar::{Found, Grammar, Pack};
 use kandong_core::hsk::HskTable;
 use kandong_core::segmenter::JiebaSegmenter;
 
@@ -19,17 +21,34 @@ fn analyzer() -> Option<OfflineAnalyzer> {
     Some(OfflineAnalyzer::new(CeDict::parse(&dict, &[]), HskTable::parse(&hsk), Box::new(JiebaSegmenter::new())))
 }
 
+const PACKS: [&str; 4] = [
+    include_str!("../../grammar/hsk1-2.txt"),
+    include_str!("../../grammar/hsk3-4.txt"),
+    include_str!("../../grammar/hsk5-6.txt"),
+    include_str!("../../grammar/hsk7-9.txt"),
+];
+
+fn packs() -> impl Iterator<Item = Pack> {
+    PACKS.into_iter().map(|text| Pack::parse(text).unwrap())
+}
+
+/// With every pack shown.
+fn grammar() -> Grammar {
+    Grammar::new(packs().map(|pack| (pack, true)))
+}
+
 fn names(found: &[Found]) -> Vec<&str> {
-    found.iter().map(|found| found.pattern.name).collect()
+    found.iter().map(|found| found.pattern.name.as_str()).collect()
 }
 
 #[test]
 fn finds_each_pattern_in_its_example() {
     let Some(analyzer) = analyzer() else { return };
-    let mut wrong = vec![];
-    for pattern in grammar::patterns() {
-        let analysis = analyzer.analyze(pattern.example);
-        let found = grammar::find(&analysis);
+    let (grammar, mut wrong, mut seen) = (grammar(), vec![], HashSet::new());
+    for pattern in packs().flat_map(|pack| pack.patterns) {
+        assert!(seen.insert(pattern.name.clone()), "{} is there twice", pattern.name);
+        let analysis = analyzer.analyze(&pattern.example);
+        let found = grammar.find(&analysis);
         match found.iter().find(|found| found.pattern.name == pattern.name) {
             Some(found) if found.why.contains(['{', '}']) || found.why.contains("“”") => wrong.push(found.why.clone()),
             Some(_) if !pattern.example_meaning.is_empty() => {}
@@ -60,8 +79,27 @@ fn finds_only_what_is_there() {
         ("他很有才能。", &[]),
         ("我有一个弟弟。", &[]),
     ] {
-        assert_eq!(names(&grammar::find(&analyzer.analyze(text))), expected, "{text}");
+        assert_eq!(names(&grammar().find(&analyzer.analyze(text))), expected, "{text}");
     }
+}
+
+#[test]
+fn leaves_out_levels_that_are_off() {
+    let Some(analyzer) = analyzer() else { return };
+    let only = |level: &str| Grammar::new(packs().map(|pack| (pack.name == level, pack)).map(|(shown, pack)| (pack, shown)));
+    let text = analyzer.analyze("太贵了，我把它退了。");
+    assert_eq!(names(&only("HSK 3–4").find(&text)), ["把"]);
+    assert!(names(&only("HSK 1–2").find(&text)).contains(&"太…了"));
+    assert!(names(&only("HSK 7–9").find(&text)).is_empty());
+}
+
+#[test]
+fn refuses_what_isnt_a_whole_pack() {
+    let whole = PACKS[0];
+    assert!(Pack::parse(&whole[..whole.find("\n\n因为").unwrap()]).is_err());
+    assert!(Pack::parse("404: Not Found").is_err());
+    assert!(Pack::parse("# name: x\n# version: 1\n\nname | meaning\n= 把\n\n# end\n").is_err());
+    assert!(Pack::parse("# name: x\n# version: 2\n\n# end\n").is_ok_and(|pack| pack.version == 2));
 }
 
 #[test]
@@ -72,7 +110,7 @@ fn says_why_with_the_texts_own_words() {
     let split = kandong_core::passages::split(&text);
     assert!(split.len() > 2);
     for analysis in [analyzer.analyze(&text), analyzer.analyze_passages(&split, &text)] {
-        let found = grammar::find(&analysis);
+        let found = grammar().find(&analysis);
         assert_eq!(names(&found), ["verb + 得", "虽然…但是"]);
         let said = |at: std::ops::Range<usize>| analysis.segments[at].iter().map(|s| s.original.as_str()).collect::<String>();
         assert_eq!(said(found[1].place.clone()), "雖然價格便宜，但是利潤很低");
@@ -89,6 +127,7 @@ fn shows_what_is_found() {
     let Some(analyzer) = analyzer() else { return };
     let sentences = include_str!("../../fixtures/readings-sentences.txt").to_owned();
     let sentences = std::env::var_os("KANDONG_TEXT").map_or(sentences, |file| fs::read_to_string(file).unwrap());
+    let (grammar, mut time, mut length) = (grammar(), Duration::ZERO, 0);
     for line in sentences.lines().filter(|line| !line.starts_with('#')) {
         // [字|zì] is 字.
         let text: String = line
@@ -99,10 +138,14 @@ fn shows_what_is_found() {
             })
             .collect();
         let analysis = analyzer.analyze(&text);
+        let start = Instant::now();
+        let all = grammar.find(&analysis);
+        (time, length) = (time + start.elapsed(), length + text.chars().count());
         println!("{text}");
-        for found in grammar::find(&analysis) {
+        for found in all {
             let words: Vec<_> = found.words.iter().map(|at| analysis.segments[*at].text.as_str()).collect();
             println!("    {} [{}] {}", found.pattern.name, words.join(" "), found.why);
         }
     }
+    println!("{length} characters in {time:?}");
 }

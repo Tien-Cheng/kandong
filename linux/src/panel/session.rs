@@ -156,7 +156,7 @@ pub struct Session {
     /// The word in the card, as an index into the segments.
     pub selected: Option<usize>,
     /// The grammar pattern that is open, by its name, and its words.
-    pub pattern: Option<(&'static str, BTreeSet<usize>)>,
+    pub pattern: Option<(String, BTreeSet<usize>)>,
 }
 
 impl Session {

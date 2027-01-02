@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::glib;
-use kandong_core::grammar::{self, Found};
+use kandong_core::grammar::Found;
 
 use super::session::{Session, Status};
 use super::view::han;
@@ -28,14 +28,15 @@ fn quoted(session: &Session, place: Range<usize>, words: &BTreeSet<usize>, typef
 
 impl Panel {
     pub(super) fn draw_grammar(self: &Rc<Self>) {
+        let grammar = self.app.grammar();
         let mut session = self.session.borrow_mut();
         let is_shown = !matches!(session.status, Status::Reading | Status::ReadingPicture | Status::Message(_));
-        let found = if is_shown { grammar::find(&session.analysis) } else { vec![] };
+        let found = if is_shown { grammar.find(&session.analysis) } else { vec![] };
         // The words may have moved, or the pattern gone.
         let open = session.pattern.take().map(|(name, _)| name);
-        let open = found.iter().find(|found| Some(found.pattern.name) == open);
-        session.pattern = open.map(|found| (found.pattern.name, found.words.clone()));
-        let (is_long, open) = (session.is_long(), open.map(|found| found.pattern.name));
+        let open = found.iter().find(|found| Some(&found.pattern.name) == open.as_ref());
+        session.pattern = open.map(|found| (found.pattern.name.clone(), found.words.clone()));
+        let (is_long, open) = (session.is_long(), open.map(|found| found.pattern.name.clone()));
         drop(session);
         self.mark_pattern();
         if found.is_empty() {
@@ -43,7 +44,7 @@ impl Panel {
         }
         let list = vertical(2);
         let count = found.len();
-        let folds: Vec<gtk::Expander> = found.into_iter().map(|found| self.pattern(found, open)).collect();
+        let folds: Vec<gtk::Expander> = found.into_iter().map(|found| self.pattern(found, open.as_deref())).collect();
         for fold in &folds {
             list.append(fold);
             let (this, others) = (Rc::downgrade(self), folds.iter().filter(|other| *other != fold));
@@ -80,15 +81,18 @@ impl Panel {
     }
 
     fn pattern(self: &Rc<Self>, found: Found, open: Option<&str>) -> gtk::Expander {
-        let Found { pattern, why, place, words } = found;
+        let Found { pattern, level, why, place, words } = found;
         let typeface = self.app.settings().typeface;
-        let head = gtk::Box::builder().spacing(10).margin_start(4).build();
-        head.append(&gtk::Label::builder().label(han(pattern.name, 18, typeface)).use_markup(true).build());
-        let meaning = gtk::Label::builder().label(pattern.meaning).ellipsize(pango::EllipsizeMode::End).xalign(0.0).build();
+        let head = gtk::Box::builder().spacing(10).margin_start(4).margin_end(8).build();
+        head.append(&gtk::Label::builder().label(han(&pattern.name, 18, typeface)).use_markup(true).build());
+        let meaning = gtk::Label::builder().label(&pattern.meaning).ellipsize(pango::EllipsizeMode::End).xalign(0.0).build();
         meaning.add_css_class("dim-label");
+        meaning.set_hexpand(true);
         head.append(&meaning);
+        head.append(&gtk::Label::builder().label(&*level).css_classes(["caption", "dim-label", "numeric"]).build());
+        head.set_hexpand(true);
         let fold = gtk::Expander::builder().label_widget(&head).css_classes(["kandong-pattern"]).build();
-        fold.update_property(&[gtk::accessible::Property::Label(&format!("{}, {}", pattern.name, pattern.meaning))]);
+        fold.update_property(&[gtk::accessible::Property::Label(&format!("{}, {}, {level}", pattern.name, pattern.meaning))]);
         let body = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(6).css_classes(["kandong-card"]).build();
         body.set_margin_top(4);
         body.set_margin_bottom(6);
@@ -100,17 +104,17 @@ impl Panel {
         add(&quoted(&self.session.borrow(), place, &words, typeface), &[]);
         add(&glib::markup_escape_text(&why), &["body"]);
         add(
-            &format!("{}\n{}", han(pattern.example, 16, typeface), glib::markup_escape_text(pattern.example_meaning)),
+            &format!("{}\n{}", han(&pattern.example, 16, typeface), glib::markup_escape_text(&pattern.example_meaning)),
             &["dim-label"],
         );
         fold.set_child(Some(&body));
-        fold.set_expanded(open == Some(pattern.name));
+        fold.set_expanded(open == Some(pattern.name.as_str()));
         let this = Rc::downgrade(self);
         fold.connect_expanded_notify(move |fold| {
             let Some(this) = this.upgrade() else { return };
             let mut session = this.session.borrow_mut();
             if fold.is_expanded() {
-                session.pattern = Some((pattern.name, words.clone()));
+                session.pattern = Some((pattern.name.clone(), words.clone()));
             } else if session.pattern.as_ref().is_some_and(|(name, _)| *name == pattern.name) {
                 session.pattern = None;
             }

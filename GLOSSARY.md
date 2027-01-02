@@ -53,6 +53,10 @@ _Avoid_: Plugin, custom dictionary
 A construction found in the text by rule, without a Backend, such as 虽然…但是 or 把; shown with what it means and why it is used there. Linux only, so far.
 _Avoid_: Grammar point, rule
 
+**Grammar pack**:
+The Grammar patterns of some HSK levels, e.g. HSK 3–4. Each can be shown or not; all but the first are downloaded when turned on.
+_Avoid_: Grammar level, grammar dictionary
+
 **Translation**:
 A natural rendering of the whole text in the other language; a long text's is kept passage by passage.
 

@@ -13,6 +13,7 @@ use super::widgets::Choice;
 use super::{Shell, about, off_main, shortcut, spawn, widgets};
 use crate::app::{Change, open_url};
 use crate::dictionaries::{self, Installed};
+use crate::grammar;
 use crate::settings::Typeface;
 use crate::system::{self, Shortcut, Update};
 
@@ -37,6 +38,8 @@ pub struct SettingsPage {
     unknown_only: adw::SwitchRow,
     typeface: Rc<Choice<Typeface>>,
     explain: adw::SwitchRow,
+    /// A switch for each of `grammar::PACKS`, and whether it is being downloaded.
+    grammar: Vec<(adw::SwitchRow, Cell<bool>)>,
     folder: adw::ActionRow,
     dictionaries: adw::PreferencesGroup,
     dictionary_rows: RefCell<Vec<adw::ActionRow>>,
@@ -91,6 +94,10 @@ impl SettingsPage {
             "Asks for an Explanation with every Lookup, which takes longer and uses more of a plan or key",
         );
 
+        let about_grammar = "The patterns Kandong points out under a Translation, such as 虽然…但是. Turn off the levels you know. Higher ones are small downloads from GitHub, which then work offline.";
+        let grammar_group = group(&content, "Grammar", about_grammar);
+        let packs = grammar::PACKS.map(|(_, name)| (switch(&grammar_group, name, ""), Cell::default()));
+
         let workspace =
             group(&content, "Workspace", "Plain files, which you or an AI agent can edit. Changes apply to the next Lookup.");
         let folder = widgets::row("Folder", "");
@@ -128,8 +135,11 @@ impl SettingsPage {
         let days = Choice::new("Keep History For", "");
         history.add(&days.row);
 
-        let updates_group =
-            group(&content, "Updates", "Asks GitHub for the newest version, and says nothing about you or this computer.");
+        let updates_group = group(
+            &content,
+            "Updates",
+            "Asks GitHub for the newest version and the newest Grammar patterns, and says nothing about you or this computer.",
+        );
         let updates = switch(&updates_group, "Check for Updates Automatically", "");
         let version = widgets::row(&format!("Version {}", env!("CARGO_PKG_VERSION")), "");
         let check = widgets::button("Check Now");
@@ -162,6 +172,7 @@ impl SettingsPage {
             unknown_only,
             typeface,
             explain,
+            grammar: packs.into(),
             folder,
             dictionaries,
             dictionary_rows: RefCell::default(),
@@ -221,6 +232,14 @@ impl SettingsPage {
         switched(&self.unknown_only, |settings, on| settings.pinyin_for_unknown_only = on);
         switched(&self.explain, |settings, on| settings.always_explain = on);
         switched(&self.updates, |settings, on| settings.check_for_updates = on);
+
+        for (at, (row, _)) in self.grammar.iter().enumerate() {
+            row.connect_active_notify(clone!(
+                #[weak(rename_to = this)]
+                self,
+                move |row| this.show_grammar(at, row.is_active())
+            ));
+        }
 
         choose.connect_clicked(clone!(
             #[weak(rename_to = this)]
@@ -288,6 +307,7 @@ impl SettingsPage {
         self.unknown_only.set_subtitle(if settings.my_level > 0 { "" } else { "Needs My Level" });
         self.typeface.set([(Typeface::Kai, "LXGW WenKai"), (Typeface::System, "This computer’s own")], &settings.typeface);
         self.explain.set_active(settings.always_explain);
+        self.sync_grammar();
         self.folder.set_subtitle(&settings.workspace);
         self.updates.set_active(settings.check_for_updates);
         // One that isn't in the list can have been set in the file.
@@ -307,6 +327,49 @@ impl SettingsPage {
         spawn(async move {
             this.load_login().await;
             this.load_dictionaries().await;
+        });
+    }
+
+    fn sync_grammar(&self) {
+        let shown = self.shell.app.settings().grammar;
+        for ((id, _), (row, is_downloading)) in grammar::PACKS.iter().zip(&self.grammar) {
+            row.set_active(is_downloading.get() || shown.iter().any(|shown| shown == id));
+            row.set_sensitive(!is_downloading.get());
+            row.set_subtitle(&match grammar::count(id) {
+                _ if is_downloading.get() => "Downloading…".into(),
+                Some(count) => format!("{count} patterns"),
+                None => "Not downloaded".into(),
+            });
+        }
+    }
+
+    /// Shows the patterns of a pack or not, once it has been downloaded.
+    fn show_grammar(self: &Rc<Self>, at: usize, is_shown: bool) {
+        let (id, is_downloading) = (grammar::PACKS[at].0, &self.grammar[at].1);
+        let app = &self.shell.app;
+        if is_downloading.get() || app.settings().grammar.iter().any(|shown| shown == id) == is_shown {
+            return;
+        }
+        let set = move |app: &Rc<crate::app::App>| {
+            app.update_settings(|settings| {
+                settings.grammar.retain(|shown| shown != id);
+                settings.grammar.extend(is_shown.then(|| id.to_owned()));
+            });
+        };
+        if !is_shown || grammar::count(id).is_some() {
+            return set(app);
+        }
+        is_downloading.set(true);
+        self.sync_grammar();
+        let this = Rc::clone(self);
+        spawn(async move {
+            let result = off_main(move || grammar::download(id)).await;
+            this.grammar[at].1.set(false);
+            match result.unwrap_or_else(|| Err("The patterns weren’t downloaded.".into())) {
+                Ok(()) => set(&this.shell.app),
+                Err(error) => this.shell.toast(&error),
+            }
+            this.sync_grammar();
         });
     }
 

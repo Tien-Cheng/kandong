@@ -9,6 +9,7 @@ use futures_util::StreamExt;
 use gtk::{gio, glib};
 use kandong_core::analyzer::OfflineAnalyzer;
 use kandong_core::cedict::CeDict;
+use kandong_core::grammar::Grammar;
 use kandong_core::hsk::HskTable;
 use kandong_core::segmenter::JiebaSegmenter;
 
@@ -18,7 +19,7 @@ use crate::settings::{self, Settings};
 use crate::store::Store;
 use crate::window::{MainWindow, Tab};
 use crate::workspace::Workspace;
-use crate::{Open, data, dictionaries};
+use crate::{Open, data, dictionaries, grammar};
 
 /// What changed, so that only what shows it is drawn again.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,6 +39,8 @@ pub struct App {
     workspace: RefCell<Arc<Workspace>>,
     watcher: RefCell<Option<gio::FileMonitor>>,
     analyzer: Analyzer,
+    /// Loaded when first needed, and the packs it shows.
+    grammar: RefCell<Option<(Vec<String>, Rc<Grammar>)>>,
     listeners: RefCell<Vec<Listener>>,
     panel: OnceCell<Rc<Panel>>,
     window: OnceCell<Rc<MainWindow>>,
@@ -96,6 +99,7 @@ impl App {
             workspace: RefCell::new(workspace),
             watcher: RefCell::default(),
             analyzer: Analyzer::default(),
+            grammar: RefCell::default(),
             listeners: RefCell::default(),
             panel: OnceCell::new(),
             window: OnceCell::new(),
@@ -178,6 +182,23 @@ impl App {
 
     pub fn workspace(&self) -> Arc<Workspace> {
         Arc::clone(&self.workspace.borrow())
+    }
+
+    /// The Grammar patterns to look for.
+    pub fn grammar(&self) -> Rc<Grammar> {
+        let shown = self.settings.borrow().grammar.clone();
+        let mut loaded = self.grammar.borrow_mut();
+        if let Some((_, grammar)) = loaded.as_ref().filter(|(packs, _)| *packs == shown) {
+            return Rc::clone(grammar);
+        }
+        let grammar = Rc::new(grammar::load(&shown));
+        *loaded = Some((shown, Rc::clone(&grammar)));
+        grammar
+    }
+
+    /// Reads the packs again when they are next needed, as their files have changed.
+    pub fn reload_grammar(&self) {
+        self.grammar.take();
     }
 
     /// Waits for the dictionaries if they are still loading.

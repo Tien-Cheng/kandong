@@ -8,6 +8,7 @@ mod app;
 mod capture;
 mod dictionaries;
 mod engine;
+mod grammar;
 mod panel;
 mod reading;
 mod reuse;
