@@ -170,8 +170,13 @@ impl Panel {
         _ = self.scroller.request_scroll_to(0.0, 0.0, false, |_| {});
         _ = self.content.request_focus();
         let takes_focus = input.takes_focus;
+        let asked_from = input.lookup.as_ref().map_or(0, |lookup| lookup.selection.window);
         _ = context.run_window(move |window| {
             let window = HWND(window.as_raw());
+            if !frame::still_at(asked_from, window) {
+                eprintln!("The user has gone elsewhere, so the panel stays away");
+                return Message::Placed;
+            }
             frame::show(window);
             if takes_focus && !frame::focus(window) {
                 eprintln!("The panel didn't get the keyboard");
@@ -244,12 +249,13 @@ impl Component for Panel {
         _ = context.run_window(move |window| {
             let window = HWND(window.as_raw());
             kept.set(window);
-            frame::strip(window, move |event| {
+            let listens = frame::strip(window, move |event| {
                 _ = sender.send(match event {
                     Event::Left => Message::Left,
                     Event::Close => Message::Close,
                 });
             });
+            assert!(listens, "Windows wouldn't let the panel hear when it is left");
             Message::Placed
         });
         panel.open(context);

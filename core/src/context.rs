@@ -172,12 +172,40 @@ fn counted(c: char) -> Option<&'static str> {
     READINGS.get(&c).map(String::as_str)
 }
 
-/// Words the sentence is made of, and where in it we are.
+/// A run of text and the words it is made of, in order and with nothing left out.
+pub struct Sentence<'a> {
+    text: &'a str,
+    words: &'a [Word<'a>],
+    last_verb: Option<usize>,
+}
+
+impl<'a> Sentence<'a> {
+    pub fn new(text: &'a str, words: &'a [Word<'a>]) -> Self {
+        Self { text, words, last_verb: words.iter().rposition(|w| w.tag.starts_with('v') && w.text != "是") }
+    }
+
+    /// How each word reads, where what is around it says.
+    pub fn readings(&self) -> Vec<Option<&'static str>> {
+        let mut start = 0;
+        (0..self.words.len())
+            .map(|at| {
+                let (before, rest) = self.text.split_at(start);
+                start += self.words[at].text.len();
+                let after = &rest[self.words[at].text.len()..];
+                let place = Place { words: self.words, at, before, after, last_verb: self.last_verb };
+                reading(&place).or_else(|| word_reading(self.words, at))
+            })
+            .collect()
+    }
+}
+
+/// Where in a sentence we are.
 struct Place<'a> {
     words: &'a [Word<'a>],
     at: usize,
-    before: String,
-    after: String,
+    before: &'a str,
+    after: &'a str,
+    last_verb: Option<usize>,
 }
 
 impl Place<'_> {
@@ -224,7 +252,7 @@ impl Place<'_> {
 
     /// Any later word is a verb.
     fn verb_follows(&self) -> bool {
-        self.words[self.at + 1..].iter().any(|w| w.tag.starts_with('v') && w.text != "是")
+        self.last_verb.is_some_and(|verb| verb > self.at)
     }
 
     /// 慢慢, 一个一个: said twice.
@@ -243,16 +271,14 @@ fn has_tag(word: Word, tags: &[&str]) -> bool {
 const DEGREE: &str =
     "很 太 这么 那么 多 多么 真 最 更 不 挺 好 非常 特别 比较 有点 有点儿 够 越 越来越 还 不够 变 过 极 十分 稍 略 较";
 
-/// How the word at `at` reads, if it is one character whose reading depends on what is around it.
-pub fn reading(words: &[Word], at: usize) -> Option<&'static str> {
-    let mut chars = words[at].text.chars();
+/// How a word reads, if it is one character whose reading depends on what is around it.
+fn reading(p: &Place) -> Option<&'static str> {
+    let mut chars = p.words[p.at].text.chars();
     let c = chars.next()?;
     if chars.next().is_some() {
         return None;
     }
-    let text = |words: &[Word]| words.iter().map(|w| w.text).collect::<String>();
-    let p = Place { words, at, before: text(&words[..at]), after: text(&words[at + 1..]) };
-    special(c, &p).or_else(|| usual(c)).or_else(|| counted(c))
+    special(c, p).or_else(|| usual(c)).or_else(|| counted(c))
 }
 
 /// Where a character isn't read its usual way.
@@ -296,7 +322,7 @@ fn special(c: char, p: &Place) -> Option<&'static str> {
         '长' if p.precedes("得要命 得不得了 得离谱 得吓人 得多") => "cháng",
         '长' if p.precedes("得 大 高 出 满 胖 成 个 痘 着 草 在 痣 胡子 牙 肉 身体 到 期 于 势") && !p.precedes("长期 期") && !p.follows(DEGREE) => "zhǎng",
         '长' if p.follows("慢慢 越 会 能 自然 又") && p.precedes("了 越") && !p.ends() => "zhǎng",
-        '长' if p.precedes("了") && p.after.chars().count() > 2 && !p.follows(DEGREE) => "zhǎng",
+        '长' if p.precedes("了") && p.after.chars().nth(2).is_some() && !p.follows(DEGREE) => "zhǎng",
         '长' if p.follows("院 部 局 组 班 团 队 会 省 市 县 区 镇 村 州 舰 船 署 厅 科 处 司 社") => "zhǎng",
 
         // Again: 重说一遍.
@@ -413,7 +439,7 @@ fn special(c: char, p: &Place) -> Option<&'static str> {
 }
 
 /// How a longer word reads, for the few whose first reading in the dictionary is often wrong.
-pub fn word_reading(words: &[Word], at: usize) -> Option<&'static str> {
+fn word_reading(words: &[Word], at: usize) -> Option<&'static str> {
     match words[at].text {
         // Carrying something; 背着我 "behind my back" is bèi zhe.
         "背着" if !words.get(at + 1).is_some_and(|w| has_tag(*w, &["r"])) => Some("bēi zhe"),

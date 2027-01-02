@@ -73,7 +73,8 @@ fn download(url: &str) -> Result<Vec<u8>> {
 /// Never leaves half a file, which the next run would take for a whole one.
 fn save(path: &Path, contents: &[u8]) -> Result<()> {
     let mut partial = PathBuf::from(path);
-    partial.add_extension("partial");
+    // Each process has its own, as two worktrees or checks may fetch at once.
+    partial.add_extension(format!("{}.partial", std::process::id()));
     fs::write(&partial, contents)?;
     Ok(fs::rename(&partial, path)?)
 }

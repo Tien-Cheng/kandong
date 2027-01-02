@@ -3,7 +3,7 @@
 use jieba_rs::Jieba;
 
 use crate::cedict::CeDict;
-use crate::context::{self, Word};
+use crate::context::{self, Sentence, Word};
 use crate::hsk::HskTable;
 use crate::pinyin::Syllable;
 
@@ -58,12 +58,13 @@ impl Segmenter for JiebaSegmenter {
                 rest = after;
             }
         }
-        (0..words.len())
-            .map(|at| Token {
-                length: words[at].text.chars().count(),
-                syllables: context::reading(&words, at)
-                    .or_else(|| context::word_reading(&words, at))
-                    .map(|reading| reading.split(' ').map(Syllable::marked).collect()),
+        let readings = Sentence::new(&text, &words).readings();
+        words
+            .iter()
+            .zip(readings)
+            .map(|(word, reading)| Token {
+                length: word.text.chars().count(),
+                syllables: reading.map(|reading| reading.split(' ').map(Syllable::marked).collect()),
             })
             .collect()
     }
