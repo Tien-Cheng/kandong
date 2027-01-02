@@ -2,6 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
+pub use kandong_core::request::{ReadingMode, Task};
 use serde::{Deserialize, Serialize};
 
 use crate::secrets;
@@ -93,25 +94,6 @@ pub enum Vision {
     Auto,
     Yes,
     No,
-}
-
-/// How a Backend may change the dictionary's readings (多音字) for the context.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum ReadingMode {
-    Off,
-    /// The model picks one of the dictionary's readings for each word that has several.
-    Choose,
-    /// The model names any reading it thinks is wrong and gives the right one.
-    Free,
-}
-
-/// What a request is for, so a Backend can think harder for some jobs than others.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Task {
-    #[default]
-    Translate,
-    Explain,
 }
 
 /// How much a model thinks, per task: one of off, minimal, low, medium, high, xhigh, max, on, or ""

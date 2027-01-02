@@ -110,10 +110,10 @@ impl OfflineAnalysis {
         }
     }
 
-    /// Each word once, in reading order. One read two ways (还 hái, 还 huán) is there once per reading.
+    /// Each word once, in reading order. One read two ways (还 hái, 还 huán) appears once a reading.
     pub fn unique_words(&self) -> Vec<&Segment> {
         let mut seen = HashSet::new();
-        self.words().filter(|s| seen.insert((&s.text, s.pinyin().to_lowercase()))).collect()
+        self.words().filter(|word| seen.insert((&word.text, word.pinyin().to_lowercase()))).collect()
     }
 }
 

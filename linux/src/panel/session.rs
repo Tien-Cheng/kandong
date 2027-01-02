@@ -6,9 +6,9 @@ use gtk::glib;
 use kandong_core::analysis::{OfflineAnalysis, Segment};
 use kandong_core::chunker;
 use kandong_core::passages::{self, Passage};
-use kandong_core::prompts::Direction;
-use kandong_core::replies;
+use kandong_core::request::Direction;
 use kandong_core::text::{has_han, is_newline};
+use kandong_core::translated;
 
 use crate::ai;
 use crate::engine::is_mixed;
@@ -68,7 +68,7 @@ pub struct Part {
 impl Part {
     pub fn new(passage: Passage, reverse: bool) -> Self {
         let direction = if reverse { Direction::Reverse } else { Direction::Learn };
-        let needs_translation = replies::needs_translation(&passage.text, direction);
+        let needs_translation = translated::needs_translation(&passage.text, direction);
         let progress = if needs_translation { Progress::Waiting } else { Progress::Done };
         Self { passage, needs_translation, translation: String::new(), progress, explanation: Explanation::default() }
     }

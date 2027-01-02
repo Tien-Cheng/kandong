@@ -16,8 +16,9 @@ use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use kandong_core::prompts::Direction;
-use serde_json::Value;
+use kandong_core::replies::BadReply;
+use kandong_core::request::Direction;
+pub use kandong_core::request::Request;
 
 use crate::settings::{BackendConfig, Kind, ReadingMode, Task};
 
@@ -39,18 +40,10 @@ impl Cancel {
     }
 }
 
-/// One prompt to a Backend.
-#[derive(Clone, Debug, Default)]
-pub struct Request {
-    pub system: String,
-    pub user: String,
-    /// A PNG; only for a Backend whose `supports_images` said yes.
-    pub image: Option<Vec<u8>>,
-    /// When set, the reply must be one JSON object matching this JSON Schema.
-    pub schema: Option<Value>,
-    /// Roughly how many characters the reply will be.
-    pub expected_length: usize,
-    pub task: Task,
+impl From<BadReply> for Error {
+    fn from(BadReply(why): BadReply) -> Self {
+        Self::BadReply(why)
+    }
 }
 
 pub enum Progress<'a> {

@@ -12,7 +12,7 @@ use crate::segmenter::{Segmenter, Token};
 use crate::text::is_han;
 
 pub struct OfflineAnalyzer {
-    pub(crate) dict: CeDict,
+    pub dict: CeDict,
     hsk: HskTable,
     segmenter: Box<dyn Segmenter>,
 }

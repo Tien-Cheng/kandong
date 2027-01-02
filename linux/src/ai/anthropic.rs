@@ -198,8 +198,8 @@ impl Anthropic {
         };
         // Thinking counts towards the limit, so there is ample room when the model may think.
         let most = match options.thinking {
-            Thinking::Disabled | Thinking::BetweenTools => request.expected_length * 3 + 2048,
-            _ => (request.expected_length * 4 + 4096).max(16_384),
+            Thinking::Disabled | Thinking::BetweenTools => request.expected_reply_length * 3 + 2048,
+            _ => (request.expected_reply_length * 4 + 4096).max(16_384),
         };
         let mut body = json!({
             "model": model.id,
@@ -416,7 +416,7 @@ mod tests {
     }
 
     fn request() -> Request {
-        Request { system: "s".into(), user: "你好".into(), schema: Some(json!({"type": "object"})), ..Request::default() }
+        Request { system: "s".into(), user: "你好".into(), schema: Some(json!({"type": "object"})), ..Request::new("", "") }
     }
 
     fn ask(backend: &Anthropic, request: &Request) -> Result<Reply, Error> {
@@ -446,7 +446,7 @@ mod tests {
         let sent = &server.sent("/v1/messages")[0];
         assert!(sent.head.contains("x-api-key: sk-ant") && sent.head.contains("anthropic-version: 2023-06-01"));
         let expected = json!({
-            "model": "sees", "stream": true, "system": "s", "max_tokens": 2048, "thinking": {"type": "disabled"},
+            "model": "sees", "stream": true, "system": "s", "max_tokens": 500 * 3 + 2048, "thinking": {"type": "disabled"},
             "output_config": {"format": {"type": "json_schema", "schema": {"type": "object"}}},
             "messages": [{"role": "user", "content": [
                 {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "AQID"}},

@@ -9,7 +9,7 @@ use crate::settings::Task;
 /// stops, so this is a hard limit, with more time for longer texts.
 pub fn deadline(request: &Request) -> Duration {
     let base = if request.task == Task::Explain { 180 } else { 90 };
-    Duration::from_secs(base + request.expected_length as u64 / 20)
+    Duration::from_secs(base + request.expected_reply_length as u64 / 20)
 }
 
 pub fn timed_out(name: &str, limit: Duration) -> Error {

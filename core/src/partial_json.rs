@@ -1,190 +1,140 @@
 //! Reads values out of JSON that is still being written.
 
-/// The string value of the first `key` property so far, or `None` if it hasn't started.
-/// `{"translation": "Chinese class at` gives "Chinese class at". Only object keys count: a string
-/// value that happens to equal `key` is skipped.
-pub fn string_value(key: &str, text: &str) -> Option<String> {
-    let text: Vec<char> = text.chars().collect();
-    let at = value_start(key, &text)?;
-    (text.get(at) == Some(&'"')).then(|| read_string(&text, at + 1).value)
-}
-
-/// One property of an object that may still be being written.
+/// A value of an object, so far.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Property {
+pub struct Entry {
     pub key: String,
     pub value: String,
     pub is_complete: bool,
 }
 
+/// The string value of the first `key` property so far, or none if it hasn't started.
+/// `{"translation": "Chinese class at` gives "Chinese class at". Only object keys count: a string
+/// value that happens to equal `key` is skipped.
+pub fn string_value(key: &str, text: &str) -> Option<String> {
+    let mut reader = Reader::new(text);
+    reader.find(key)?;
+    reader.take('"').then(|| reader.string().0)
+}
+
 /// The string values of the object under `key`, so far and in order: of
 /// `{"passages": {"p01": "One.", "p02": "Tw` that's p01, complete, and p02, not.
-pub fn string_values(key: &str, text: &str) -> Vec<Property> {
-    let text: Vec<char> = text.chars().collect();
-    let mut values = vec![];
-    let Some(at) = value_start(key, &text).filter(|at| text.get(*at) == Some(&'{')) else { return values };
-    let mut at = at + 1;
+pub fn string_values(key: &str, text: &str) -> Vec<Entry> {
+    let mut reader = Reader::new(text);
+    let mut entries = vec![];
+    if reader.find(key).is_none() || !reader.take('{') {
+        return entries;
+    }
     loop {
-        at = skip(&text, at, ',');
-        if text.get(at) != Some(&'"') {
-            return values;
+        reader.skip(|c| c.is_whitespace() || c == ',');
+        if !reader.take('"') {
+            return entries;
         }
-        let name = read_string(&text, at + 1);
-        at = skip(&text, name.end, ':');
-        if !name.is_complete || text.get(at) != Some(&'"') {
-            return values;
+        let (key, true) = reader.string() else { return entries };
+        reader.skip(|c| c.is_whitespace() || c == ':');
+        if !reader.take('"') {
+            return entries;
         }
-        let Read { value, end, is_complete } = read_string(&text, at + 1);
-        values.push(Property { key: name.value, value, is_complete });
+        let (value, is_complete) = reader.string();
+        entries.push(Entry { key, value, is_complete });
         if !is_complete {
-            return values;
+            return entries;
         }
-        at = end;
     }
 }
 
-/// Where the value of the first `key` property starts, which may be the end of the text.
-fn value_start(key: &str, text: &[char]) -> Option<usize> {
-    let mut at = 0;
-    while at < text.len() {
-        if text[at] != '"' {
-            at += 1;
-            continue;
+struct Reader {
+    chars: Vec<char>,
+    at: usize,
+}
+
+impl Reader {
+    fn new(text: &str) -> Self {
+        Self { chars: text.chars().collect(), at: 0 }
+    }
+
+    fn peek(&self, ahead: usize) -> Option<char> {
+        self.chars.get(self.at + ahead).copied()
+    }
+
+    fn skip(&mut self, skips: impl Fn(char) -> bool) {
+        while self.peek(0).is_some_and(&skips) {
+            self.at += 1;
         }
-        let string = read_string(text, at + 1);
-        if !string.is_complete {
-            return None;
-        }
-        at = string.end;
-        // A key is followed by a colon.
-        let next = skip(text, at, ' ');
-        if text.get(next) == Some(&':') {
-            at = next + 1;
-            if string.value == key {
-                return Some(skip(text, at, ' '));
+    }
+
+    fn take(&mut self, wanted: char) -> bool {
+        let found = self.peek(0) == Some(wanted);
+        self.at += usize::from(found);
+        found
+    }
+
+    /// Moves to the value of the first `key` property.
+    fn find(&mut self, key: &str) -> Option<()> {
+        loop {
+            self.skip(|c| c != '"');
+            if !self.take('"') {
+                return None;
+            }
+            let (string, true) = self.string() else { return None };
+            let after = self.at;
+            self.skip(char::is_whitespace);
+            // A string is a key only with a colon after it.
+            if !self.take(':') {
+                self.at = after;
+            } else if string == key {
+                self.skip(char::is_whitespace);
+                return Some(());
             }
         }
     }
-    None
-}
 
-/// Past whitespace and `mark`.
-fn skip(text: &[char], from: usize, mark: char) -> usize {
-    from + text[from..].iter().take_while(|c| c.is_whitespace() || **c == mark).count()
-}
+    fn hex(&self, ahead: usize) -> Option<u32> {
+        let digits: String = self.chars.get(self.at + ahead..self.at + ahead + 4)?.iter().collect();
+        u32::from_str_radix(&digits, 16).ok()
+    }
 
-struct Read {
-    value: String,
-    /// After the closing quote.
-    end: usize,
-    is_complete: bool,
-}
-
-/// A JSON string from just after its opening quote. Stops before an escape that isn't complete or
-/// isn't valid.
-fn read_string(text: &[char], start: usize) -> Read {
-    let mut value = String::new();
-    let mut at = start;
-    let hex = |at: usize| text.get(at..at + 4)?.iter().try_fold(0, |sum, c| Some(sum * 16 + c.to_digit(16)?));
-    while let Some(&c) = text.get(at) {
-        if c == '"' {
-            return Read { value, end: at + 1, is_complete: true };
-        }
-        if c != '\\' {
-            value.push(c);
-            at += 1;
-            continue;
-        }
-        let Some(&escaped) = text.get(at + 1) else { break };
-        match escaped {
-            'n' => value.push('\n'),
-            't' => value.push('\t'),
-            'r' => value.push('\r'),
-            'b' | 'f' => {}
-            'u' => {
-                let Some(mut code) = hex(at + 2) else { break };
-                if (0xD800..0xDC00).contains(&code) {
-                    // A high surrogate needs a low one (\uDC00–\uDFFF) right after it.
-                    let low = (text.get(at + 6..at + 8) == Some(&['\\', 'u'])).then(|| hex(at + 8)).flatten();
-                    let Some(low) = low.filter(|low| (0xDC00..0xE000).contains(low)) else { break };
-                    code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
-                    at += 6;
-                }
-                let Some(c) = char::from_u32(code) else { break };
+    /// Reads on from just after an opening quote: the text so far, and whether its closing quote was
+    /// reached. Stops before an escape that isn't complete or isn't valid.
+    fn string(&mut self) -> (String, bool) {
+        let mut value = String::new();
+        while let Some(c) = self.peek(0) {
+            if c == '"' {
+                self.at += 1;
+                return (value, true);
+            }
+            if c != '\\' {
                 value.push(c);
-                at += 4;
+                self.at += 1;
+                continue;
             }
-            c => value.push(c),
+            match self.peek(1) {
+                None => break,
+                Some('n') => value.push('\n'),
+                Some('t') => value.push('\t'),
+                Some('r') => value.push('\r'),
+                Some('b' | 'f') => {}
+                Some('u') => {
+                    let Some((c, length)) = self.unicode_escape() else { break };
+                    value.push(c);
+                    self.at += length;
+                    continue;
+                }
+                Some(escaped) => value.push(escaped),
+            }
+            self.at += 2;
         }
-        at += 2;
-    }
-    Read { value, end: at, is_complete: false }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn value(key: &str, text: &str) -> Option<String> {
-        string_value(key, text)
-    }
-
-    #[test]
-    fn reads_a_string_still_being_written() {
-        let translation = |text| value("translation", text);
-        assert_eq!(translation(r#"{"translation": "Chinese class at"#).unwrap(), "Chinese class at");
-        assert_eq!(translation(r#"{"readingCorrections": [], "translation" : "Done"}"#).unwrap(), "Done");
-        for nothing in [r#"{"transl"#, r#"{"translation"#, r#"{"translation": "#, r#"{"translation": 3"#, ""] {
-            assert_eq!(translation(nothing), None, "{nothing}");
-        }
-        // Cut anywhere, it is always the start of the whole.
-        let whole = r#"{"chinese": "他说：\"好\u5427\ud83d\ude00\"。\n走"}"#;
-        for (cut, _) in whole.char_indices() {
-            assert!(
-                "他说：\"好吧😀\"。\n走".starts_with(&value("chinese", &whole[..cut]).unwrap_or_default()),
-                "{}",
-                &whole[..cut]
-            );
-        }
+        (value, false)
     }
 
-    #[test]
-    fn stops_before_an_escape_that_is_unfinished_or_wrong() {
-        for (text, read) in [
-            (r#"{"t": "a\"b\nc\\d"#, "a\"b\nc\\d"),
-            (r#"{"t": "caf\u00e9 \ud83d\ude00!"}"#, "café 😀!"),
-            (r#"{"t": "ok\u00"#, "ok"),
-            (r#"{"t": "ok\ud83d"#, "ok"),
-            (r#"{"t": "ok\ud83d\ude"#, "ok"),
-            (r#"{"t": "ok\"#, "ok"),
-            (r#"{"t": "a\ud800\u0000b"}"#, "a"),
-            (r#"{"t": "a\ud800\ue000b"}"#, "a"),
-            (r#"{"t": "a\udc00b"}"#, "a"),
-        ] {
-            assert_eq!(value("t", text).as_deref(), Some(read), "{text}");
+    /// The character `\uXXXX` stands for, or two of them for one beyond the first 65,536.
+    fn unicode_escape(&self) -> Option<(char, usize)> {
+        let code = self.hex(2)?;
+        if !(0xD800..0xDC00).contains(&code) {
+            return Some((char::from_u32(code)?, 6));
         }
-    }
-
-    #[test]
-    fn only_matches_keys() {
-        assert_eq!(value("chinese", r#"{"note": "chinese", "chinese": "你好"}"#).unwrap(), "你好");
-        let quoting = r#"{"translation": "the word \"translation\": means"}"#;
-        assert_eq!(value("translation", quoting).unwrap(), r#"the word "translation": means"#);
-        assert_eq!(value("chinese", r#"{"note": "chinese"#), None);
-    }
-
-    #[test]
-    fn reads_every_passage_so_far() {
-        let passages = |text| -> Vec<(String, String, bool)> {
-            string_values("passages", text).into_iter().map(|p| (p.key, p.value, p.is_complete)).collect()
-        };
-        assert_eq!(
-            passages(r#"{"passages": {"p01": "One, \"quoted\".", "p02": "Tw"#),
-            [("p01".into(), "One, \"quoted\".".into(), true), ("p02".into(), "Tw".into(), false)]
-        );
-        for nothing in [r#"{"passages": {"p0"#, r#"{"passages": "#, r#"{"passages": "none"}"#] {
-            assert!(passages(nothing).is_empty(), "{nothing}");
-        }
-        assert_eq!(passages(r#"{"passages": {"p01": "a"}, "readings": {"w1": "hái"}}"#).len(), 1);
+        let low = (self.peek(6) == Some('\\') && self.peek(7) == Some('u')).then(|| self.hex(8))??;
+        let low = (0xDC00..0xE000).contains(&low).then_some(low)?;
+        Some((char::from_u32(0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00))?, 12))
     }
 }

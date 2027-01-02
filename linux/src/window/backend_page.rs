@@ -8,7 +8,7 @@ use adw::prelude::*;
 use gtk::glib;
 use gtk::glib::BoxedAnyObject;
 use gtk::glib::clone;
-use kandong_core::prompts::Direction;
+use kandong_core::request::Direction;
 
 use super::ai::{self as section, Ai, USAGE};
 use super::widgets::Choice;
@@ -205,8 +205,8 @@ impl BackendPage {
             let request = Request {
                 system: "Translate to English. Reply with the translation only.".into(),
                 user: "你好，世界".into(),
-                expected_length: 12,
-                ..Request::default()
+                expected_reply_length: 12,
+                ..Request::new("", "")
             };
             let backend = ai::backend(&config);
             let Some(translator) = backend.translator() else {

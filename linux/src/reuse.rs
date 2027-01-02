@@ -303,7 +303,7 @@ mod tests {
     }
 
     fn request(user: &str) -> Request {
-        Request { system: "s".into(), user: user.into(), ..Default::default() }
+        Request::new("s", user)
     }
 
     impl Test {

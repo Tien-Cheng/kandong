@@ -194,7 +194,7 @@ impl OpenAi {
             "off" => Some("none".to_owned()),
             level => Some(level.to_owned()),
         };
-        let max_tokens = (wont_think && request.image.is_none()).then_some(request.expected_length * 3 + 2048);
+        let max_tokens = (wont_think && request.image.is_none()).then_some(request.expected_reply_length * 3 + 2048);
         Options { use_schema: request.schema.is_some(), effort, max_tokens }
     }
 
@@ -361,7 +361,7 @@ impl Backend for OpenAi {
         let model = self.model().ok()?;
         let context = lmstudio::models(self.client().ok()?).ok()?.into_iter().find(|m| m.id == model)?.context?;
         // And some for the chat template.
-        let needed = tokens(&request.system) + tokens(&request.user) + request.expected_length + 128;
+        let needed = tokens(&request.system) + tokens(&request.user) + request.expected_reply_length + 128;
         Some(needed as u64 <= context)
     }
 
@@ -449,7 +449,7 @@ mod tests {
     }
 
     fn request() -> Request {
-        Request { system: "s".into(), user: "你好".into(), schema: Some(json!({"type": "object"})), ..Request::default() }
+        Request { system: "s".into(), user: "你好".into(), schema: Some(json!({"type": "object"})), ..Request::new("", "") }
     }
 
     /// The reply, and what was shown on the way; "…" is thinking.
@@ -577,7 +577,7 @@ mod tests {
         assert_eq!(sent[1]["messages"][1]["content"][1]["image_url"]["url"], "data:image/png;base64,AQID");
         assert!(sent[2].get("reasoning_effort").is_none() && sent[2]["max_tokens"].is_u64(), "it can't think");
 
-        let long = |n: usize| Request { user: "字".repeat(n), expected_length: 300, ..Request::default() };
+        let long = |n: usize| Request { user: "字".repeat(n), expected_reply_length: 300, ..Request::new("", "") };
         assert_eq!((first.fits(&long(500)), first.fits(&long(600))), (Some(true), Some(false)));
         assert_eq!(plain.fits(&long(600)), None, "it isn't loaded");
     }

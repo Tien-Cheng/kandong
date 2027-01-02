@@ -8,14 +8,14 @@ use std::time::{Duration, Instant};
 use kandong_core::analysis::OfflineAnalysis;
 use kandong_core::analyzer::OfflineAnalyzer;
 use kandong_core::passages::{self, Passage};
-use kandong_core::prompts::{self, Direction, Prompt, Readings};
-use kandong_core::replies::{self, Correction};
+use kandong_core::prompts::{self, Steering};
+use kandong_core::replies::{self, ReadingCorrection, ReadingsReply};
+use kandong_core::request::{Direction, ReadingMode, Request};
 use kandong_core::text::{graphemes, has_han};
-use kandong_core::{chunker, partial_json};
+use kandong_core::{chunker, partial_json, translated};
 
-use crate::ai::{Backend, Cancel, Error, Progress, Request, Translator};
-use crate::settings::{ReadingMode, Task};
-use crate::workspace::Workspace;
+use crate::ai::{Backend, Cancel, Error, Progress, Translator};
+use crate::workspace::{Term, Workspace};
 
 /// What has arrived is shown this often: each time reads the whole reply again and redraws the panel,
 /// and a fast Backend sends hundreds of pieces a second.
@@ -70,6 +70,10 @@ impl Engine {
         if passages.is_empty() { self.analyzer.analyze(text) } else { self.analyzer.analyze_passages(&passages, text) }
     }
 
+    fn steering<'s>(&'s self, context: &'s str, terms: &'s [Term]) -> Steering<'s> {
+        Steering { context, terms, dict: &self.analyzer.dict }
+    }
+
     /// Chinese → English. `analysis` is `offline`'s. `have` is what earlier tries translated, by
     /// `Passage::id`: only the rest is asked for, and the answer has both. With `have`, `analysis` can be
     /// the earlier answer's, which keeps the readings corrected then.
@@ -94,7 +98,7 @@ impl Engine {
         let parts = asking.learn(analysis, on_event)?;
         let mut answer = Answer { translation: join(&parts, " ", None), analysis: analysis.clone(), ..Default::default() };
         for (_, reply) in &parts {
-            asking.apply(reply, &mut answer.analysis);
+            asking.apply(&reply.readings, &mut answer.analysis);
         }
         Ok(answer)
     }
@@ -139,7 +143,7 @@ impl Engine {
         on_event: &mut dyn FnMut(Event),
     ) -> Result<Answer, Error> {
         let simplified = |text: &str| self.analyzer.analyze(text).segments.into_iter().map(|s| s.text).collect::<String>();
-        let needs = |p: &&Passage| replies::needs_translation(&p.text, direction);
+        let needs = |p: &&Passage| translated::needs_translation(&p.text, direction);
         let wanted: Vec<&Passage> = all.iter().filter(needs).filter(|p| !have.contains_key(&p.id)).collect();
         let sent: Vec<String> =
             if all.is_empty() { vec![simplified(text)] } else { wanted.iter().map(|p| simplified(&p.text)).collect() };
@@ -201,7 +205,7 @@ impl Engine {
         let request = |text: &str, translation: &str| {
             let words = if self.analyzer.has_add_ons() { self.analyzer.analyze(text) } else { OfflineAnalysis::default() };
             let terms = self.workspace.matching_terms(text);
-            to_request(prompts::explain(text, translation, &context, &terms, &words.unique_words()), Task::Explain)
+            prompts::explain(text, Some(translation), self.steering(&context, &terms), words.unique_words())
         };
         let mut waiting = vec![chinese.to_owned()];
         if asking.fits(&request(chinese, translation))? == Some(false) {
@@ -217,7 +221,7 @@ impl Engine {
         while let Some(part) = waiting.pop() {
             let total = done.len() + 1 + waiting.len();
             let so_far = |done: &[String], current: &str| {
-                let current = replies::unfenced(&replies::visible(current));
+                let current = replies::unfenced(&replies::visible_text(current));
                 let texts = done.iter().map(String::as_str).chain(Some(current.as_str()).filter(|text| !text.is_empty()));
                 if total == 1 {
                     return texts.collect::<String>();
@@ -229,9 +233,9 @@ impl Engine {
             let (reply, result) = asking.ask(&request, &mut |_| {}, &mut |reply, _| on_text(&so_far(&done, reply)));
             match result {
                 Ok(()) => {
-                    backend.accept(&request, !replies::visible(&reply).is_empty());
+                    backend.accept(&request, !replies::visible_text(&reply).is_empty());
                     on_text(&so_far(&done, &reply));
-                    done.push(replies::unfenced(&replies::visible(&reply)));
+                    done.push(replies::unfenced(&replies::visible_text(&reply)));
                     if waiting.is_empty() {
                         return Ok(so_far(&done, ""));
                     }
@@ -250,9 +254,9 @@ impl Engine {
 
     /// The text in a picture, for a Backend that reads images.
     pub fn transcribe(&self, png: &[u8], backend: &dyn Backend, cancel: &Cancel) -> Result<String, Error> {
-        let request = Request { image: Some(png.to_vec()), ..to_request(prompts::transcribe(), Task::Translate) };
+        let request = prompts::transcribe(png.to_vec());
         let (reply, result) = Asking::new(self, backend, cancel, Direction::Learn).ask(&request, &mut |_| {}, &mut |_, _| {});
-        result.map(|()| replies::visible(&reply))
+        result.map(|()| replies::visible_text(&reply))
     }
 }
 
@@ -273,12 +277,7 @@ fn joined(all: &[Passage], texts: &BTreeMap<i64, String>) -> String {
 /// Chinese mixed with English worth translating, which the user may want either way: read as it is,
 /// or said all in Chinese. URLs, @mentions and numbers aren't worth translating.
 pub fn is_mixed(text: &str) -> bool {
-    has_han(text) && replies::needs_translation(text, Direction::Reverse)
-}
-
-fn to_request(prompt: Prompt, task: Task) -> Request {
-    let Prompt { system, user, schema, expected_length } = prompt;
-    Request { system, user, image: None, schema, expected_length, task }
+    has_han(text) && translated::needs_translation(text, Direction::Reverse)
 }
 
 /// Two smaller parts of a text to explain, or `None` if it can't get smaller.
@@ -304,8 +303,30 @@ fn balanced_middle(units: &[&str]) -> usize {
     half.map_or(units.len() / 2, |at| (at + 1).clamp(1, units.len() - 1))
 }
 
+/// The reply for a text, either way.
+struct Reply {
+    translation: String,
+    note: String,
+    readings: ReadingsReply,
+}
+
+impl Reply {
+    fn read(reply: &str, direction: Direction) -> Result<Self, Error> {
+        Ok(match direction {
+            Direction::Learn => {
+                let reply = replies::learn(reply)?;
+                Self { translation: reply.translation, note: String::new(), readings: reply.readings }
+            }
+            Direction::Reverse => {
+                let reply = replies::reverse(reply)?;
+                Self { translation: reply.chinese, note: reply.note, readings: ReadingsReply::default() }
+            }
+        })
+    }
+}
+
 /// A part of a text that was sent by itself, and the reply to it.
-type Part = (String, replies::Reply);
+type Part = (String, Reply);
 
 /// The replies for consecutive parts, keeping the source's line breaks between them, then the part
 /// still coming in.
@@ -342,18 +363,14 @@ struct Asking<'a> {
     backend: &'a dyn Backend,
     cancel: &'a Cancel,
     direction: Direction,
-    readings: Readings,
+    readings: ReadingMode,
 }
 
 type OnEvent<'e> = &'e mut dyn FnMut(Event);
 
 impl<'a> Asking<'a> {
     fn new(engine: &'a Engine, backend: &'a dyn Backend, cancel: &'a Cancel, direction: Direction) -> Self {
-        let readings = match backend.reading_mode() {
-            ReadingMode::Off => Readings::Off,
-            ReadingMode::Choose => Readings::Choose,
-            ReadingMode::Free => Readings::Free,
-        };
+        let readings = backend.reading_mode();
         Self { engine, backend, cancel, direction, readings }
     }
 
@@ -365,7 +382,7 @@ impl<'a> Asking<'a> {
             steps.push(Step { asks_for_readings: false, context: context.clone() });
         }
         if graphemes(&context).len() > SHORT_CONTEXT {
-            steps.push(Step { asks_for_readings: false, context: prompts::trimmed(&context, SHORT_CONTEXT) });
+            steps.push(Step { asks_for_readings: false, context: prompts::trimmed_context(&context, SHORT_CONTEXT) });
         }
         steps
     }
@@ -408,16 +425,17 @@ impl<'a> Asking<'a> {
 
     fn learn(&self, analysis: &OfflineAnalysis, on_event: OnEvent) -> Result<Vec<Part>, Error> {
         let prompt = |part: &str, preceding: Option<&str>, step: &Step| {
-            let readings = if step.asks_for_readings { self.readings } else { Readings::Off };
+            let readings = if step.asks_for_readings { self.readings } else { ReadingMode::Off };
             let terms = self.engine.workspace.matching_terms(part);
-            prompts::learn(part, analysis, &step.context, &terms, readings, preceding)
+            prompts::learn(part, analysis, self.engine.steering(&step.context, &terms), readings, preceding)
         };
-        self.whole_or_parts(&analysis.source, &self.steps(self.readings != Readings::Off), &prompt, on_event)
+        self.whole_or_parts(&analysis.source, &self.steps(self.readings != ReadingMode::Off), &prompt, on_event)
     }
 
     fn reverse(&self, text: &str, on_event: OnEvent) -> Result<Vec<Part>, Error> {
         let prompt = |part: &str, preceding: Option<&str>, step: &Step| {
-            prompts::reverse(part, &step.context, &self.engine.workspace.matching_terms(part), preceding)
+            let terms = self.engine.workspace.matching_terms(part);
+            prompts::reverse(part, self.engine.steering(&step.context, &terms), preceding)
         };
         self.whole_or_parts(text, &self.steps(false), &prompt, on_event)
     }
@@ -429,13 +447,13 @@ impl<'a> Asking<'a> {
         &self,
         text: &str,
         steps: &[Step],
-        prompt: &dyn Fn(&str, Option<&str>, &Step) -> Prompt,
+        prompt: &dyn Fn(&str, Option<&str>, &Step) -> Request,
         on_event: OnEvent,
     ) -> Result<Vec<Part>, Error> {
         let mut parts = Parts { asking: self, prompt, step: &steps[steps.len() - 1], done: vec![], on_event };
         let mut failure = Error::ContextTooLong;
         for step in steps {
-            let request = to_request(prompt(text, None, step), Task::Translate);
+            let request = prompt(text, None, step);
             if self.fits(&request)? == Some(false) {
                 continue;
             }
@@ -450,8 +468,7 @@ impl<'a> Asking<'a> {
                 result => return result.map(|()| parts.done),
             }
         }
-        let fits =
-            |part: &str, preceding: Option<&str>| self.fits(&to_request(prompt(part, preceding, parts.step), Task::Translate));
+        let fits = |part: &str, preceding: Option<&str>| self.fits(&prompt(part, preceding, parts.step));
         let sentences = chunker::sentences(text);
         if failure == Error::Untranslated || fits(text, None)?.is_none() {
             // The Backend already failed on the whole text, so start from its halves.
@@ -468,19 +485,18 @@ impl<'a> Asking<'a> {
 
     /// Takes only the kind of answer the Backend's mode asks for: a server that ignores the schema can't
     /// slip free corrections past Choose or Off.
-    fn apply(&self, reply: &replies::Reply, analysis: &mut OfflineAnalysis) {
+    fn apply(&self, reply: &ReadingsReply, analysis: &mut OfflineAnalysis) {
         match self.readings {
-            Readings::Off => {}
-            Readings::Choose => self.engine.analyzer.apply_choices(reply, analysis),
-            Readings::Free => self.engine.analyzer.apply_corrections(&reply.corrections, analysis),
+            ReadingMode::Off => {}
+            ReadingMode::Choose => self.engine.analyzer.apply_choices(reply, analysis),
+            ReadingMode::Free => self.engine.analyzer.apply_corrections(&reply.corrections, analysis),
         }
     }
 
     /// Asks how `part` of `analysis`, which means `english`, reads in context. Nothing is asked when the
     /// mode is Off, no word has more than one reading or the request doesn't fit.
     fn read_in_context(&self, part: &OfflineAnalysis, english: &str, analysis: &mut OfflineAnalysis) -> Result<(), Error> {
-        let Some(prompt) = prompts::readings(part, english, self.readings) else { return Ok(()) };
-        let request = to_request(prompt, Task::Translate);
+        let Some(request) = prompts::readings(part, english, self.readings) else { return Ok(()) };
         if self.fits(&request)? == Some(false) {
             return Ok(());
         }
@@ -489,8 +505,8 @@ impl<'a> Asking<'a> {
             Err(Error::ContextTooLong) => return Ok(()),
             result => result?,
         }
-        let parsed = replies::parse_readings(&reply).map_err(Error::BadReply)?;
-        self.backend.accept(&request, replies::answers_readings(&reply, request.schema.as_ref()));
+        let parsed = replies::readings(&reply)?;
+        self.backend.accept(&request, replies::answers_readings(&reply, &request));
         self.apply(&parsed, analysis);
         Ok(())
     }
@@ -506,14 +522,14 @@ impl<'a> Asking<'a> {
         let all: Vec<Passage> = analysis.passages.iter().map(|p| p.passage.clone()).collect();
         // A Choose Backend is asked for readings afterwards: asked for both at once, small models copy
         // long Chinese instead of translating it, and take several times as long.
-        let steps = self.steps(self.readings == Readings::Free);
+        let steps = self.steps(self.readings == ReadingMode::Free);
         let mut long = LongText::new(self, &all, have, steps, analysis);
         long.translate(on_event)?;
         let LongText { texts, corrections, error, .. } = long;
         let mut analysis = analysis.clone();
-        if self.readings == Readings::Free {
+        if self.readings == ReadingMode::Free {
             self.engine.analyzer.apply_corrections(&corrections, &mut analysis);
-        } else if self.readings == Readings::Choose && !matches!(error, Some(Error::Failed(_))) {
+        } else if self.readings == ReadingMode::Choose && !matches!(error, Some(Error::Failed(_))) {
             // An analysis with corrections is an earlier answer's, and what it had then has been read.
             let is_earlier = analysis.segments.iter().any(|s| s.reading_corrected);
             let translated = |p: &&Passage| texts.contains_key(&p.id) && !(is_earlier && have.contains_key(&p.id));
@@ -543,13 +559,13 @@ impl<'a> Asking<'a> {
 
 /// A Passage with nothing to translate (a URL, say) stands for itself; another is missing.
 fn kept_as_it_is(passage: &Passage, direction: Direction) -> String {
-    if replies::needs_translation(&passage.text, direction) { String::new() } else { passage.text.clone() }
+    if translated::needs_translation(&passage.text, direction) { String::new() } else { passage.text.clone() }
 }
 
 /// A short text, or one Passage, on its way through the Backend.
 struct Parts<'a, 'e> {
     asking: &'a Asking<'a>,
-    prompt: &'a dyn Fn(&str, Option<&str>, &Step) -> Prompt,
+    prompt: &'a dyn Fn(&str, Option<&str>, &Step) -> Request,
     step: &'a Step,
     done: Vec<Part>,
     on_event: OnEvent<'e>,
@@ -571,21 +587,21 @@ impl Parts<'_, '_> {
         let field = if direction == Direction::Learn { "translation" } else { "chinese" };
         let done = &self.done;
         let (reply, result) = self.asking.ask(request, self.on_event, &mut |reply, on_event| {
-            if let Some(current) = partial_json::string_value(field, &replies::visible(reply)) {
+            if let Some(current) = partial_json::string_value(field, &replies::visible_text(reply)) {
                 on_event(Event::Translation(join(done, separator, Some(&current))));
             }
         });
         result?;
-        let parsed = replies::parse(&reply, direction).map_err(Error::BadReply)?;
+        let parsed = Reply::read(&reply, direction)?;
         let is_untranslated = match direction {
-            Direction::Learn => replies::is_untranslated(&parsed.translation, part),
-            Direction::Reverse => !has_han(&parsed.translation) && replies::needs_translation(part, direction),
+            Direction::Learn => translated::is_untranslated(&parsed.translation, part),
+            Direction::Reverse => !has_han(&parsed.translation) && translated::needs_translation(part, direction),
         };
         if is_untranslated {
             return Err(Error::Untranslated);
         }
-        let is_keepable = replies::is_keepable(&parsed.translation, part, direction)
-            && replies::answers_readings(&reply, request.schema.as_ref());
+        let is_keepable =
+            translated::is_keepable(&parsed.translation, part, direction) && replies::answers_readings(&reply, request);
         self.asking.backend.accept(request, is_keepable);
         self.done.push((part.to_owned(), parsed));
         self.show(None);
@@ -595,7 +611,7 @@ impl Parts<'_, '_> {
     /// Sends one part, in halves if it still doesn't fit or comes back untranslated.
     fn send(&mut self, units: Vec<String>, preceding: Option<String>) -> Result<(), Error> {
         let part = units.concat();
-        let request = to_request((self.prompt)(&part, preceding.as_deref(), self.step), Task::Translate);
+        let request = (self.prompt)(&part, preceding.as_deref(), self.step);
         match self.ask(&part, &request) {
             Err(error @ (Error::ContextTooLong | Error::Untranslated)) => self.split(units, preceding, error),
             result => result,
@@ -627,7 +643,7 @@ struct LongText<'a> {
 
     texts: BTreeMap<i64, String>,
     note: String,
-    corrections: Vec<Correction>,
+    corrections: Vec<ReadingCorrection>,
     error: Option<Error>,
 
     /// When the last request was sent, and whether any of a reply came.
@@ -646,7 +662,7 @@ impl<'a> LongText<'a> {
         steps: Vec<Step>,
         analysis: &'a OfflineAnalysis,
     ) -> Self {
-        let wanted = |p: &&Passage| replies::needs_translation(&p.text, asking.direction) && !have.contains_key(&p.id);
+        let wanted = |p: &&Passage| translated::needs_translation(&p.text, asking.direction) && !have.contains_key(&p.id);
         Self {
             asking,
             all,
@@ -760,14 +776,14 @@ impl<'a> LongText<'a> {
         let preceding = self.all.iter().rfind(|p| p.id < batch[0].id).map(|p| p.text.as_str());
         let text = batch.iter().map(|p| p.text.as_str()).collect::<Vec<_>>().join("\n");
         let terms = self.asking.engine.workspace.matching_terms(&text);
-        let prompt = match self.asking.direction {
+        let steering = self.asking.engine.steering(&step.context, &terms);
+        match self.asking.direction {
             Direction::Learn => {
                 let asks = step.asks_for_readings;
-                prompts::learn_passages(batch, count, self.analysis, &step.context, &terms, asks, preceding)
+                prompts::learn_passages(batch, count, self.analysis, steering, asks, preceding)
             }
-            Direction::Reverse => prompts::reverse_passages(batch, count, &step.context, &terms, preceding),
-        };
-        to_request(prompt, Task::Translate)
+            Direction::Reverse => prompts::reverse_passages(batch, count, steering, preceding),
+        }
     }
 
     /// The largest consecutive batches that fit.
@@ -832,8 +848,8 @@ impl<'a> LongText<'a> {
     /// Sends one batch and keeps the Passages it translated; fails with what stopped it from finishing.
     fn ask(&mut self, batch: &[Passage], request: &Request, on_event: OnEvent) -> Result<(), Error> {
         let (asking, direction, count) = (self.asking, self.asking.direction, self.all.len());
-        let named = |key: &str| batch.iter().find(|p| prompts::key(p, count) == key);
-        let so_far = |reply: &str| partial_json::string_values(prompts::passages_key(direction), &replies::visible(reply));
+        let named = |key: &str| batch.iter().find(|p| prompts::passage_key(p, count) == key);
+        let so_far = |reply: &str| partial_json::string_values(prompts::passages_key(direction), &replies::visible_text(reply));
         let (reply, result) = asking.ask(request, on_event, &mut |reply, on_event| {
             let (mut texts, mut writing) = (self.texts.clone(), None);
             for property in so_far(reply).iter().filter(|property| !property.value.is_empty()) {
@@ -848,16 +864,16 @@ impl<'a> LongText<'a> {
         if result == Err(Error::Cancelled) {
             return result;
         }
-        let parsed = result.and_then(|()| replies::parse_passages(&reply, direction).map_err(Error::BadReply));
+        let parsed = result.and_then(|()| replies::passages(&reply, direction).map_err(Error::from));
         let texts = match &parsed {
-            Ok(parsed) => parsed.passages.clone(),
+            Ok(parsed) => parsed.texts.clone(),
             // Cut off or malformed: the Passages it did finish still count.
             Err(_) => so_far(&reply).into_iter().filter(|p| p.is_complete).map(|p| (p.key, p.value)).collect(),
         };
         for (key, text) in &texts {
             let (Some(passage), text) = (named(key), unmarked(text)) else { continue };
             let is_good = match direction {
-                Direction::Learn => !replies::is_untranslated(text, &passage.text),
+                Direction::Learn => !translated::is_untranslated(text, &passage.text),
                 Direction::Reverse => has_han(text),
             };
             if !text.is_empty() && is_good {
@@ -868,8 +884,8 @@ impl<'a> LongText<'a> {
         let parsed = parsed?;
         // Only one that translated all it was asked for; what is missing is asked for again.
         if self.missing(batch).is_empty() {
-            let is_keepable = |p: &Passage| replies::is_keepable(&self.texts[&p.id], &p.text, direction);
-            let has_readings = replies::answers_readings(&reply, request.schema.as_ref());
+            let is_keepable = |p: &Passage| translated::is_keepable(&self.texts[&p.id], &p.text, direction);
+            let has_readings = replies::answers_readings(&reply, request);
             asking.backend.accept(request, has_readings && batch.iter().all(is_keepable));
         }
         self.corrections.extend(parsed.corrections);
@@ -991,7 +1007,7 @@ mod tests {
         fn models(&self) -> Result<Vec<Model>, Error> {
             Ok(vec![])
         }
-        fn identity(&self, _: Task) -> Option<String> {
+        fn identity(&self, _: kandong_core::request::Task) -> Option<String> {
             Some("model".into())
         }
         fn ask(&self, request: &Request, _: &Cancel, on_progress: &mut dyn FnMut(Progress)) -> Result<Reply, Error> {

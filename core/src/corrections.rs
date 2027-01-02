@@ -7,14 +7,14 @@ use unicode_normalization::UnicodeNormalization;
 use crate::analysis::{OfflineAnalysis, Segment};
 use crate::analyzer::OfflineAnalyzer;
 use crate::pinyin::{self, Syllable};
-use crate::replies::{Correction, Reply, is_same_reading};
+use crate::replies::{ReadingCorrection, ReadingsReply, is_same_reading};
 
 impl OfflineAnalyzer {
-    /// Uses the readings chosen for words with more than one (by `Choice::key`). Only the dictionary's
+    /// Uses the readings chosen for words with more than one (by `ReadingChoice::key`). Only the dictionary's
     /// own are taken, so a Backend that ignores the schema can't make one up.
-    pub fn apply_choices(&self, reply: &Reply, analysis: &mut OfflineAnalysis) {
+    pub fn apply_choices(&self, reply: &ReadingsReply, analysis: &mut OfflineAnalysis) {
         for word in analysis.segments.iter_mut().filter(|s| s.is_word()) {
-            let Some(reading) = reply.readings.get(&format!("w{}", word.id)) else { continue };
+            let Some(reading) = reply.chosen.get(&format!("w{}", word.id)) else { continue };
             if is_same_reading(reading, &word.pinyin()) {
                 continue;
             }
@@ -25,7 +25,7 @@ impl OfflineAnalyzer {
 
     /// Replaces readings the Backend says are wrong. A correction for one place (还#3) changes only that
     /// one, and wins there over one for the word.
-    pub fn apply_corrections(&self, corrections: &[Correction], analysis: &mut OfflineAnalysis) {
+    pub fn apply_corrections(&self, corrections: &[ReadingCorrection], analysis: &mut OfflineAnalysis) {
         let labelled: HashSet<i64> = corrections.iter().filter_map(|c| c.target().1).collect();
         for correction in corrections {
             let (text, id) = correction.target();
@@ -123,8 +123,10 @@ mod tests {
         let first = readings(&before, "还")[0].clone();
         let other = if first == "hái" { "huán" } else { "hái" };
         let corrected = |corrections: &[(&str, &str)]| {
-            let corrections: Vec<Correction> =
-                corrections.iter().map(|(word, pinyin)| Correction { word: (*word).into(), pinyin: (*pinyin).into() }).collect();
+            let corrections: Vec<ReadingCorrection> = corrections
+                .iter()
+                .map(|(word, pinyin)| ReadingCorrection { word: (*word).into(), pinyin: (*pinyin).into() })
+                .collect();
             let mut after = before.clone();
             analyzer.apply_corrections(&corrections, &mut after);
             after
@@ -150,8 +152,10 @@ mod tests {
         let (key, other) = ("w0".to_owned(), before.segments[0].alternative_readings[0].clone());
         let choose = |reading: &str| {
             let mut after = before.clone();
-            analyzer
-                .apply_choices(&Reply { readings: [(key.clone(), reading.to_owned())].into(), ..Default::default() }, &mut after);
+            analyzer.apply_choices(
+                &ReadingsReply { chosen: [(key.clone(), reading.to_owned())].into(), ..Default::default() },
+                &mut after,
+            );
             after
         };
         assert_eq!(readings(&choose(&other), "还"), [other]);

@@ -466,7 +466,8 @@ mod tests {
 
     #[test]
     fn gives_longer_texts_longer() {
-        let seconds = |task, expected_length| Limit::of(&Request { task, expected_length, ..Request::default() }).seconds;
+        let seconds =
+            |task, expected_reply_length| Limit::of(&Request { task, expected_reply_length, ..Request::new("", "") }).seconds;
         assert_eq!((seconds(Task::Explain, 2000), seconds(Task::Translate, 2000)), (280, 190));
     }
 

@@ -461,7 +461,7 @@ mod tests {
     }
 
     fn request() -> Request {
-        Request { system: "Translate".into(), user: "你好".into(), ..Request::default() }
+        Request { system: "Translate".into(), user: "你好".into(), ..Request::new("", "") }
     }
 
     fn ask(agent: &Acp) -> Result<Reply, Error> {

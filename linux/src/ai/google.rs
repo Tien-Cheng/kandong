@@ -3,7 +3,7 @@
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use kandong_core::prompts::Direction;
+use kandong_core::request::Direction;
 use serde_json::{Value, json};
 
 use super::http::{self, Client, Failure};

@@ -11,9 +11,9 @@ use std::time::{Duration, Instant};
 use flate2::read::GzDecoder;
 use fxtranslate::engine::Engine;
 use kandong_core::chunker;
-use kandong_core::prompts::Direction;
-use kandong_core::replies::needs_translation;
+use kandong_core::request::Direction;
 use kandong_core::text::{has_han, is_han};
+use kandong_core::translated::needs_translation;
 use ring::digest::{Context, SHA256};
 
 use super::{Backend, Cancel, Error, Model, Progress, Reply, Request, Status, Translator, http};

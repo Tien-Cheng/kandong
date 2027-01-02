@@ -10,8 +10,8 @@ use std::sync::Mutex;
 
 use csv::StringRecord;
 use kandong_core::analysis::Segment;
-pub use kandong_core::prompts::Term;
 use kandong_core::text::has_han;
+pub use kandong_core::workspace::Term;
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
