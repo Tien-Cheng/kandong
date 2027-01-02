@@ -281,13 +281,16 @@ impl MainWindow {
     /// Opens the window, or brings it to the front, at a tab. `backend` opens that Backend's page in AI.
     pub fn show(self: &Rc<Self>, tab: Tab, backend: Option<&str>) {
         let opening = !self.shell.window.is_visible();
+        if opening || tab != self.tab.get() {
+            // A section gives the keyboard back to what last had it, and a text field then selects its
+            // text, over what the user has selected in another app.
+            gtk::prelude::GtkWindowExt::set_focus(&self.shell.window, gtk::Widget::NONE);
+        }
         self.open(tab);
         if tab == Tab::Ai {
             self.ai.open(backend);
         }
         if opening {
-            // Not a text field or a label: one that gets the keyboard selects its text, over what the
-            // user has selected in another app.
             _ = self.sidebar.selected_row().is_some_and(|row| row.grab_focus());
         }
         self.shell.window.present();

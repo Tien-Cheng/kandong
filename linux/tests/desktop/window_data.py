@@ -63,6 +63,10 @@ def wheel(steps):
     input_("NotifyPointerAxisDiscrete", "(ui)", 0, steps); time.sleep(.12)
     return True
 
+def go(tab):
+    """Opens a section the way `kandong history` does."""
+    kandong(tab); until(lambda: focus().lower().startswith(tab), what=f"{tab}"); time.sleep(.5)
+
 def paste(text):
     """Types what isn't on the keyboard, such as Chinese."""
     js(f"imports.gi.St.Clipboard.get_default().set_text(imports.gi.St.ClipboardType.CLIPBOARD, {json.dumps(text)})"); time.sleep(.2)
