@@ -35,7 +35,7 @@ macOS blocks the first launch here too, so follow steps 2 to 4.
 
 ### Linux
 
-An early version for Ubuntu and other desktops with GTK 4 is built from source: see [docs/linux.md](docs/linux.md).
+For Ubuntu and other desktops with GTK 4, built from source: see [docs/linux.md](docs/linux.md).
 
 ## What you get
 
