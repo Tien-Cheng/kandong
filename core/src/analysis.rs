@@ -1,5 +1,6 @@
 //! The instant, dictionary-only part of a Result. The serialised form is KandongKit's.
 
+use std::collections::HashSet;
 use std::ops::Range;
 
 use serde::{Deserialize, Serialize};
@@ -97,6 +98,12 @@ pub struct OfflineAnalysis {
 impl OfflineAnalysis {
     pub fn words(&self) -> impl Iterator<Item = &Segment> {
         self.segments.iter().filter(|s| s.is_word())
+    }
+
+    /// Each word once, in reading order. One read two ways (还 hái, 还 huán) appears once a reading.
+    pub fn unique_words(&self) -> Vec<&Segment> {
+        let mut seen = HashSet::new();
+        self.words().filter(|word| seen.insert((&word.text, word.pinyin().to_lowercase()))).collect()
     }
 }
 
