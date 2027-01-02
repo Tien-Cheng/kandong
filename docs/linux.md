@@ -35,6 +35,8 @@ There is also `kandong lookup 你好`, `kandong://lookup?text=你好`, `kandong 
 
 ## Grammar
 
+<img src="images/linux-grammar.png" width="480" alt="A Lookup in Kandong for Linux, with the pattern 虽然…但是 opened and marked in the Reading">
+
 Under the Translation, **Grammar** lists the patterns in the text, such as 虽然…但是, 把 or 还没. Click one to mark its words in the Reading and see why it is used there, with an example. A long text's are folded into one line.
 
 There are about 240, in four levels. HSK 1–2 comes with Kandong; turn on HSK 3–4, 5–6 or 7–9 in **Settings → Grammar** and it is downloaded from GitHub (a few kilobytes), after which it works offline. Turn off a level you know to see only what is above it. While **Check for Updates Automatically** is on, new and corrected patterns are downloaded too.
