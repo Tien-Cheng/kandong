@@ -383,7 +383,359 @@ impl Backend for Acp {
             model = self.offer(true).ok()?.model.filter(|model| !model.is_empty())?;
             *self.found.lock().unwrap_or_else(PoisonError::into_inner) = Some(model.clone());
         }
-        let parts = [&launch.program.to_string_lossy(), &*launch.arguments.join(" "), &model, self.config.thinking().of(task)];
-        Some(format!("acp\u{1F}{}", parts.join("\u{1F}")))
+        let (program, arguments) = (launch.program.display(), launch.arguments.join(" "));
+        Some(format!("acp\u{1F}{program}\u{1F}{arguments}\u{1F}{model}\u{1F}{}", self.config.thinking().of(task)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::thread;
+
+    /// A stand-in agent in a folder of its own, where it keeps a log.
+    struct Stand {
+        folder: PathBuf,
+        pool: Arc<Pool>,
+    }
+
+    impl Drop for Stand {
+        fn drop(&mut self) {
+            self.pool.stop_all();
+            _ = std::fs::remove_dir_all(&self.folder);
+        }
+    }
+
+    const QUICK: Limits =
+        Limits { idle: Duration::from_secs(60), handshake: Duration::from_secs(5), sign_in: Duration::from_millis(300) };
+
+    impl Stand {
+        fn new(limits: Limits) -> Self {
+            let folder = std::env::temp_dir().join(format!("kandong-test-{}", gtk::glib::uuid_string_random()));
+            std::fs::create_dir(&folder).unwrap();
+            let pool = Arc::new(Pool { agents: Mutex::default(), limits, root: folder.clone() });
+            Self { folder, pool }
+        }
+
+        /// `first` is shell to run before the stand-in, which is given the preset's arguments.
+        fn agent(&self, preset: AcpPreset, mode: &str, first: &str) -> Acp {
+            let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../Tests/KandongKitTests/Fixtures/fake_acp.py");
+            let program = self.folder.join(format!("agent-{mode}"));
+            let log = self.folder.join("log");
+            let text = format!("#!/bin/sh\n{first}\nexec python3 '{script}' --mode {mode} --log '{}' \"$@\"\n", log.display());
+            std::fs::write(&program, text).unwrap();
+            std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+            let mut config = BackendConfig::acp(preset);
+            config.kind = Kind::Acp { preset, command: program.to_str().unwrap().into(), arguments: vec![] };
+            config.name = "Stand-in".into();
+            Acp::with(&config, self.pool.clone())
+        }
+
+        fn log(&self) -> Vec<Value> {
+            let text = std::fs::read_to_string(self.folder.join("log")).unwrap_or_default();
+            text.lines().map(|line| serde_json::from_str(line).unwrap()).collect()
+        }
+
+        /// What was sent with each call of `method`.
+        fn calls(&self, method: &str) -> Vec<Value> {
+            self.log().iter().filter(|event| event["method"] == method).map(|event| event["params"].clone()).collect()
+        }
+
+        fn events(&self, name: &str) -> Vec<Value> {
+            self.log().into_iter().filter(|event| event["event"] == name).collect()
+        }
+
+        /// The options set, and the prompt, in the session that was asked.
+        fn steps(&self) -> Vec<String> {
+            let session = &self.calls("session/prompt")[0]["sessionId"];
+            let step = |event: &Value| {
+                let params = &event["params"];
+                let word = |name: &str| params[name].as_str().unwrap_or_default().to_owned();
+                match event["method"].as_str().filter(|_| params["sessionId"] == *session)? {
+                    "session/set_config_option" => Some(format!("{}={}", word("configId"), word("value"))),
+                    "session/set_mode" => Some(format!("set_mode={}", word("modeId"))),
+                    "session/set_model" => Some(format!("set_model={}", word("modelId"))),
+                    "session/prompt" => Some("prompt".into()),
+                    _ => None,
+                }
+            };
+            self.log().iter().filter_map(step).collect()
+        }
+    }
+
+    fn request() -> Request {
+        Request { system: "Translate".into(), user: "你好".into(), ..Request::default() }
+    }
+
+    fn ask(agent: &Acp) -> Result<Reply, Error> {
+        agent.ask(&request(), &Cancel::default(), &mut |_| {})
+    }
+
+    fn until(what: &str, check: impl Fn() -> bool) {
+        let start = Instant::now();
+        while !check() {
+            assert!(start.elapsed() < Duration::from_secs(10), "waited too long for {what}");
+            thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    fn is_running(pid: &Value) -> bool {
+        let status = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
+        !status.is_empty() && !status.contains(") Z ")
+    }
+
+    #[test]
+    fn finds_programs() {
+        let stand = Stand::new(QUICK);
+        let write = |name: &str, mode: u32| {
+            let path = stand.folder.join(name);
+            std::fs::write(&path, "").unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
+            path
+        };
+        let agy = write("agy", 0o755);
+        write("agent", 0o755);
+        write("grok", 0o644);
+        let folders = [PathBuf::from("/nowhere"), stand.folder.clone()];
+        assert_eq!(installed_in(&folders), [AcpPreset::Antigravity, AcpPreset::Cursor]);
+        let cursor = write("cursor-agent", 0o755);
+        assert_eq!(find(AcpPreset::Cursor, "", &folders), Some(cursor.clone()));
+        assert_eq!(find(AcpPreset::Cursor, " agy ", &folders), Some(agy.clone()));
+        assert_eq!(find(AcpPreset::GrokBuild, agy.to_str().unwrap(), &[]), Some(agy));
+        assert_eq!(find(AcpPreset::Antigravity, "missing", &folders), None);
+        assert_eq!(find(AcpPreset::Antigravity, "./agy", &folders), None);
+        assert!(super::folders().iter().all(|folder| folder.is_absolute()));
+    }
+
+    #[test]
+    fn denies_antigravity_every_tool() {
+        let arguments = AcpPreset::Antigravity.arguments();
+        let policy: Value = serde_json::from_str(arguments[1]).unwrap();
+        let denied = ["read_file(*)", "write_file(*)", "command(*)", "read_url(*)", "execute_url(*)", "mcp(*)"];
+        assert_eq!(policy["permissions"]["deny"], json!(denied));
+        assert_eq!((arguments[0], arguments[2]), ("--settings", "acp"));
+    }
+
+    #[test]
+    fn answers_in_one_agent_with_a_session_each() {
+        let stand = Stand::new(QUICK);
+        let mut agent = stand.agent(AcpPreset::Other, "normal", "");
+        assert_eq!(agent.status(), Status::Ready("Fast Model".into()));
+        assert!(agent.supports_images());
+        let models = agent.models().unwrap();
+        assert_eq!(models.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(), ["fast-model", "pro-model"]);
+        assert_eq!(models[0].thinking_levels, ["none", "low", "medium", "high"]);
+
+        agent.config.model = "pro-model".into();
+        agent.config.thinking = Some(crate::settings::Thinking::new("off", "high"));
+        let (mut seen, mut thoughts) = (vec![], 0);
+        let mut image = request();
+        image.image = Some(vec![1, 2, 3]);
+        let reply = agent.ask(&image, &Cancel::default(), &mut |progress| match progress {
+            Progress::Thinking => thoughts += 1,
+            Progress::Text(text) => seen.push(text.to_owned()),
+        });
+        let text = "{\"translation\": \"Image text\", \"readingCorrections\": []}";
+        assert_eq!(reply, Ok(Reply { text: text.into(), is_complete: true }));
+        assert_eq!((thoughts, seen.len(), seen[0].as_str(), seen[2].as_str()), (1, 3, "{\"translation\": ", text));
+        assert_eq!(stand.steps(), ["model=pro-model", "thought_level=none", "mode=ask", "tools=none", "prompt"]);
+        let prompt = &stand.calls("session/prompt")[0]["prompt"];
+        assert!(prompt[0]["text"].as_str().unwrap().contains("Translate\n\n你好"));
+        assert_eq!(prompt[1], json!({"type": "image", "mimeType": "image/png", "data": "AQID"}));
+        assert!(ask(&agent).unwrap().text.contains("Hello world"));
+
+        // One program, offered no files or terminal, in an empty folder only we can read.
+        let started = stand.events("started");
+        assert_eq!(started.len(), 1);
+        let can = &stand.calls("initialize")[0]["clientCapabilities"];
+        assert_eq!(*can, json!({"_meta": {"parameterizedModelPicker": true}}));
+        let folder = started[0]["cwd"].as_str().unwrap();
+        assert_eq!(std::fs::metadata(folder).unwrap().permissions().mode() & 0o777, 0o700);
+        assert_eq!(std::fs::read_dir(folder).unwrap().count(), 0);
+        let sessions = stand.calls("session/new");
+        assert!(sessions.iter().all(|session| session["cwd"] == folder && session["mcpServers"] == json!([])));
+        until("every session to close", || stand.calls("session/close").len() == sessions.len());
+        // Nothing is left of it.
+        stand.pool.stop_all();
+        until("it to end", || !is_running(&started[0]["pid"]) && !Path::new(folder).exists());
+    }
+
+    #[test]
+    fn refuses_permissions_and_tools() {
+        let stand = Stand::new(QUICK);
+        assert!(ask(&stand.agent(AcpPreset::Other, "deny-permission", "")).is_ok());
+        let reply = &stand.events("permission_reply")[0]["reply"];
+        assert_eq!(reply["result"]["outcome"], json!({"outcome": "selected", "optionId": "deny"}));
+        assert!(ask(&stand.agent(AcpPreset::Other, "tool-call", "")).is_ok());
+        let reply = &stand.events("tool_reply")[0]["reply"];
+        assert_eq!((&reply["error"]["code"], &reply["result"]), (&json!(-32601), &Value::Null));
+    }
+
+    #[test]
+    fn turns_tools_off_where_it_can() {
+        let limits = Limits { handshake: Duration::from_secs(1), ..QUICK };
+        for (mode, steps) in [
+            ("no-tools-setting", &["thought_level=low", "mode=ask", "prompt"][..]),
+            ("reject-ask", &["thought_level=low", "mode=ask", "tools=none", "prompt"]),
+            ("tools-after-ask", &["thought_level=low", "mode=ask", "tools=none", "prompt"]),
+            ("reject-legacy", &["set_mode=ask", "tools=none", "prompt"]),
+        ] {
+            let stand = Stand::new(limits);
+            let agent = stand.agent(AcpPreset::Other, mode, "");
+            assert!(agent.status().is_ready());
+            assert!(ask(&agent).unwrap().text.contains("Hello world"), "{mode}");
+            assert_eq!(stand.steps(), steps, "{mode}");
+        }
+    }
+
+    #[test]
+    fn says_how_to_sign_in() {
+        let stand = Stand::new(QUICK);
+        let fix = |command: &str| {
+            Some(Fix::CopyCommand { command: command.into(), label: "Copy sign-in command".into() })
+        };
+        let status = |preset, mode| stand.agent(preset, mode, "").status();
+        let Status::NeedsSetup(_, found) = status(AcpPreset::Antigravity, "auth-required") else { panic!() };
+        assert_eq!(found, fix("agy login"));
+        let Status::NeedsSetup(message, None) = status(AcpPreset::Other, "auth-required") else { panic!() };
+        assert!(message.contains("Please run login"));
+        assert_eq!(status(AcpPreset::Cursor, "auth-succeed"), Status::Ready("Fast Model".into()));
+        let Status::NeedsSetup(_, found) = status(AcpPreset::Cursor, "auth-hang") else { panic!() };
+        assert_eq!(found, fix("cursor-agent login"));
+        // Cursor's own check of the folder it starts in.
+        assert!(status(AcpPreset::Cursor, "cursor-trust").is_ready());
+        assert!(status(AcpPreset::Other, "cursor-trust").message().contains("Workspace Trust Required"));
+
+        let mut missing = stand.agent(AcpPreset::GrokBuild, "normal", "");
+        missing.command = "/nowhere/grok".into();
+        assert_eq!(missing.status(), Status::NeedsSetup("Couldn't find the program \"/nowhere/grok\".".into(), None));
+    }
+
+    #[test]
+    fn stops_waiting() {
+        let stand = Stand::new(QUICK);
+        let start = Instant::now();
+        let mut slow = stand.agent(AcpPreset::Other, "slow", "");
+        assert!(slow.status().is_ready());
+        slow.limit = Some(Duration::from_millis(400));
+        assert_eq!(ask(&slow), Err(limits::timed_out("Stand-in", Duration::from_secs(1))));
+        let mut stalled = stand.agent(AcpPreset::Other, "stall-start", "");
+        stalled.limit = Some(Duration::from_millis(400));
+        assert_eq!(ask(&stalled), Err(limits::timed_out("Stand-in", Duration::from_secs(1))));
+        assert_eq!(ask(&stand.agent(AcpPreset::Other, "repeat", "")), Err(limits::repeating("Stand-in")));
+        assert!(start.elapsed() < Duration::from_secs(4), "{:?}", start.elapsed());
+
+        assert_eq!(ask(&stand.agent(AcpPreset::Other, "refusal", "")), Err(limits::refused("Stand-in")));
+        let cut = stand.agent(AcpPreset::Other, "max-tokens", "");
+        assert!(!ask(&cut).unwrap().is_complete);
+        let mut structured = request();
+        structured.schema = Some(json!({}));
+        assert_eq!(cut.ask(&structured, &Cancel::default(), &mut |_| {}), Err(limits::cut_off("Stand-in")));
+    }
+
+    #[test]
+    fn cancels_and_goes_on() {
+        let stand = Stand::new(QUICK);
+        let agent = stand.agent(AcpPreset::Other, "late", "");
+        assert!(agent.status().is_ready());
+        let cancel = Cancel::default();
+        thread::scope(|scope| {
+            let asked = scope.spawn(|| agent.ask(&request(), &cancel, &mut |_| {}));
+            until("the prompt", || !stand.calls("session/prompt").is_empty());
+            cancel.cancel();
+            assert_eq!(asked.join().unwrap(), Err(Error::Cancelled));
+        });
+        // The late reply to the first isn't taken for the second's.
+        assert!(ask(&agent).unwrap().text.contains("Hello world"));
+        assert_eq!((stand.calls("session/cancel").len(), stand.events("started").len()), (1, 1));
+    }
+
+    #[test]
+    fn replaces_an_agent_that_dies_or_hangs() {
+        let stand = Stand::new(Limits { handshake: Duration::from_millis(700), ..QUICK });
+        let flag = stand.folder.join("flag");
+        let once = |then: &str| format!("if mkdir '{}' 2>/dev/null; then {then}; fi", flag.display());
+        let dying = stand.agent(AcpPreset::Other, "normal", &once("echo 'Out of cheese' >&2; exit 3"));
+        assert_eq!(ask(&dying), Err(Error::Failed("The agent stopped: Out of cheese".into())));
+        assert!(ask(&dying).is_ok());
+
+        std::fs::remove_dir(&flag).unwrap();
+        let hanging = stand.agent(AcpPreset::GrokBuild, "normal", &once("exec sleep 300"));
+        let Status::NeedsSetup(message, Some(_)) = hanging.status() else { panic!() };
+        assert!(message.contains("didn't respond"));
+        assert!(ask(&hanging).is_ok());
+
+        // Killed while it answers.
+        let slow = stand.agent(AcpPreset::Other, "slow", "");
+        thread::scope(|scope| {
+            let asked = scope.spawn(|| ask(&slow));
+            until("the prompt", || stand.calls("session/prompt").len() == 3);
+            stand.pool.stop_all();
+            assert_eq!(asked.join().unwrap(), Err(Error::Failed("The agent was stopped.".into())));
+        });
+        // Stops reading, so what we write next has nowhere to go.
+        assert!(ask(&stand.agent(AcpPreset::Other, "close-stdin", "")).is_err());
+    }
+
+    #[test]
+    fn ends_when_idle_or_changed() {
+        let stand = Stand::new(Limits { idle: Duration::from_millis(250), ..QUICK });
+        let mut agent = stand.agent(AcpPreset::Other, "legacy-models", "");
+        agent.config.model = "legacy-b".into();
+        assert!(ask(&agent).is_ok());
+        assert_eq!(stand.steps(), ["set_model=legacy-b", "set_mode=ask", "tools=none", "prompt"]);
+        let first = stand.events("started")[0].clone();
+        until("it to end", || !is_running(&first["pid"]) && !Path::new(first["cwd"].as_str().unwrap()).exists());
+        assert!(ask(&agent).is_ok());
+
+        agent.arguments.push("--changed".into());
+        assert!(ask(&agent).is_ok());
+        assert_eq!(stand.events("started").len(), 3);
+        until("the old one to end", || !is_running(&stand.events("started")[1]["pid"]));
+    }
+
+    #[test]
+    fn tells_answers_of_another_model_apart() {
+        let stand = Stand::new(QUICK);
+        let agent = stand.agent(AcpPreset::Other, "normal", "");
+        let identity = agent.identity(Task::Translate).unwrap();
+        assert!(identity.ends_with("\u{1F}fast-model\u{1F}low"), "{identity}");
+        assert!(ask(&agent).unwrap().is_complete);
+        *agent.found.lock().unwrap() = Some("another".into());
+        assert!(!ask(&agent).unwrap().is_complete);
+    }
+
+    /// Kandong is killed, so it can't clean up, with an agent that started another program and ignores
+    /// being asked to stop.
+    #[test]
+    fn leaves_nothing_when_killed() {
+        const FOLDER: &str = "TEST_ACP_VICTIM";
+        let first = "trap '' TERM; sleep 300 & echo $! > ../child";
+        if let Some(folder) = std::env::var_os(FOLDER) {
+            let folder = PathBuf::from(folder);
+            let pool = Arc::new(Pool { agents: Mutex::default(), limits: QUICK, root: folder.clone() });
+            let stand = Stand { folder, pool };
+            _ = stand.agent(AcpPreset::Other, "normal", first).status();
+            thread::sleep(Duration::from_secs(60));
+            return;
+        }
+        let stand = Stand::new(QUICK);
+        let mut victim = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "ai::acp::tests::leaves_nothing_when_killed"])
+            .env(FOLDER, &stand.folder)
+            .env("KANDONG_API_KEY", "secret")
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        until("its agent", || !stand.calls("session/new").is_empty());
+        let agent = stand.events("started")[0].clone();
+        let child: Value = std::fs::read_to_string(stand.folder.join("child")).unwrap().trim().parse().unwrap();
+        assert!(is_running(&agent["pid"]) && is_running(&child));
+        let environment = std::fs::read(format!("/proc/{}/environ", agent["pid"])).unwrap();
+        assert!(!String::from_utf8_lossy(&environment).contains("KANDONG_API_KEY"));
+        victim.kill().unwrap();
+        victim.wait().unwrap();
+        until("the agent to end", || !is_running(&agent["pid"]) && !is_running(&child));
+        until("its folder to go", || !Path::new(agent["cwd"].as_str().unwrap()).exists());
     }
 }
