@@ -15,7 +15,7 @@ use crate::workspace::Term;
 
 pub struct Terms {
     shell: Rc<Shell>,
-    pub page: adw::NavigationPage,
+    pub page: adw::ToolbarView,
     add: gtk::Button,
     list: gio::ListStore,
     view: gtk::ListView,
@@ -39,17 +39,15 @@ impl Terms {
         header.pack_end(&widgets::menu_button("view-more-symbolic", "Open the files", &menu));
 
         let list = gio::ListStore::new::<BoxedAnyObject>();
-        let (view, scroller) = widgets::list_view(&list, row);
+        let (view, scroller) = widgets::list_view(&list, |term: &Term| &term.chinese, row);
         let about = gtk::Label::builder()
             .label("How names, slang and set phrases are to be translated. They are sent to a Backend when they are in the text, along with context.md, which says who you are and what you read.")
             .wrap(true)
             .xalign(0.0)
             .css_classes(["dim-label"])
             .build();
-        let about = adw::Clamp::builder().maximum_size(840).child(&about).build();
-        for (set, margin) in [(gtk::Widget::set_margin_start as fn(&gtk::Widget, i32), 18), (gtk::Widget::set_margin_end, 18)] {
-            set(about.upcast_ref(), margin);
-        }
+        about.set_margin_start(12);
+        about.set_margin_end(12);
         about.set_margin_top(6);
         about.set_margin_bottom(12);
         let filled = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -65,7 +63,7 @@ impl Terms {
         stack.add_named(&filled, Some("list"));
         let this = Rc::new(Self {
             shell: Rc::clone(shell),
-            page: widgets::page("Terms", &header, &stack),
+            page: widgets::section(&header, &stack),
             add,
             list,
             view,

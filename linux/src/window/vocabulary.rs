@@ -32,7 +32,7 @@ struct Row {
 
 pub struct Vocabulary {
     shell: Rc<Shell>,
-    pub page: adw::NavigationPage,
+    pub page: adw::ToolbarView,
     title: adw::WindowTitle,
     pub search: gtk::SearchEntry,
     list: gio::ListStore,
@@ -55,6 +55,14 @@ impl Vocabulary {
         let view = gtk::ColumnView::builder().show_row_separators(true).css_classes(["rich-list"]).build();
         let selection = gtk::MultiSelection::new(Some(gtk::SortListModel::new(Some(list.clone()), view.sorter())));
         view.set_model(Some(&selection));
+        let names = gtk::SignalListItemFactory::new();
+        names.connect_bind(|_, object| {
+            let Some(row) = object.downcast_ref::<gtk::ColumnViewRow>() else { return };
+            if let Some(item) = row.item().and_then(|object| widgets::item::<Row>(&object)) {
+                row.set_accessible_label(&item.word.simplified);
+            }
+        });
+        view.set_row_factory(Some(&names));
 
         let word = column(&view, "Word", word_cell, |a, b| a.word.simplified.cmp(&b.word.simplified));
         let pinyin = column(&view, "Pinyin", pinyin_cell, |a, b| folded(&a.word.pinyin).cmp(&folded(&b.word.pinyin)));
@@ -100,7 +108,7 @@ impl Vocabulary {
         content.append(&stack);
         let this = Rc::new(Self {
             shell: Rc::clone(shell),
-            page: widgets::page("Vocabulary", &header, &content),
+            page: widgets::section(&header, &content),
             title,
             search,
             list,

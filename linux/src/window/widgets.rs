@@ -7,15 +7,21 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk::glib::BoxedAnyObject;
 use gtk::{gio, glib, pango};
+use kandong_core::text::has_han;
 
 use super::Shell;
 
-/// A section or a page inside one.
-pub fn page(title: &str, header: &adw::HeaderBar, content: &impl IsA<gtk::Widget>) -> adw::NavigationPage {
+/// A section: what is under its header bar.
+pub fn section(header: &adw::HeaderBar, content: &impl IsA<gtk::Widget>) -> adw::ToolbarView {
     let view = adw::ToolbarView::new();
     view.add_top_bar(header);
     view.set_content(Some(content));
-    adw::NavigationPage::new(&view, title)
+    view
+}
+
+/// A page that others can be opened from, and gone back to.
+pub fn page(title: &str, header: &adw::HeaderBar, content: &impl IsA<gtk::Widget>) -> adw::NavigationPage {
+    adw::NavigationPage::new(&section(header, content), title)
 }
 
 pub fn menu_button(icon: &str, label: &str, menu: &gio::Menu) -> gtk::MenuButton {
@@ -48,15 +54,22 @@ pub fn text(text: &str, lines: i32, classes: &[&str]) -> gtk::Label {
     // Only the start of a long text can be seen, and laying out all of it would be slow.
     let words: Vec<&str> = text.split_whitespace().collect();
     let short: String = words.join(" ").chars().take(400).collect();
-    gtk::Label::builder()
-        .label(short)
+    let label = gtk::Label::builder()
+        .label(&short)
         .xalign(0.0)
         .wrap(lines > 1)
         .wrap_mode(pango::WrapMode::WordChar)
         .lines(lines)
         .ellipsize(pango::EllipsizeMode::End)
         .css_classes(classes.to_vec())
-        .build()
+        .build();
+    if has_han(&short) {
+        // Otherwise the desktop's language picks the font, and may draw Japanese or Traditional forms.
+        let language = pango::AttrList::new();
+        language.insert(pango::AttrLanguage::new(&pango::Language::from_string("zh-cn")));
+        label.set_attributes(Some(&language));
+    }
+    label
 }
 
 /// What a list row stands for.
@@ -94,21 +107,29 @@ pub fn factory<T: Clone + 'static>(build: impl Fn(&T) -> gtk::Widget + 'static) 
     factory
 }
 
-/// Rows opened by a click or Enter, no wider than is comfortable to read. A row's widget name says
-/// which it is, for `focused`.
+/// Rows opened by a click or Enter. A row's widget name says which it is, for `focused`; `label` is
+/// what a screen reader calls it.
 pub fn list_view<T: Clone + 'static>(
     list: &gio::ListStore,
+    label: impl Fn(&T) -> &str + 'static,
     build: impl Fn(&T) -> gtk::Widget + 'static,
 ) -> (gtk::ListView, gtk::ScrolledWindow) {
+    let factory = factory(build);
+    factory.connect_bind(move |_, object| {
+        let Some(row) = object.downcast_ref::<gtk::ListItem>() else { return };
+        if let Some(item) = row.item().and_then(|object| item::<T>(&object)) {
+            row.set_accessible_label(label(&item));
+        }
+    });
     let view = gtk::ListView::builder()
         .model(&gtk::NoSelection::new(Some(list.clone())))
-        .factory(&factory(build))
+        .factory(&factory)
         .single_click_activate(true)
         .show_separators(true)
-        .css_classes(["rich-list"])
         .build();
-    let clamp = adw::ClampScrollable::builder().maximum_size(860).child(&view).build();
-    (view, gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).child(&clamp).build())
+    // Not the builder's `css_classes`, which would take away the separators' own.
+    view.add_css_class("rich-list");
+    (view.clone(), gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).child(&view).build())
 }
 
 pub fn search_bar(search: &gtk::SearchEntry) -> adw::Clamp {

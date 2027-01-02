@@ -10,6 +10,13 @@ use gtk::glib::clone;
 use super::{Shell, off_main, spawn};
 use crate::system::{self, Shortcut};
 
+/// The keys as they are written for people, e.g. "Ctrl+Alt+L"; `None` if there are none.
+pub fn label(accelerator: &str) -> Option<String> {
+    // GTK reads "" as a key that is nothing.
+    let (key, held) = gtk::accelerator_parse(accelerator).filter(|_| !accelerator.is_empty())?;
+    (key != Key::VoidSymbol).then(|| gtk::accelerator_get_label(key, held).into())
+}
+
 /// Asks for new keys for `shortcut`, and calls `done` if they were kept.
 pub fn record(shell: &Rc<Shell>, shortcut: &Shortcut, done: impl Fn() + 'static) {
     let name = shortcut.name;

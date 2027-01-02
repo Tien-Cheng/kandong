@@ -84,7 +84,7 @@ impl Row {
         let wanted = self.wanted.borrow();
         let Some(wanted) = wanted.as_ref() else {
             self.row.set_title("No model to recommend");
-            self.row.set_subtitle("Local models need about 16 GB of memory to run well. A hosted Backend will be quicker here.");
+            self.row.set_subtitle("Local models need about 16 GB of memory, and 9 GB free on the disk, to run well. An online service will be quicker here.");
             self.button.set_visible(false);
             return;
         };

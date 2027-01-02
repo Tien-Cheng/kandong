@@ -123,6 +123,8 @@ type Run = Box<dyn Fn(&Rc<MainWindow>)>;
 pub struct MainWindow {
     shell: Rc<Shell>,
     split: adw::NavigationSplitView,
+    content: adw::NavigationPage,
+    sections: gtk::Stack,
     sidebar: gtk::ListBox,
     tab: Cell<Tab>,
     history: Rc<history::History>,
@@ -153,6 +155,8 @@ impl MainWindow {
             let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
             row.append(&gtk::Image::from_icon_name(tab.icon()));
             row.append(&gtk::Label::builder().label(tab.title()).xalign(0.0).build());
+            let row = gtk::ListBoxRow::builder().child(&row).build();
+            row.update_property(&[gtk::accessible::Property::Label(tab.title())]);
             sidebar.append(&row);
         }
         let menu = gio::Menu::new();
@@ -162,6 +166,11 @@ impl MainWindow {
         header.pack_end(&widgets::menu_button("open-menu-symbolic", "Main menu", &menu));
         let side = widgets::page("Kandong", &header, &gtk::ScrolledWindow::builder().child(&sidebar).build());
         let split = adw::NavigationSplitView::builder().sidebar(&side).min_sidebar_width(180.0).max_sidebar_width(220.0).build();
+        // One page for all the sections: a split view with room for only one of its two doesn't take
+        // another page in place of the one on show.
+        let sections = gtk::Stack::new();
+        let content = adw::NavigationPage::new(&sections, "History");
+        split.set_content(Some(&content));
         shell.toasts.set_child(Some(&split));
 
         let this = Rc::new(Self {
@@ -172,6 +181,8 @@ impl MainWindow {
             settings: settings::SettingsPage::new(&shell),
             shell,
             split,
+            content,
+            sections,
             sidebar,
             tab: Cell::default(),
         });
@@ -180,6 +191,9 @@ impl MainWindow {
     }
 
     fn connect(self: &Rc<Self>) {
+        for tab in Tab::ALL {
+            self.sections.add_child(&self.section(tab));
+        }
         let window = &self.shell.window;
         // Only one applies at a time: the last whose condition holds.
         for (condition, narrow) in [("max-width: 900sp", false), ("max-width: 640sp", true)] {
@@ -287,18 +301,20 @@ impl MainWindow {
     fn select(self: &Rc<Self>, tab: Tab) {
         self.tab.set(tab);
         self.sidebar.select_row(self.sidebar.row_at_index(Tab::ALL.iter().position(|t| *t == tab).unwrap_or(0) as i32).as_ref());
-        let page = match tab {
-            Tab::History => &self.history.page,
-            Tab::Vocabulary => &self.vocabulary.page,
-            Tab::Terms => &self.terms.page,
-            Tab::Ai => &self.ai.page,
-            Tab::Settings => &self.settings.page,
-        };
-        if self.split.content().as_ref() != Some(page) {
-            self.split.set_content(Some(page));
-        }
+        self.sections.set_visible_child(&self.section(tab));
+        self.content.set_title(tab.title());
         self.shell.window.set_title(Some(&format!("{} – Kandong", tab.title())));
         self.refresh(tab);
+    }
+
+    fn section(&self, tab: Tab) -> gtk::Widget {
+        match tab {
+            Tab::History => self.history.page.clone().upcast(),
+            Tab::Vocabulary => self.vocabulary.page.clone().upcast(),
+            Tab::Terms => self.terms.page.clone().upcast(),
+            Tab::Ai => self.ai.nav.clone().upcast(),
+            Tab::Settings => self.settings.page.clone().upcast(),
+        }
     }
 
     fn refresh(&self, tab: Tab) {

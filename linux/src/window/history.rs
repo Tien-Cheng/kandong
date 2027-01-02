@@ -9,7 +9,7 @@ use gtk::glib::BoxedAnyObject;
 use gtk::glib::clone;
 use gtk::{gio, glib};
 
-use super::{Shell, is_delete, off_main, spawn, widgets};
+use super::{Shell, is_delete, off_main, shortcut, spawn, widgets};
 use crate::app::Change;
 use crate::store::{Entry, Source};
 use crate::system;
@@ -19,7 +19,7 @@ const LIMIT: usize = 500;
 
 pub struct History {
     shell: Rc<Shell>,
-    pub page: adw::NavigationPage,
+    pub page: adw::ToolbarView,
     title: adw::WindowTitle,
     pub search: gtk::SearchEntry,
     list: gio::ListStore,
@@ -40,7 +40,7 @@ impl History {
         header.pack_end(&clear);
         let list = gio::ListStore::new::<BoxedAnyObject>();
         let app = Rc::clone(&shell.app);
-        let (view, scroller) = widgets::list_view(&list, move |entry| row(entry, &app));
+        let (view, scroller) = widgets::list_view(&list, |entry: &Entry| &entry.text, move |entry| row(entry, &app));
         let empty = adw::StatusPage::new();
         let stack = gtk::Stack::builder().vexpand(true).build();
         stack.add_named(&empty, Some("empty"));
@@ -49,7 +49,7 @@ impl History {
         content.append(&widgets::search_bar(&search));
         content.append(&stack);
 
-        let page = widgets::page("History", &header, &content);
+        let page = widgets::section(&header, &content);
         let (shell, turn) = (Rc::clone(shell), Cell::default());
         let this = Rc::new(Self { shell, page, title, search, list, view, stack, empty, clear, turn });
         this.connect();
@@ -154,13 +154,9 @@ impl History {
             if entries.is_empty() && search.is_empty() {
                 this.empty.set_icon_name(Some("document-open-recent-symbolic"));
                 this.empty.set_title("No Lookups Yet");
-                let keys = shortcut.unwrap_or_default().into_iter().find(|s| s.command == "selection").map(|s| s.accelerator);
-                let keys = keys.and_then(gtk::accelerator_parse).filter(|(key, _)| *key != gtk::gdk::Key::VoidSymbol);
-                this.empty.set_description(Some(&match keys {
-                    Some((key, held)) => format!(
-                        "Highlight Chinese in any app and press {}.",
-                        glib::markup_escape_text(&gtk::accelerator_get_label(key, held))
-                    ),
+                let shortcut = shortcut.unwrap_or_default().into_iter().find(|s| s.command == "selection");
+                this.empty.set_description(Some(&match shortcut.and_then(|s| shortcut::label(&s.accelerator)) {
+                    Some(keys) => format!("Highlight Chinese in any app and press {}.", glib::markup_escape_text(&keys)),
                     None => "Highlight Chinese in any app and look it up with a shortcut. Settings → Shortcuts has them.".into(),
                 }));
             } else if entries.is_empty() {

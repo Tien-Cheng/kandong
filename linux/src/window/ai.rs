@@ -29,8 +29,7 @@ pub enum Download {
 
 pub struct Ai {
     pub shell: Rc<Shell>,
-    pub page: adw::NavigationPage,
-    nav: adw::NavigationView,
+    pub nav: adw::NavigationView,
     default: Rc<Choice<String>>,
     local: Rc<Choice<String>>,
     group: adw::PreferencesGroup,
@@ -71,7 +70,6 @@ impl Ai {
 
         let this = Rc::new(Self {
             shell: Rc::clone(shell),
-            page: adw::NavigationPage::new(&nav, "AI"),
             nav,
             default,
             local,

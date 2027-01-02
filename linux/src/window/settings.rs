@@ -25,7 +25,7 @@ const COMMANDS: [(&str, &str); 3] = [
 
 pub struct SettingsPage {
     shell: Rc<Shell>,
-    pub page: adw::NavigationPage,
+    pub page: adw::ToolbarView,
     login: adw::SwitchRow,
     /// The switch is being set to what the desktop has, not by the user.
     loading_login: Cell<bool>,
@@ -75,8 +75,9 @@ impl SettingsPage {
 
         let shortcuts = group(&content, "Shortcuts", "");
         let restore = widgets::button("Restore Defaults");
-        restore.add_css_class("flat");
-        shortcuts.set_header_suffix(Some(&restore));
+        restore.set_halign(gtk::Align::Start);
+        restore.set_margin_top(12);
+        shortcuts.add(&restore);
 
         let learning = group(&content, "Learning", "");
         let level = Choice::new("My Level", "Words at or below it are folded away in the list of words, so new ones stand out");
@@ -150,7 +151,7 @@ impl SettingsPage {
 
         let this = Rc::new(Self {
             shell: Rc::clone(shell),
-            page: widgets::page("Settings", &adw::HeaderBar::new(), &content),
+            page: widgets::section(&adw::HeaderBar::new(), &content),
             login,
             loading_login: Cell::default(),
             shortcuts,
@@ -339,11 +340,10 @@ impl SettingsPage {
     }
 
     fn shortcut_row(self: &Rc<Self>, shortcut: &Shortcut) -> adw::ActionRow {
-        let row = widgets::row(shortcut.name, "");
+        let keys = shortcut::label(&shortcut.accelerator);
+        let row = widgets::row(shortcut.name, keys.as_deref().unwrap_or("None"));
         row.set_activatable(true);
-        let keys = gtk::ShortcutLabel::builder().accelerator(&shortcut.accelerator).disabled_text("None").build();
-        keys.set_valign(gtk::Align::Center);
-        row.add_suffix(&keys);
+        row.add_suffix(&gtk::Image::from_icon_name("document-edit-symbolic"));
         let shortcut = shortcut.clone();
         row.connect_activated(clone!(
             #[weak(rename_to = this)]

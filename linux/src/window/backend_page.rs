@@ -727,17 +727,21 @@ impl BackendPage {
     fn pick_model(self: &Rc<Self>) {
         let search = gtk::SearchEntry::builder().placeholder_text("Search, or type a model’s name").hexpand(true).build();
         let list = gtk::gio::ListStore::new::<BoxedAnyObject>();
-        let (view, scroller) = widgets::list_view(&list, |model: &Model| {
-            let row = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(2).build();
-            row.append(&widgets::text(&model.name, 2, &[]));
-            let images = (model.reads_images == Some(true)).then_some("Reads images");
-            let id = (model.id != model.name).then_some(model.id.as_str());
-            let about: Vec<&str> = id.into_iter().chain(images).filter(|part| !part.is_empty()).collect();
-            if !about.is_empty() {
-                row.append(&widgets::text(&about.join(" · "), 1, &["caption", "dim-label"]));
-            }
-            row.upcast()
-        });
+        let (view, scroller) = widgets::list_view(
+            &list,
+            |model: &Model| &model.name,
+            |model| {
+                let row = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(2).build();
+                row.append(&widgets::text(&model.name, 2, &[]));
+                let images = (model.reads_images == Some(true)).then_some("Reads images");
+                let id = (model.id != model.name).then_some(model.id.as_str());
+                let about: Vec<&str> = id.into_iter().chain(images).filter(|part| !part.is_empty()).collect();
+                if !about.is_empty() {
+                    row.append(&widgets::text(&about.join(" · "), 1, &["caption", "dim-label"]));
+                }
+                row.upcast()
+            },
+        );
         let said = gtk::Label::builder().wrap(true).xalign(0.0).margin_start(18).margin_end(18).margin_bottom(6).build();
         said.set_css_classes(&["dim-label"]);
         let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
