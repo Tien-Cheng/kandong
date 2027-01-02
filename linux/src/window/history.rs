@@ -145,7 +145,7 @@ impl History {
         spawn(async move {
             let wanted = search.clone();
             let entries = off_main(move || store.recent(LIMIT, &wanted)).await.unwrap_or_default();
-            let shortcut = if entries.is_empty() { off_main(|| system::shortcuts().unwrap_or_default()).await } else { None };
+            let shortcut = if entries.is_empty() { system::shortcuts() } else { None };
             if this.turn.get() != turn {
                 return;
             }

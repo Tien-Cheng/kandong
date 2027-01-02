@@ -1,6 +1,9 @@
 """AI: adding, setting up and removing Backends, and where keys go. Nothing leaves this computer."""
 from window_data import *
 for name in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY"): os.environ[name] = "http://127.0.0.1:9"
+# Kandong offers a model only where there is room for it, which the session's own folder doesn't have.
+home = os.environ["HOME"] = f"{OUT}/home"; os.makedirs(home, exist_ok=True)
+if os.path.exists(f"{home}/keyring.json"): os.remove(f"{home}/keyring.json")
 SECRET = "sk-very-secret-1234"
 sent, progress = [], iter([.1, .3, .5, .7, .9])
 
@@ -20,7 +23,7 @@ models, Ai.do_GET, chat, Ai.do_POST = Ai.do_GET, get, Ai.do_POST, post
 
 def saved(): return json.load(open(f"{CONFIG}/settings.json"))
 def backend(name): return next((b for b in saved()["backends"] if b["name"] == name), None)
-def keys(): return [item["secret"] for item in json.load(open(f"{HOME}/keyring.json"))] if os.path.exists(f"{HOME}/keyring.json") else []
+def keys(): return [item["secret"] for item in json.load(open(f"{home}/keyring.json"))] if os.path.exists(f"{home}/keyring.json") else []
 def typed(field, role, text): press(field, role); key(CTRL, "a"); type_(text); key(ENTER); time.sleep(.5)
 
 lmstudio = {"id": "lm", "name": "LM Studio", "kind": {"type": "openAi", "preset": "lmStudio", "url": "http://127.0.0.1:18434/v1"}, "model": "qwen/qwen3-4b"}
@@ -62,7 +65,7 @@ press("Model", "list item"); type_("my-own"); time.sleep(.5); key(ENTER)
 until(lambda: backend("Other OpenAI-compatible server")["model"] == "my-own", what="the typed model")
 press("Test", "button"); until(lambda: says("It works: "), what="the test"); shot("ai-tested")
 press("Name", "text"); key(CTRL, "a"); type_("Mine"); until(lambda: backend("Mine"), what="the name")
-size(360); shot("ai-page-narrow"); wheel(8); shot("ai-page-narrow-2"); wheel(20); shot("ai-page-narrow-3"); size(1000)
+size(360); shot("ai-page-narrow"); move(200, 700); wheel(8); time.sleep(.4); shot("ai-page-narrow-2"); wheel(30); time.sleep(.4); shot("ai-page-narrow-3"); size(1000)
 
 # Removed, after a question.
 press("Remove…", "button"); time.sleep(.4); shot("ai-remove"); press("Remove", "button"); until(lambda: backend("Mine") is None, what="it to go")

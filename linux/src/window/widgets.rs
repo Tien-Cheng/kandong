@@ -184,6 +184,18 @@ pub struct Choice<T> {
 impl<T: Clone + PartialEq + 'static> Choice<T> {
     pub fn new(title: &str, subtitle: &str) -> Rc<Self> {
         let row = adw::ComboRow::builder().title(title).subtitle(subtitle).build();
+        // The row's own way to show the choice gives it only what the words beside it leave.
+        row.set_list_factory(row.factory().as_ref());
+        let chosen = gtk::SignalListItemFactory::new();
+        chosen.connect_bind(|_, object| {
+            let Some(cell) = object.downcast_ref::<gtk::ListItem>() else { return };
+            let name = cell.item().and_downcast::<gtk::StringObject>().map(|name| name.string()).unwrap_or_default();
+            let label = gtk::Label::builder().label(name.as_str()).ellipsize(pango::EllipsizeMode::End).xalign(1.0).build();
+            // Two more, as these are of an average width.
+            label.set_width_chars(name.chars().count().min(14) as i32 + 2);
+            cell.set_child(Some(&label));
+        });
+        row.set_factory(Some(&chosen));
         Rc::new(Self { row, options: RefCell::default(), syncing: Cell::default() })
     }
 

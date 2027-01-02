@@ -399,11 +399,6 @@ impl BackendPage {
                 if !matches!(kind, Kind::OpenAi { preset: OpenAiPreset::LmStudio | OpenAiPreset::Ollama, .. }) {
                     self.add_key(&group, kind);
                 }
-                if matches!(kind, Kind::Anthropic { .. }) {
-                    let console = widgets::link_row("Get a Key", "In the Claude Console");
-                    console.connect_activated(|_| open_url("https://console.anthropic.com/settings/keys"));
-                    group.add(&console);
-                }
             }
         }
     }

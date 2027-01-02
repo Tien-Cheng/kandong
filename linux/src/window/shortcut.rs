@@ -3,11 +3,11 @@
 use std::rc::Rc;
 
 use adw::prelude::*;
-use gtk::gdk::{self, Key, ModifierType};
+use gtk::gdk::{Key, ModifierType};
 use gtk::glib;
 use gtk::glib::clone;
 
-use super::{Shell, off_main, spawn};
+use super::Shell;
 use crate::system::{self, Shortcut};
 
 /// The keys as they are written for people, e.g. "Ctrl+Alt+L"; `None` if there are none.
@@ -24,7 +24,10 @@ pub fn record(shell: &Rc<Shell>, shortcut: &Shortcut, done: impl Fn() + 'static)
     heading.set_justify(gtk::Justification::Center);
     let now = gtk::ShortcutLabel::builder().accelerator(&shortcut.accelerator).halign(gtk::Align::Center).build();
     now.set_visible(!shortcut.accelerator.is_empty());
-    let hint = gtk::Label::builder().label("Esc cancels, and Backspace leaves it without any").wrap(true).build();
+    let hint = gtk::Label::builder()
+        .label("Esc cancels, and Backspace leaves it without any. Keys that already do something on this computer still do it.")
+        .wrap(true)
+        .build();
     hint.set_justify(gtk::Justification::Center);
     hint.set_css_classes(&["dim-label"]);
     let content = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(24).valign(gtk::Align::Center).build();
@@ -40,14 +43,7 @@ pub fn record(shell: &Rc<Shell>, shortcut: &Shortcut, done: impl Fn() + 'static)
     view.set_content(Some(&content));
     let dialog = adw::Dialog::builder().title("Set Shortcut").content_width(400).child(&view).build();
 
-    // While this is open, keys that already do something come here instead. GNOME may ask the user first.
-    let toplevel = shell.window.surface().and_downcast::<gdk::Toplevel>();
-    if let Some(toplevel) = &toplevel {
-        toplevel.inhibit_system_shortcuts(None::<&gdk::Event>);
-    }
-    dialog.connect_closed(move |_| _ = toplevel.as_ref().map(ToplevelExt::restore_system_shortcuts));
-
-    let (command, done) = (shortcut.command, Rc::new(done));
+    let command = shortcut.command;
     let keys = gtk::EventControllerKey::new();
     keys.set_propagation_phase(gtk::PropagationPhase::Capture);
     keys.connect_key_pressed(clone!(
@@ -71,17 +67,14 @@ pub fn record(shell: &Rc<Shell>, shortcut: &Shortcut, done: impl Fn() + 'static)
             };
             now.set_accelerator(&keys);
             now.set_visible(!keys.is_empty());
-            let (hint, done) = (hint.clone(), Rc::clone(&done));
-            spawn(async move {
-                match off_main(move || system::set_shortcut(command, &keys)).await {
-                    Some(Ok(())) => {
-                        dialog.close();
-                        done();
-                    }
-                    Some(Err(error)) => say(&hint, &format!("{error} Try others.")),
-                    None => say(&hint, "The shortcut wasn’t kept."),
+            // Here, not on another thread, as GTK reads the keys.
+            match system::set_shortcut(command, &keys) {
+                Ok(()) => {
+                    dialog.close();
+                    done();
                 }
-            });
+                Err(error) => say(&hint, &format!("{error} Try others.")),
+            }
             glib::Propagation::Stop
         }
     ));

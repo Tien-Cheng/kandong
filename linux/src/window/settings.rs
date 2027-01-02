@@ -200,10 +200,10 @@ impl SettingsPage {
         self.restore.connect_clicked(clone!(
             #[weak(rename_to = this)]
             self,
-            move |_| spawn(async move {
-                off_main(system::restore_default_shortcuts).await;
-                this.load_shortcuts().await;
-            })
+            move |_| {
+                system::restore_default_shortcuts();
+                this.load_shortcuts();
+            }
         ));
         let app_ = Rc::clone(app);
         self.level.connect_picked(move |level| {
@@ -302,10 +302,10 @@ impl SettingsPage {
     /// Everything, including what the desktop and the Workspace have.
     pub fn refresh(self: &Rc<Self>) {
         self.sync();
+        self.load_shortcuts();
         let this = Rc::clone(self);
         spawn(async move {
             this.load_login().await;
-            this.load_shortcuts().await;
             this.load_dictionaries().await;
         });
     }
@@ -318,8 +318,9 @@ impl SettingsPage {
         }
     }
 
-    async fn load_shortcuts(self: &Rc<Self>) {
-        let shortcuts = off_main(system::shortcuts).await.flatten();
+    /// On this thread, where GTK must read the keys, and it is quick.
+    fn load_shortcuts(self: &Rc<Self>) {
+        let shortcuts = system::shortcuts();
         if self.shown_shortcuts.borrow().as_ref() == Some(&shortcuts) {
             return;
         }
@@ -352,7 +353,7 @@ impl SettingsPage {
                 let page = Rc::downgrade(&this);
                 shortcut::record(&this.shell, &shortcut, move || {
                     if let Some(page) = page.upgrade() {
-                        spawn(async move { page.load_shortcuts().await });
+                        page.load_shortcuts();
                     }
                 });
             }
@@ -392,7 +393,7 @@ impl SettingsPage {
 
     fn dictionary_row(self: &Rc<Self>, dictionary: Installed) -> adw::ActionRow {
         let licence = if dictionary.is_technical_terms { ". CC BY-NC 4.0: for non-commercial use" } else { "" };
-        let row = widgets::row(&dictionary.name, &format!("{} words{licence}", thousands(dictionary.words)));
+        let row = widgets::row(&dictionary.name, &format!("{}{licence}", words(dictionary.words)));
         if dictionary.is_technical_terms {
             let update = widgets::icon_button("view-refresh-symbolic", "Download the Newest");
             update.set_sensitive(!self.downloading.get());
@@ -441,9 +442,9 @@ impl SettingsPage {
             this.downloading.set(false);
             this.download.set_sensitive(true);
             this.download.set_label("Download");
-            match result.unwrap_or_else(|| Err("something went wrong.".into())) {
-                Ok(dictionary) => this.shell.toast(&format!("{} words added", thousands(dictionary.words))),
-                Err(error) => this.shell.toast(&format!("The technical terms weren’t downloaded: {error}")),
+            match result.unwrap_or_else(|| Err("The technical terms weren’t downloaded.".into())) {
+                Ok(dictionary) => this.shell.toast(&format!("{} added", words(dictionary.words))),
+                Err(error) => this.shell.toast(&error),
             }
             this.shell.app.changed(Change::Workspace);
         });
@@ -453,12 +454,9 @@ impl SettingsPage {
     async fn keep_history(&self, days: u32) {
         let now = self.shell.app.settings().history_days;
         if days != 0 && (now == 0 || days < now) {
-            let heading = format!("Delete Lookups Older Than {}?", duration(days));
-            if !self
-                .shell
-                .confirm(&heading, "They and the answers about them will be deleted from this computer.", "_Delete")
-                .await
-            {
+            let body =
+                format!("Those older than {}, and the answers about them, will be deleted from this computer.", duration(days));
+            if !self.shell.confirm("Delete Older Lookups?", &body, "_Delete").await {
                 return self.sync();
             }
         }
@@ -477,6 +475,10 @@ fn duration(days: u32) -> String {
         _ if days % 30 == 0 => format!("{} months", days / 30),
         _ => format!("{days} days"),
     }
+}
+
+fn words(count: usize) -> String {
+    format!("{} word{}", thousands(count), if count == 1 { "" } else { "s" })
 }
 
 fn thousands(number: usize) -> String {
