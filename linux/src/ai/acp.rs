@@ -402,7 +402,11 @@ mod tests {
     impl Drop for Stand {
         fn drop(&mut self) {
             self.pool.stop_all();
-            _ = std::fs::remove_dir_all(&self.folder);
+            // Agents that are still ending write here.
+            let start = Instant::now();
+            while std::fs::remove_dir_all(&self.folder).is_err() && start.elapsed() < Duration::from_secs(5) {
+                thread::sleep(Duration::from_millis(50));
+            }
         }
     }
 
@@ -423,8 +427,11 @@ mod tests {
             let program = self.folder.join(format!("agent-{mode}"));
             let log = self.folder.join("log");
             let text = format!("#!/bin/sh\n{first}\nexec python3 '{script}' --mode {mode} --log '{}' \"$@\"\n", log.display());
-            std::fs::write(&program, text).unwrap();
-            std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+            // Written by another program: one that this process has open to write can't be run, and a
+            // program another test is just starting keeps it open.
+            let mut write = std::process::Command::new("/bin/sh");
+            write.args(["-c", r#"printf %s "$2" >"$1"; chmod 700 "$1""#, "sh"]).arg(&program).arg(text);
+            assert!(write.status().unwrap().success());
             let mut config = BackendConfig::acp(preset);
             config.kind = Kind::Acp { preset, command: program.to_str().unwrap().into(), arguments: vec![] };
             config.name = "Stand-in".into();
