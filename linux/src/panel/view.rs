@@ -373,6 +373,7 @@ impl Panel {
             last.append_item(&item);
         }
         last.append(Some("AI Settings…"), Some("panel.ai"));
+        last.append(Some("Report a Problem…"), Some("panel.report"));
         header.menu.append_section(None, &last);
         if let Some(popover) = header.badge.popover().filter(|_| header.badge.is_active()) {
             popover.child_focus(gtk::DirectionType::TabForward);
@@ -557,7 +558,7 @@ impl Panel {
         }
         if !is_long {
             let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-            if !session.translation.is_empty() && session.status == Status::Done {
+            if !session.translation.is_empty() && (session.status == Status::Done || session.is_translated) {
                 buttons.append(&self.copy_button(session.reverse));
             }
             let can_explain = session.has_chinese() && (session.config.is_some() || session.missing.is_some());
@@ -825,7 +826,7 @@ impl Panel {
             self.on_click(&retry, |this| this.ask(Ask::Rest, None));
             row.append(&retry);
         }
-        if !session.translation.is_empty() && session.status != Status::Translating {
+        if !session.translation.is_empty() && (session.status != Status::Translating || session.is_translated) {
             row.append(&self.copy_button(session.reverse));
         }
         let menu = gio::Menu::new();

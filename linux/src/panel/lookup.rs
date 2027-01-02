@@ -280,6 +280,7 @@ impl Panel {
                 (part.progress, part.translation) = (Progress::Waiting, String::new());
             }
             (session.status, session.is_thinking, session.question) = (Status::Translating, false, None);
+            session.is_translated = false;
             (session.text.clone(), session.reverse, session.entry, session.analysis.clone(), have)
         };
         self.draw();
@@ -295,15 +296,18 @@ impl Panel {
         let answer = run(work, |event| {
             if self.is_current(id) {
                 self.heard(event, &had);
+                self.keep_early(&config);
             }
         });
         let answer = answer.await.unwrap_or_else(|| Err(Error::Failed(BROKEN.into())));
         if !self.is_current(id) {
             return;
         }
+        let was_told;
         let answer = {
             let mut session = self.session.borrow_mut();
             session.is_thinking = false;
+            was_told = std::mem::take(&mut session.is_translated);
             let answer = answer.unwrap_or_else(|error| {
                 // What was there before this try stays.
                 let (analysis, passages) = (session.analysis.clone(), had.clone());
@@ -333,12 +337,10 @@ impl Panel {
         }
         let has_more = !answer.translation.is_empty() && answer.passages.len() != had.len();
         if has_more || answer.error.is_none() {
-            let passages: Vec<String> = self.session.borrow().parts.iter().map(|part| part.translation.clone()).collect();
-            if let Some(entry) = entry {
-                self.keep(entry, &config, &answer.translation, &passages);
-                self.app.changed(Change::History);
+            self.keep_answer(&config);
+            if !was_told {
+                self.announce(if reverse { "Chinese ready" } else { "Translation ready" });
             }
-            self.announce(if reverse { "Chinese ready" } else { "Translation ready" });
         }
         self.draw();
         if answer.error.is_none() && self.app.settings().always_explain {
@@ -351,6 +353,45 @@ impl Panel {
                 self.ask(Ask::Explain { part, regenerate: false }, None);
             }
         }
+    }
+
+    /// Keeps the Translation in History with the Backend that gave it.
+    fn keep_answer(&self, config: &BackendConfig) {
+        let (entry, translation, passages) = {
+            let session = self.session.borrow();
+            let passages: Vec<String> = session.parts.iter().map(|part| part.translation.clone()).collect();
+            (session.entry, session.translation.clone(), passages)
+        };
+        if let Some(entry) = entry {
+            self.keep(entry, config, &translation, &passages);
+            self.app.changed(Change::History);
+        }
+    }
+
+    /// Once the whole Translation is here it can be copied and is kept, even if the panel is closed
+    /// while the Backend is still asked about readings.
+    fn keep_early(self: &Rc<Self>, config: &BackendConfig) {
+        let reverse = {
+            let mut session = self.session.borrow_mut();
+            let is_whole = if session.is_long() {
+                session.untranslated() == 0 && session.parts.iter().all(|part| part.progress == Progress::Done)
+            } else {
+                // A short text's Chinese is read once it is whole. English comes with its readings.
+                session.reverse && session.has_chinese()
+            };
+            if session.is_translated || !is_whole {
+                return;
+            }
+            if session.is_long() {
+                session.translation = session.joined();
+            }
+            session.is_translated = true;
+            session.reverse
+        };
+        self.keep_answer(config);
+        self.announce(if reverse { "Chinese ready" } else { "Translation ready" });
+        self.draw_answer();
+        self.draw_foot();
     }
 
     /// Shows what has arrived of the Translation. `had` is what was there before.

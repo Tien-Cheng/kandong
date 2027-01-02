@@ -6,6 +6,8 @@ use gtk::glib;
 use kandong_core::analysis::{OfflineAnalysis, Segment};
 use kandong_core::chunker;
 use kandong_core::passages::{self, Passage};
+use kandong_core::prompts::Direction;
+use kandong_core::replies;
 use kandong_core::text::{has_han, is_newline};
 
 use crate::ai;
@@ -65,12 +67,8 @@ pub struct Part {
 
 impl Part {
     pub fn new(passage: Passage, reverse: bool) -> Self {
-        let needs_translation = if reverse {
-            // Beside Chinese, it would be worth saying in Chinese too.
-            is_mixed(&format!("中 {}", passage.text))
-        } else {
-            has_han(&passage.text)
-        };
+        let direction = if reverse { Direction::Reverse } else { Direction::Learn };
+        let needs_translation = replies::needs_translation(&passage.text, direction);
         let progress = if needs_translation { Progress::Waiting } else { Progress::Done };
         Self { passage, needs_translation, translation: String::new(), progress, explanation: Explanation::default() }
     }
@@ -132,6 +130,8 @@ pub struct Session {
     pub reverse: bool,
     pub status: Status,
     pub is_thinking: bool,
+    /// The whole Translation is here, though its readings may still be being corrected.
+    pub is_translated: bool,
     /// The Chinese being studied: the text, or for Reverse the Backend's.
     pub analysis: OfflineAnalysis,
     /// A long text's Passages; empty when it is shown whole.
@@ -210,6 +210,13 @@ impl Session {
             Some(at) => self.parts.get_mut(at).map(|part| &mut part.explanation),
             None => Some(&mut self.explanation),
         }
+    }
+
+    /// The Passages' Translations as one, with what has none as it is.
+    pub fn joined(&self) -> String {
+        let text = |p: &Part| if p.needs_translation { p.translation.clone() } else { p.passage.text.clone() };
+        let texts: Vec<Passage> = self.parts.iter().map(|p| Passage { text: text(p), ..p.passage.clone() }).collect();
+        passages::join(&texts, !self.reverse, |passage| &passage.text)
     }
 
     pub fn untranslated(&self) -> usize {

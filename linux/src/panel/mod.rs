@@ -18,7 +18,7 @@ use gtk::{gdk, gio, glib};
 use kandong_core::reading::Style;
 
 use crate::ai::{self, Cancel};
-use crate::app::{App, Change};
+use crate::app::{App, Change, open_url};
 use crate::reading::{Fonts, Palette};
 use crate::settings::Typeface;
 use crate::system;
@@ -460,6 +460,8 @@ impl Panel {
         });
         add("make-default", true, |this, id| this.app.update_settings(|settings| settings.default_backend = id.to_owned()));
         add("ai", false, |this, _| this.open_ai(None));
+        // Without the error on show, as a server's can quote the text.
+        add("report", false, |_, _| open_url(&system::feedback_url(None)));
         add("say", true, |this, text| this.say_text(text));
         add("copy", true, |this, text| this.copy(text));
         add("save", false, |this, _| this.save());
