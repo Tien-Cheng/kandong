@@ -2,7 +2,7 @@
 //! times as much, which long text can't afford (ADR 0009).
 
 use std::cell::RefCell;
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::rc::Rc;
 
 use gtk::prelude::*;
@@ -17,6 +17,8 @@ struct Shown {
     layout: Layout,
     fonts: Rc<Fonts>,
     selected: Option<usize>,
+    /// The words of the grammar pattern that is open.
+    pattern: HashSet<usize>,
     saved: Rc<HashSet<String>>,
 }
 
@@ -50,13 +52,21 @@ impl Block {
             .map(|s| if s.is_word() { format!("{} {}", s.original, s.pinyin()) } else { s.original.clone() })
             .collect();
         area.update_property(&[gtk::accessible::Property::Label(&words.join(" "))]);
-        let shown = Rc::new(RefCell::new(Shown { segments: segments.to_vec(), layout, fonts, selected: None, saved }));
+        let shown = Rc::new(RefCell::new(Shown {
+            segments: segments.to_vec(),
+            layout,
+            fonts,
+            selected: None,
+            pattern: HashSet::new(),
+            saved,
+        }));
 
         let this = Rc::clone(&shown);
         area.set_draw_func(move |_, cairo, _, _| {
             let shown = this.borrow();
             let palette = Palette::current();
-            reading::draw(cairo, &shown.layout, &shown.segments, &shown.fonts, palette, shown.selected, &shown.saved);
+            let Shown { segments, layout, fonts, selected, pattern, saved } = &*shown;
+            reading::draw(cairo, layout, segments, fonts, palette, *selected, pattern, saved);
         });
         let this = Rc::clone(&shown);
         area.connect_query_tooltip(move |_, x, y, _, tooltip| {
@@ -102,6 +112,16 @@ impl Block {
     pub fn select(&self, word: Option<usize>) {
         let word = word.filter(|word| self.has(*word)).map(|word| word - self.start);
         if std::mem::replace(&mut self.shown.borrow_mut().selected, word) != word {
+            self.area.queue_draw();
+        }
+    }
+
+    /// `words` are indices into the whole text's segments.
+    pub fn mark(&self, words: &BTreeSet<usize>) {
+        let words: HashSet<usize> = words.iter().filter(|word| self.has(**word)).map(|word| word - self.start).collect();
+        let is_changed = self.shown.borrow().pattern != words;
+        if is_changed {
+            self.shown.borrow_mut().pattern = words;
             self.area.queue_draw();
         }
     }

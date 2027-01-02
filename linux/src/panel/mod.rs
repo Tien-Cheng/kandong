@@ -1,6 +1,7 @@
 //! The Result panel: the Reading with its Translation, an Explanation on request and a card for one word.
 
 mod block;
+mod grammar;
 mod lookup;
 mod markdown;
 mod session;
@@ -49,6 +50,7 @@ pub struct Panel {
     answer: gtk::Box,
     explanation: ExplanationView,
     questions: gtk::Box,
+    grammar: gtk::Box,
     words: gtk::Box,
     /// Always in sight under the sheet's scrolling part: the word card, or a long text's buttons.
     foot: gtk::Box,
@@ -100,12 +102,13 @@ impl Panel {
             .build();
         reading.update_property(&[gtk::accessible::Property::Label("Reading")]);
         let explanation = ExplanationView::new();
-        let (answer, questions, words, foot) = (vertical(12), vertical(8), vertical(0), vertical(0));
+        let (answer, questions, foot) = (vertical(12), vertical(8), vertical(0));
+        let (grammar, words) = (vertical(0), vertical(0));
         let content = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(14).build();
-        for part in [&reading, &answer, &explanation.root, &questions, &words] {
+        for part in [&reading, &answer, &explanation.root, &questions, &grammar, &words] {
             content.append(part);
             // The words' rows are wider, so that their text is in line with the rest.
-            let margin = if *part == words { PADDING - words::ROW_PADDING } else { PADDING };
+            let margin = if [&grammar, &words].contains(&part) { PADDING - words::ROW_PADDING } else { PADDING };
             part.set_margin_start(margin);
             part.set_margin_end(margin);
         }
@@ -157,6 +160,7 @@ impl Panel {
             answer,
             explanation,
             questions,
+            grammar,
             words,
             foot,
             progress: gtk::Label::builder().ellipsize(pango::EllipsizeMode::End).xalign(0.0).hexpand(true).build(),
@@ -235,6 +239,7 @@ impl Panel {
             words::ROW_PADDING,
         ));
         self.draw_rows();
+        self.draw_grammar();
         self.draw_words();
         self.draw_foot();
     }

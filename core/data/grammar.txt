@@ -1,0 +1,436 @@
+# Grammar patterns, one block each:
+#   name | what it means
+#   = form              (one line for each way it is written)
+#   why it is used, where {2} is what the form's second part matched
+#   an example | in English
+# A form is made of these, with a space between:
+#   虽然|尽管   any of these words       还:hái   only when read this way
+#   V   a verb      W   any word         =    the last V or W again      [V] [W] [=]   marked as part of it
+#   …   anything within the clause       ……   anything within the sentence
+#   ^   a clause starts here             $    a clause ends here
+#   x?  may be missing                   !x   must not come next        <!x  must not come before
+# {1} is the first part that takes up words: not ^, $, !x or <!x.
+# If two patterns claim the same words, the one with more words wins, then the first.
+
+虽然…但是 | although …, (but) …
+= 虽然|虽说|尽管 …… 但是|但|可是|可|不过|却|还是|仍然
+虽然 first grants one thing, and {3} turns to what matters more. English uses “although” or “but”, never both; Chinese normally says both halves.
+虽然很累，但是很开心。 | Although I’m tired, I’m happy.
+
+因为…所以 | because …, (so) …
+= 因为|由于 …… 所以|因此|因而
+{1} gives the reason and {3} the result. English drops “so” after “because”; Chinese likes to mark both halves, with the reason first.
+因为下雨，所以我没去。 | I didn’t go because it was raining.
+
+如果…就 | if …, then …
+= 如果|要是|假如|假使|倘若|若 …… 就|那么|那|便
+{1} sets a condition and {3} says what follows from it. 就 stays even when English leaves out “then”, and it goes after the subject: 我就…, not 就我….
+如果你有时间，我们就去看电影。 | If you have time, we’ll go and see a film.
+
+…的话 | if … (said casually)
+= <!说|讲|听|问|写|骂 的话 $
+的话 at the end of a clause makes all of it an “if”. It can stand alone or come with 如果 or 要是 at the front.
+不忙的话，给我打个电话。 | If you’re not busy, give me a call.
+
+只要…就 | as long as …, …
+= 只要 …… 就|便|都
+只要 names one condition that is enough by itself, and {3} gives the result. Compare 只有…才, where the condition is the only one that works.
+只要努力，就能学会。 | As long as you work hard, you can learn it.
+
+只有…才 | only if …, …
+= 只有|除非 …… 才
+{1} names the one condition that works, and 才 says the result comes only then. Compare 只要…就, where the condition is merely enough.
+只有多练习，才能说好中文。 | Only by practising a lot can you speak Chinese well.
+
+不但…而且 | not only … but also …
+= 不但|不仅|不仅仅|不只|不光 …… 而且|并且|还|也|更
+{1} states the first point and {3} adds a stronger one. If both halves have the same subject, it goes before {1}.
+她不但会说中文，而且说得很好。 | She not only speaks Chinese, she speaks it well.
+
+既…又 | both … and …
+= 既 …… 又|也|还
+既 and {3} join two things that are true at once of the same subject. Both halves are usually the same kind of phrase.
+这个菜既好吃又便宜。 | This dish is both tasty and cheap.
+
+又…又 | both … and …
+= 又 … 又
+The same 又 before each part puts two descriptions or actions side by side: {2} is as true as what follows the second 又.
+他又高又瘦。 | He’s tall and thin.
+
+一边…一边 | doing … while doing …
+= 一边|边 …… 一边|边
+Each {1} goes before a verb, and the two actions, done by the same person, happen at once.
+他一边吃饭，一边看手机。 | He eats while looking at his phone.
+
+越来越… | more and more …
+= 越来越 W
+越来越 says that something keeps changing in one direction: {2} by degrees. No 很 or 非常 is added, as it already carries the degree.
+天气越来越热了。 | The weather is getting hotter and hotter.
+
+越…越 | the more …, the more …
+= 越 … 越
+The second part grows with the first: as “{2}” goes up, so does what follows the second 越.
+中文越学越有意思。 | The more you learn Chinese, the more interesting it gets.
+
+一…就 | as soon as …, …
+= 一 V ……? 就
+一 before a verb here isn’t “one”. It says that the moment “{2}” happens, what follows 就 happens too, with no wait.
+我一回家就睡觉。 | I go to sleep as soon as I get home.
+
+先…再 | first …, then …
+= 先 …… 再|然后
+先 marks what comes first and {3} what comes after it. 再 here means “then”, not “again”.
+我们先吃饭，再看电影。 | Let’s eat first and then watch a film.
+
+除了…都 | apart from …, …
+= 除了 …… 都
+With 都, 除了 leaves “{2}” out: everyone or everything else is the case. With 还 or 也 it would be the opposite, “as well as”.
+除了他，大家都来了。 | Everyone came except him.
+
+除了…还 | besides …, also …
+= 除了 …… 还|也
+With {3}, 除了 includes “{2}” and adds something to it. With 都 it would be the opposite, “except”.
+除了中文，他还会说日语。 | Besides Chinese, he also speaks Japanese.
+
+连…都 | even …
+= 连 … 都|也
+连 picks out the extreme case, “{2}”, and {3} says that it is true even of that, so the rest goes without saying.
+他连早饭都没吃。 | He didn’t even have breakfast.
+
+不是…而是 | not …, but …
+= 不是 …… 而是
+不是 turns one thing down and 而是 puts the right one in its place.
+他不是老师，而是医生。 | He isn’t a teacher but a doctor.
+
+不是…就是 | either … or …
+= 不是 …… 就是|便是
+This doesn’t say “isn’t”: it says that it is always one of the two, and there is no third.
+周末他不是睡觉就是打游戏。 | At weekends he’s either sleeping or gaming.
+
+与其…不如 | rather than …, better to …
+= 与其 …… 不如|还不如
+与其 names the worse choice first, and 不如 the better one.
+与其在家等，不如出去走走。 | Rather than wait at home, we’d better go for a walk.
+
+宁可…也 | would rather … than …
+= 宁可|宁愿|宁肯 …… 也
+{1} gives what one would put up with, and 也 what it is for; with 也不, what one refuses to do.
+我宁可走路，也不坐他的车。 | I’d rather walk than ride in his car.
+
+无论…都 | no matter …, …
+= 无论|不管|不论 …… 都|也|总|反正
+{1} needs a question or a choice after it (谁, 什么, 多, 还是, 去不去), and {3} says that the answer makes no difference.
+不管多忙，他都会运动。 | However busy he is, he exercises.
+
+即使…也 | even if …, still …
+= 即使|就算|哪怕|即便 …… 也|都|还
+{1} supposes an extreme case, and {3} says that the result would be the same. Compare 虽然, which is about something that is really so.
+即使下雨，我也要去。 | Even if it rains, I’ll go.
+
+难道…吗 | surely … not? (rhetorical)
+= 难道 …… 吗
+难道 asks a question whose answer the speaker takes as plain, so this is a strong statement, often with surprise or blame.
+难道你不知道吗？ | Don’t tell me you didn’t know?
+
+非…不可 | simply must …
+= 非|非要|非得 … 不可|不行
+Two negatives make a strong yes: “not {2} won’t do”, so it has to be.
+这件事非你去不可。 | You’re the one who has to go and do this.
+
+不得不 | have no choice but to …
+= 不得不
+Two 不 make a yes: “can’t not do it”. It says that circumstances force it, where 必须 merely says that it is required.
+我不得不放弃。 | I had no choice but to give up.
+
+对…来说 | as far as … is concerned
+= 对|对于 … 来说|来讲|而言
+The frame goes around “{2}” to say whose point of view this is.
+对我来说，语法不难。 | For me, the grammar isn’t hard.
+
+跟…一样 | the same as …
+= 跟|和|像|与 … 一样|一样的
+What it is compared with, “{2}”, goes before 一样. A word after 一样 says in what way: 跟你一样高 is “as tall as you”.
+他跟我一样高。 | He’s as tall as me.
+
+没有…那么 | not as … as …
+= 没有|没 … 那么|这么|这样|那样 W
+To say “less than”, Chinese says that one doesn’t reach the other: not as “{4}” as “{2}”. A plain 不 with 比 isn’t the usual way to say it.
+今天没有昨天那么冷。 | Today isn’t as cold as yesterday.
+
+比 | more … than …
+= 比:bǐ !如|方 … $
+What it is compared with comes straight after 比, and how it differs comes after that: 比 + “{2}”. The adjective stays plain, without 很, and how much comes last.
+他比我大三岁。 | He’s three years older than me.
+
+从…到 | from … to …
+= 从 … 到
+从 gives the start, “{2}”, and 到 the end. It works for time, place and range alike.
+我从早上忙到晚上。 | I was busy from morning till night.
+
+从…开始 | starting from …
+= 从 … 开始|起
+The starting point goes inside the frame, before the verb: “since” or “from” “{2}”.
+从明天开始，我要早起。 | Starting tomorrow, I’ll get up early.
+
+一…也不 | not a single …
+= 一 W …? 也|都 不|没|没有
+= 一点|一点儿 …? 也|都 不|没|没有
+Chinese makes “none at all” by naming the smallest amount, 一, moving it before the verb, and denying even that.
+我一个人都不认识。 | I don’t know a single person.
+
+谁/什么…都 | anyone, anything, anywhere …
+= 谁|什么|哪儿|哪里|哪|怎么|什么时候 …? 都|也
+A question word with {3} after it isn’t a question: {1} here covers every case, “any” or, with 不 or 没, “none”.
+他什么都知道。 | He knows everything.
+
+再…也 | no matter how …
+= 再 W 也|都
+再 before a description means “however {2}”, not “again”: it takes the extreme, and {3} says that it changes nothing.
+再忙也要吃饭。 | However busy you are, you have to eat.
+
+是…的 | it was … that … (stressing when, where or how)
+= 是 昨天|前天|今天|去年|前年|上周|上个月|刚|刚才|什么时候|在|从|跟|坐|用|怎么|谁|自己 … 的 $
+What happened is known already. 是…的 goes around the detail that is news: when, where, how or by whom. That is why there is no 了.
+我是昨天到的。 | It was yesterday that I arrived.
+
+把 | does something to …
+= <!一|这|那|两|三|几|每|带 把:bǎ … V
+把 brings the thing acted on, “{2}”, in front of the verb, because the point is what is done to it or what becomes of it. So the verb can’t stand bare: a result, a place or 了 comes with it.
+请把门关上。 | Please close the door.
+
+被 | is done by … (passive)
+= 被:bèi … V
+The subject has something done to it. Who did it goes straight after 被, or is left out if it doesn’t matter. Often what happened is unwelcome.
+我的手机被他弄坏了。 | My phone was broken by him.
+
+让/请/叫 + someone | have, ask or tell someone to …
+= 让|请|叫|使|令 !把|给|在|不|别|都|再|先|问|进|坐|一下 W …? V
+“{2}” does two jobs: it is the object of {1} and also the one who does “{4}”. Nothing like English “to” goes between them.
+妈妈让我早点睡。 | Mum told me to go to bed early.
+
+给 + someone | do something for or to …
+= 给 W W? V
+给 isn’t “give” here. It says who it is for, and with that person it goes before the verb “{4}”, where English would put it after.
+我给你打电话。 | I’ll call you.
+
+太…了 | too …, or so …!
+= 太 … 了:le
+太 and 了 go around the description, “{2}”. It can be a complaint (“too”) or praise (“so”); the 了 adds feeling, not past time.
+这件衣服太贵了。 | This piece of clothing is too expensive.
+
+快…了 | about to …
+= 快要|就要|马上就要|快|要 … 了:le $
+This 了 isn’t past: with {1} it says that “{2}” is just about to happen.
+快下雨了。 | It’s about to rain.
+
+不…了 | not … any more
+= 不|别 !小心|知道|记得|觉得|信|好意思|得 W W? W? 了:le $
+不 with 了 at the end says that something has changed: it was so, or was going to be, and now it isn’t. With 别 it asks someone to stop.
+我不去了。 | I’m not going after all.
+
+还没 | not yet
+= 还没|还没有 …? 呢?
+没 says that it hasn’t happened, and 还 that it is still expected, so together they are “not yet”. No 了 goes with it, as nothing is completed.
+我还没吃饭。 | I haven’t eaten yet.
+
+没 + verb | didn’t …, haven’t …
+= 没|没有 V
+没, not 不, because this is about something that didn’t happen. 不 is for habits, wishes and the future. 了 disappears after 没.
+昨天我没去。 | I didn’t go yesterday.
+
+正在 | in the middle of …
+= 正在|正 V
+= 在 V !中|上|里|下|时|方面
+{1} straight before a verb says that the action is going on at that moment, like English “-ing”.
+我正在吃饭。 | I’m eating.
+
+在…里 | in, on, under …
+= 在 … 里|上|下|中|里面|上面|下面|外面|旁边|中间|内
+在 opens the place and {3} closes it, saying which part of “{2}”. The whole phrase goes before the verb, where English puts it at the end.
+他在房间里看书。 | He’s reading in the room.
+
+…的时候 | when …
+= 的时候
+Chinese puts “when” at the end of its clause: everything before 的时候 says which time is meant.
+我小的时候住在北京。 | I lived in Beijing when I was little.
+
+verb + 过 | have done … before
+= V 过:guo
+过 after “{1}” says that it has been done at least once, at some time up to now: it is about the experience. 了 would be about one particular time.
+我去过北京。 | I’ve been to Beijing.
+
+verb + 着 | … -ing (a state that lasts)
+= V 着:zhe
+着 after “{1}” says that the state goes on. It often sets the scene, or says how something else is done, and isn’t the same as an action in progress with 在.
+门开着。 | The door is open.
+
+verb + 了 | did …, have done …
+= V 了:le !$ !吗|吧|呢|啊|吗
+了 straight after “{1}” says that the action or change is complete. That is about being done, not about the past: 吃了饭再走 is “eat, then go”.
+我买了三本书。 | I bought three books.
+
+…了 | now … (something is new)
+= 了:le $
+= 了:le 吗|吧|呢|啊|么 $
+了 at the end says that this is news: it has happened, or things are now different from before.
+下雨了。 | It’s raining now.
+
+verb + 得 | how well or how much …
+= !我|你|他|她|我们|他们 W 得:de W !了
+得 links “{1}” to how it is done or how far it goes. What comes after 得 is the real message of the sentence.
+他跑得很快。 | He runs fast.
+
+看不懂 | can’t manage to …
+= V 不 到|完|懂|见|起|了|下|动|开|出来|起来|下去|清楚
+= 看不懂|听不懂|看不见|听不见|找不到|看不到|听不到|买不到|想不到|做不到|吃不完|做不完|受不了|忘不了|买不起|睡不着|想不起来|看不清|听不清|来不及
+不 between a verb and its result says that the result can’t be reached, however one tries. With 得 in its place, it can. It differs from 不能, which is often about permission.
+我看不懂这个字。 | I can’t make out this character.
+
+看得懂 | can manage to …
+= V 得:de 到|完|懂|见|起|了|下|动|出来|起来|清楚
+= 看得懂|听得懂|看得见|听得见|找得到|看得到|买得到|吃得完|买得起|来得及|看得清|听得清
+得 between a verb and its result says that the result can be reached. With 不 in its place, it can’t.
+你听得懂吗？ | Can you understand what you hear?
+
+verb + result | … to the end, successfully …
+= V 完|懂|错|光|掉|清楚|干净
+The verb says what was done and “{2}” how it turned out. English often needs a second verb or an adverb for this: 听懂 is to listen and understand.
+我写完作业了。 | I’ve finished my homework.
+
+verb + 一下 | do … briefly
+= V 一下|一下儿
+一下 after “{1}” makes it short and light, so it is how requests are softened, like “just” or “quickly”.
+请等一下。 | Please wait a moment.
+
+A不A question | … or not?
+= [W] 不 [=]
+= [V] 没 [=]
+= 是不是|能不能|要不要|会不会|可不可以|有没有|好不好|行不行|对不对|想不想|去不去|在不在|知不知道|喜不喜欢|是否
+Saying a word and then its negative asks a yes-or-no question. 吗 isn’t added, as the question is already there.
+你去不去？ | Are you going?
+
+行吗？ | …, OK? (asking for agreement)
+= ^ 行|好|可以|对|行不行|好不好 吗|么 $
+First comes the whole plan as a statement, then a short question by itself asks the other person to agree. It is softer than an order.
+我们明天去，行吗？ | Let’s go tomorrow, OK?
+
+…吧 | let’s …, I suppose …
+= 吧:ba $
+吧 softens what is said: a suggestion instead of an order, or a guess that hopes for a yes.
+我们走吧。 | Let’s go.
+
+有点儿… | a bit … (not ideal)
+= 有点|有点儿|有一点|有一点儿 W
+{1} before a description says “a bit”, and usually that one would rather it weren’t. 一点儿 goes after instead, as in 便宜一点儿, “a bit cheaper”.
+今天有点儿冷。 | It’s a bit cold today.
+
+挺…的 | quite …
+= 挺|蛮 … 的 $
+Casual praise or judgement: {1} and 的 go around “{2}”. The 的 only finishes the phrase and has no meaning of its own.
+这家店挺好的。 | This shop is pretty good.
+
+describing word + 地 | … -ly
+= W 地:de
+地 turns “{1}” into how the action is done, before the verb. Its twins sound the same: 的 goes before a noun, and 得 after a verb.
+他高兴地笑了。 | He smiled happily.
+
+time + 才 | not until …, as late as …
+= 点|分|分钟|小时|钟头|天|年|岁|月|号|最后|晚上|半夜|今天|现在 …? 才:cái W
+After a time or an amount, 才 says that it was later, longer or harder than it should have been. 就 would say the opposite, that it was early or easy.
+他十点才起床。 | He didn’t get up until ten.
+
+差点 | nearly …
+= 差点|差点儿|差一点|差一点儿 !的
+It came close but didn’t happen. 差点没 before something bad means the same, which surprises everyone.
+我差点忘了。 | I nearly forgot.
+
+verb来verb去 | … back and forth, over and over
+= [V] 来 [=] 去
+The same verb with 来 and 去 says that it is done again and again, this way and that, often without getting anywhere.
+我想来想去，还是不去了。 | I thought it over and over, and decided not to go after all.
+
+verb一verb | have a quick …
+= [V] 一 [=]
+Saying the verb twice, with or without 一, makes it short, casual or a try.
+你试一试。 | Have a try.
+
+随着 | as … changes
+= 随着 …
+随着 sets the change that the rest of the sentence goes along with. What changes, “{2}”, is a noun phrase, and the result comes after the comma.
+随着年龄的增长，他变了很多。 | He changed a lot as he got older.
+
+为了 | in order to …
+= 为了 …
+为了 puts the purpose first, before what is done for it. 因为 is for a cause; 为了 is for an aim.
+为了学中文，他去了北京。 | He went to Beijing to learn Chinese.
+
+不如 | not as good as …
+= 不如 …
+A不如B says that A doesn’t come up to B. Without a word for how, it means “not as good”.
+我的中文不如你。 | My Chinese isn’t as good as yours.
+
+离 | (so far) from …
+= 离 …
+离 gives the distance between two points, in space or time. Nothing moves: for that, it would be 从.
+我家离公司很近。 | My home is close to the office.
+
+verb + 的 + noun | the … that …
+= !上|下|里|中|长|高|多|好|大|来 V 的 W !是|都|很|也|不|就|最
+Chinese has no “that” or “which”: all that describes the noun goes in front of it, and 的 joins them, so “{1}” here helps describe “{3}”. Read from the noun backwards.
+这是我买的书。 | This is the book I bought.
+
+如果 | if …
+= 如果|要是|假如|假使
+{1} sets a condition. What follows from it often has 就, but here it is left out. 要是 is the more casual word.
+如果下雨怎么办？ | What if it rains?
+
+因为 | because …
+= 因为
+因为 gives the reason. Its partner 所以 is left out here, which is common when the reason is short or comes second.
+因为堵车，我迟到了。 | I was late because of the traffic.
+
+从来没/不 | never …
+= 从来 没|没有|不
+从来 stretches the “not” over all the time up to now. With 没 (and usually 过) it is “never have”; with 不 it is a habit, “never do”.
+我从来没去过北京。 | I’ve never been to Beijing.
+
+得 děi | have to …
+= 得:děi
+Read děi, 得 is “must” before a verb, in everyday speech. It isn’t the 得 (de) that follows a verb. “Don’t have to” isn’t 不得 but 不用.
+我得走了。 | I have to go.
+
+是…还是 | … or …? (a choice)
+= 是 … 还是
+In a question “or” is 还是, never 或者, which is for statements. 吗 isn’t added, as the choice already makes it a question.
+你是喝茶还是喝咖啡？ | Will you have tea or coffee?
+
+在 + place or time | do … at a place or time
+= 在 !V W W? V
+Where or when it happens goes before the verb: “{2}”, then “{4}”. English puts that at the end.
+他在大学教英语。 | He teaches English at a university.
+
+为 + someone | do or feel … for someone
+= 为:wèi 我|你|您|他|她|我们|你们|他们|她们|大家|自己 W
+为 says for whose sake it is, and with that person it goes before what is done or felt.
+我为你高兴。 | I’m happy for you.
+
+又 | again (it has happened)
+= 又 V
+又 is “again” for what has already happened. For what is still to come, it would be 再.
+他又迟到了。 | He’s late again.
+
+会…的 | will … (I assure you)
+= 会 V …? 的 $
+会 says that it will happen, and 的 at the end adds the speaker’s certainty, often to reassure. Without 的 it is a plainer prediction.
+他会来的。 | He’ll come, don’t worry.
+
+该…了 | it’s time to …
+= 该 … 了:le $
+该 says that it ought to happen, and 了 that the moment has come: it is time for “{2}”.
+我们该走了。 | It’s time for us to go.
+
+累死了 | extremely …
+= 气|累|困|热|冷|饿|渴|吓|急|忙|笑|烦|疼|痛|高兴|难吃|好吃|贵|美|开心|无聊|可爱 死|极|坏 我|人|他|她? 了:le
+= 美|好吃|好看|高兴|开心|可爱|漂亮|舒服|有趣 极了
+{2} here isn’t meant literally: after “{1}” it means “to death”, “extremely”. 死 is casual and mostly for bad things, 极 mostly for good ones.
+我累死了。 | I’m dead tired.

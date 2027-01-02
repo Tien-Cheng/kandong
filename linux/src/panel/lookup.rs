@@ -451,6 +451,7 @@ impl Panel {
                 session.selected = session.selected.filter(|at| session.analysis.segments.get(*at).is_some_and(|s| s.is_word()));
                 drop(session);
                 self.draw_rows();
+                self.draw_grammar();
                 self.draw_words();
             }
         }

@@ -164,6 +164,16 @@ impl Panel {
         });
     }
 
+    /// Shows all of a grammar pattern just opened, once it has its place.
+    pub(super) fn scroll_to_pattern(self: &Rc<Self>, fold: &gtk::Expander) {
+        let (this, fold) = (Rc::downgrade(self), fold.downgrade());
+        glib::timeout_add_local_once(std::time::Duration::from_millis(60), move || {
+            let (Some(this), Some(fold)) = (this.upgrade(), fold.upgrade()) else { return };
+            let bounds = fold.compute_bounds(&this.reading);
+            bounds.iter().for_each(|bounds| this.bring_in_sight(bounds.y().into(), bounds.height().into()));
+        });
+    }
+
     pub(super) fn save(self: &Rc<Self>) {
         let (word, sentence) = {
             let session = self.session.borrow();

@@ -49,6 +49,10 @@ _Avoid_: Segmentation, word list
 An extra word list the user adds to the built-in dictionary, e.g. technical terms. Its words are read as words, and their meanings show beside the built-in ones.
 _Avoid_: Plugin, custom dictionary
 
+**Grammar pattern**:
+A construction found in the text by rule, without a Backend, such as 虽然…但是 or 把; shown with what it means and why it is used there. Linux only, so far.
+_Avoid_: Grammar point, rule
+
 **Translation**:
 A natural rendering of the whole text in the other language; a long text's is kept passage by passage.
 

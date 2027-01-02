@@ -33,6 +33,12 @@ With Shift as well, or `--local` after the command, the Lookup uses your Local B
 
 There is also `kandong lookup 你好`, `kandong://lookup?text=你好`, `kandong settings` (or `history`, `vocabulary`, `terms`, `ai`) and `kandong quit`.
 
+## Grammar
+
+Under the Translation, **Grammar** lists the patterns in the text, such as 虽然…但是, 把 or 还没. Click one to mark its words in the Reading and see why it is used there, with an example. A long text's are folded into one line.
+
+They are found by rule on this computer, with no Backend, so they also work with Offline Translate. Rules can miss a pattern or, now and then, see one that isn't there; **Explain** asks an AI to go deeper. The patterns are in [`core/data/grammar.txt`](../core/data/grammar.txt), which says how to write more.
+
 ## Translation
 
 The Reading and Words need no setup and work offline. For Translation, Explanation and English → Chinese, choose a Backend in **AI**: a ChatGPT plan, Claude, a local model through LM Studio or Ollama, OpenRouter or any OpenAI-compatible API, a coding agent, or one of the two translators below. [backends.md](backends.md) covers each one and what it is sent. Apple Intelligence and Apple Translate are only on the Mac.

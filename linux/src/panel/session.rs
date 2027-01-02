@@ -1,6 +1,6 @@
 //! Everything the panel shows for one Lookup, filled in as each step finishes.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use gtk::glib;
 use kandong_core::analysis::{OfflineAnalysis, Segment};
@@ -155,6 +155,8 @@ pub struct Session {
     pub traditional: bool,
     /// The word in the card, as an index into the segments.
     pub selected: Option<usize>,
+    /// The grammar pattern that is open, by its name, and its words.
+    pub pattern: Option<(&'static str, BTreeSet<usize>)>,
 }
 
 impl Session {

@@ -2,7 +2,7 @@
 //! step to the next word touches only what it changes.
 
 use std::cell::{OnceCell, RefCell};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::rc::Rc;
 
 use adw::prelude::*;
@@ -125,6 +125,11 @@ impl Row {
         let block = block.as_ref().filter(|block| block.has(word))?;
         let (frame, top) = (block.frame(word)?, block.area.compute_bounds(within)?.y());
         Some((f64::from(top) + frame.y, frame.height))
+    }
+
+    /// Marks the words of a grammar pattern, and no others.
+    pub fn mark(&self, words: &BTreeSet<usize>) {
+        self.block.borrow().iter().for_each(|block| block.mark(words));
     }
 
     pub fn set_saved(&self, saved: &Rc<HashSet<String>>) {
@@ -252,6 +257,7 @@ impl Panel {
         self.draw_answer();
         self.draw_explanation(None);
         self.draw_questions();
+        self.draw_grammar();
         self.draw_words();
         self.draw_foot();
         let has_more_soon = self.session.borrow().status == Status::Reading && !self.is_slow.get();
@@ -449,6 +455,7 @@ impl Panel {
             let fonts = self.fonts(if part.is_some() { Style::PASSAGE } else { Style::SHORT });
             let block = Block::new(segments, &set, range.start, INNER, fonts, Rc::clone(&self.saved.borrow()));
             block.select(session.selected);
+            session.pattern.iter().for_each(|(_, words)| block.mark(words));
             self.connect_block(&block, row.part);
             self.fill(&row.reading, vec![block.area.clone().upcast()]);
             row.block.replace(Some(block));

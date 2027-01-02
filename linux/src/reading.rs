@@ -68,6 +68,11 @@ impl Palette {
         (self.pick(0xDFE9F8, 0x243247, 0xCFE0F8, 0x1D3B66), self.pick(0x5B8FE0, 0x5C93E6, 0x16459A, 0xA1C6FF))
     }
 
+    /// The words of the grammar pattern being read about.
+    fn pattern(self) -> u32 {
+        self.pick(0xFFF1C9, 0x4A3C12, 0xFFE9A8, 0x5C4800)
+    }
+
     /// A word in the Vocabulary.
     pub fn saved(self) -> u32 {
         self.pick(0xB08400, 0xF2C94C, 0x7A5C00, 0xFFDB70)
@@ -173,7 +178,8 @@ pub fn set_as(segments: &[Segment], traditional: bool, is_plain: impl Fn(&Segmen
     segments.iter().map(set).collect()
 }
 
-/// Draws the Reading with its top left at (0, 0). `selected` is an index into `segments`.
+/// Draws the Reading with its top left at (0, 0). `selected` and `pattern` are indices into `segments`.
+#[expect(clippy::too_many_arguments)]
 pub fn draw(
     cairo: &gtk::cairo::Context,
     layout: &Layout,
@@ -181,6 +187,7 @@ pub fn draw(
     fonts: &Fonts,
     palette: Palette,
     selected: Option<usize>,
+    pattern: &HashSet<usize>,
     saved: &HashSet<String>,
 ) {
     let paint = |hex: u32| {
@@ -189,6 +196,11 @@ pub fn draw(
     };
     for item in &layout.items {
         let frame = item.frame;
+        if item.segment.is_some_and(|index| pattern.contains(&index)) {
+            rounded(cairo, frame.x, frame.y, frame.width, frame.height, 5.5);
+            paint(palette.pattern());
+            _ = cairo.fill();
+        }
         if item.segment.is_some() && item.segment == selected {
             let (fill, outline) = palette.selected();
             // Inside the frame, so the outline isn't cut off at the edge.
