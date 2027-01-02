@@ -327,7 +327,7 @@ impl SettingsPage {
         self.shortcut_rows.borrow_mut().drain(..).for_each(|row| self.shortcuts.remove(&row));
         self.restore.set_visible(shortcuts.is_some());
         self.shortcuts.set_description(Some(if shortcuts.is_some() {
-            "They work in any app while you are logged in. Those with ⇧ ask the Local Backend."
+            "They work in any app while you are logged in. Those with Shift ask the Local Backend."
         } else {
             "Kandong can’t set shortcuts on this desktop. In the desktop’s own keyboard settings, add one for each of these commands. With --local at the end, a command asks the Local Backend."
         }));

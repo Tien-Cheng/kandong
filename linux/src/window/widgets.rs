@@ -161,12 +161,18 @@ pub fn row_with_menu(name: &str, content: &impl IsA<gtk::Widget>, more: &gtk::Me
 /// Opens the menu at the end of `row` if the key is one that opens menus.
 pub fn open_menu(row: &gtk::Widget, key: gtk::gdk::Key, held: gtk::gdk::ModifierType) -> glib::Propagation {
     use gtk::gdk::{Key, ModifierType};
-    let menu = row.last_child().and_downcast::<gtk::MenuButton>();
-    if let Some(menu) = menu.filter(|_| key == Key::Menu || key == Key::F10 && held.contains(ModifierType::SHIFT_MASK)) {
-        menu.popup();
-        return glib::Propagation::Stop;
+    if key != Key::Menu && !(key == Key::F10 && held.contains(ModifierType::SHIFT_MASK)) {
+        return glib::Propagation::Proceed;
     }
-    glib::Propagation::Proceed
+    // In a table it is inside the last cell.
+    let end = std::iter::successors(row.last_child(), |widget| widget.last_child());
+    match end.filter_map(|widget| widget.downcast::<gtk::MenuButton>().ok()).next() {
+        Some(menu) => {
+            menu.popup();
+            glib::Propagation::Stop
+        }
+        None => glib::Propagation::Proceed,
+    }
 }
 
 /// The widget of the row with the keyboard.
