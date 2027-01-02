@@ -138,7 +138,10 @@ impl Panel {
     fn scroll_to(&self, word: usize) {
         let rows = self.rows.borrow();
         let Some((top, height)) = rows.iter().find_map(|row| row.place_of(word, &self.reading)) else { return };
-        self.scroller.vadjustment().clamp_page((top - 10.0).max(0.0), top + height + 24.0);
+        // Set even when in sight, as that stops GTK's own scrolling to what has just got the keyboard.
+        let adjustment = self.scroller.vadjustment();
+        let (top, bottom) = ((top - 10.0).max(0.0), top + height + 24.0);
+        adjustment.set_value(adjustment.value().max(bottom - adjustment.page_size()).min(top));
     }
 
     pub(super) fn save(self: &Rc<Self>) {

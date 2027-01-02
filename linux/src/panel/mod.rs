@@ -119,7 +119,9 @@ impl Panel {
         view.append(&header.bar);
         view.append(&sheet);
         let toasts = adw::ToastOverlay::new();
-        toasts.set_child(Some(&view));
+        // Otherwise a header bar asks for room on the left for as much as it has on the right.
+        let clamp = adw::Clamp::builder().maximum_size(WIDTH).tightening_threshold(WIDTH).child(&view).build();
+        toasts.set_child(Some(&clamp));
         let window = adw::ApplicationWindow::builder()
             .application(&app.gtk)
             .title("Kandong")
@@ -212,6 +214,7 @@ impl Panel {
                                box-shadow: inset 0 0 0 1px alpha(currentColor, .12); }}
              .kandong-foot {{ border-top: 1px solid alpha(currentColor, .15); padding: 10px 16px; }}
              .kandong-word {{ padding: 6px {3}px; font-weight: normal; }}
+             .kandong-level {{ padding: 4px 11px; min-width: 10px; }}
              .kandong-selected {{ background: alpha(@accent_bg_color, .15); }}
              .kandong-saved {{ color: #{1:06X}; }}
              .kandong-corrected {{ color: #{2:06X}; }}",

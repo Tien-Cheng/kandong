@@ -766,6 +766,9 @@ impl Panel {
             if level == 0 {
                 button.add_css_class("flat");
             }
+            if text.len() == 1 {
+                button.add_css_class("kandong-level");
+            }
             self.on_click(&button, move |this| act(this, level));
             button.upcast::<gtk::Widget>()
         };
