@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Kandong
+GenericName=Chinese reader
+Comment=Read the Chinese you have highlighted
+Exec=@BIN@ %u
+Icon=com.tiencheng.kandong
+Categories=Education;Languages;
+Keywords=Chinese;pinyin;dictionary;看懂;
+MimeType=x-scheme-handler/kandong;
+StartupNotify=true

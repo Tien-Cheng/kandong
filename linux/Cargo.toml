@@ -1,0 +1,28 @@
+[package]
+name = "kandong-linux"
+description = "Kandong for Linux"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "kandong"
+path = "src/main.rs"
+
+[dependencies]
+adw = { version = "0.9.2", package = "libadwaita", features = ["v1_5"] }
+csv = "1.4.0"
+futures-channel = "0.3.34"
+futures-util = "0.3.34"
+gtk = { version = "0.11.5", package = "gtk4", features = ["v4_14"] }
+kandong-core = { path = "../core" }
+pango = { version = "0.22.9", features = ["v1_56"] }
+pangocairo = "0.22.9"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.158"
+ureq = "3.6.1"
+
+[lints]
+workspace = true
