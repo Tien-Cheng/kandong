@@ -3,6 +3,7 @@
 pub mod acp;
 pub mod anthropic;
 pub mod chatgpt;
+mod limits;
 pub mod loopback;
 pub mod openai;
 pub mod openrouter;
