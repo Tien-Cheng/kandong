@@ -112,7 +112,8 @@ impl Panel {
             .child(&content)
             .build();
         // A plain box: libadwaita's bars measure wrapped text as if it had no width.
-        let sheet = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["kandong-sheet"]).build();
+        let sheet =
+            gtk::Box::builder().orientation(gtk::Orientation::Vertical).vexpand(true).css_classes(["kandong-sheet"]).build();
         sheet.set_overflow(gtk::Overflow::Hidden);
         sheet.append(&scroller);
         sheet.append(&foot);
