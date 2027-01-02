@@ -32,6 +32,9 @@ const PADDING: i32 = 16;
 const INSET: i32 = 6;
 const INNER: i32 = WIDTH - (PADDING + INSET) * 2;
 
+/// The typeface, and its fonts for short text and for Passages.
+type Loaded = (Typeface, Rc<Fonts>, Rc<Fonts>);
+
 pub struct Panel {
     app: Rc<App>,
     window: adw::ApplicationWindow,
@@ -64,7 +67,7 @@ pub struct Panel {
     is_awaited: Cell<bool>,
     /// Whether the window has had the keyboard since it was shown: until then it can't have been left.
     was_active: Cell<bool>,
-    fonts: RefCell<Option<(Typeface, Rc<Fonts>, Rc<Fonts>)>>,
+    fonts: RefCell<Option<Loaded>>,
     saved: RefCell<Rc<HashSet<String>>>,
     /// Whether each Backend can answer, as last checked.
     statuses: RefCell<HashMap<String, ai::Status>>,
@@ -103,9 +106,11 @@ impl Panel {
             content.append(part);
             // The words' rows are wider, so that their text is in line with the rest.
             let margin = if *part == words { PADDING - words::ROW_PADDING } else { PADDING };
-            (part.set_margin_start(margin), part.set_margin_end(margin));
+            part.set_margin_start(margin);
+            part.set_margin_end(margin);
         }
-        (content.set_margin_top(14), content.set_margin_bottom(14));
+        content.set_margin_top(14);
+        content.set_margin_bottom(14);
         let scroller = gtk::ScrolledWindow::builder()
             .hscrollbar_policy(gtk::PolicyType::Never)
             .propagate_natural_height(true)
@@ -117,7 +122,9 @@ impl Panel {
         sheet.set_overflow(gtk::Overflow::Hidden);
         sheet.append(&scroller);
         sheet.append(&foot);
-        (sheet.set_margin_start(INSET), sheet.set_margin_end(INSET), sheet.set_margin_bottom(INSET));
+        sheet.set_margin_start(INSET);
+        sheet.set_margin_end(INSET);
+        sheet.set_margin_bottom(INSET);
         let view = vertical(0);
         view.append(&header.bar);
         view.append(&sheet);
@@ -342,7 +349,8 @@ impl Panel {
         let may_ask_login = !session::asks_about_level(&self.app.settings());
         *self.session.borrow_mut() = Session { may_ask_login, ..session };
         *self.saved.borrow_mut() = Rc::new(self.app.workspace().saved_words());
-        (self.is_slow.set(false), self.is_editing_term.set(false));
+        self.is_slow.set(false);
+        self.is_editing_term.set(false);
         self.draw();
         self.scroller.vadjustment().set_value(0.0);
         let this = Rc::downgrade(self);

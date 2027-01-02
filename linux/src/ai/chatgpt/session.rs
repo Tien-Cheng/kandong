@@ -18,6 +18,7 @@ use serde_json::Value;
 
 use crate::ai::loopback::Loopback;
 use crate::ai::{Cancel, Error, Model};
+#[cfg(not(test))]
 use crate::secrets;
 
 const AUTH: &str = "https://auth.openai.com";
@@ -75,8 +76,10 @@ pub trait Keyring: Send + Sync {
     fn delete(&self, account: &str);
 }
 
+#[cfg(not(test))]
 struct Desktop;
 
+#[cfg(not(test))]
 impl Keyring for Desktop {
     fn get(&self, account: &str) -> Option<String> {
         secrets::get(account)

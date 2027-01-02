@@ -8,31 +8,9 @@ use gtk::glib::clone;
 
 use super::ai::{Ai, Download};
 use super::{off_main, spawn, widgets};
-use crate::ai::{Cancel, Model};
+use crate::ai::{Cancel, Model, lmstudio};
 use crate::app;
 use crate::settings::BackendConfig;
-
-use not_yet as lmstudio; // LEAD: connect: `use crate::ai::lmstudio;`, and delete `not_yet`.
-
-mod not_yet {
-    use crate::ai::{Cancel, Error};
-    use crate::settings::BackendConfig;
-
-    #[derive(Clone)]
-    pub struct Recommended {
-        pub id: String,
-        pub name: String,
-        pub bytes: u64,
-    }
-
-    pub fn recommended() -> Option<Recommended> {
-        None
-    }
-
-    pub fn download(_: &BackendConfig, _: &str, _: &Cancel, _: &mut dyn FnMut(f64)) -> Result<(), Error> {
-        Err(Error::Failed("Not built yet.".into()))
-    }
-}
 
 pub struct Row {
     pub group: adw::PreferencesGroup,

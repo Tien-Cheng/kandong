@@ -283,8 +283,10 @@ fn table(alignments: &[Align], rows: &[Vec<String>], typeface: Typeface) -> gtk:
             label.set_max_width_chars(-1);
             label.set_hexpand(column + 1 == alignments.len());
             label.set_valign(gtk::Align::Start);
-            (label.set_xalign(xalign), label.set_justify(justify));
-            (label.set_margin_top(5), label.set_margin_bottom(5));
+            label.set_xalign(xalign);
+            label.set_justify(justify);
+            label.set_margin_top(5);
+            label.set_margin_bottom(5);
             grid.attach(&label, column as i32, at as i32 * 2, 1, 1);
         }
     }

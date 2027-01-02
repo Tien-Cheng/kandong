@@ -38,8 +38,7 @@ pub struct App {
     workspace: RefCell<Arc<Workspace>>,
     watcher: RefCell<Option<gio::FileMonitor>>,
     analyzer: Analyzer,
-    listeners: RefCell<Vec<(u64, Listener)>>,
-    next_listener: Cell<u64>,
+    listeners: RefCell<Vec<Listener>>,
     panel: OnceCell<Rc<Panel>>,
     window: OnceCell<Rc<MainWindow>>,
 }
@@ -87,7 +86,6 @@ impl App {
             watcher: RefCell::default(),
             analyzer: Analyzer::default(),
             listeners: RefCell::default(),
-            next_listener: Cell::default(),
             panel: OnceCell::new(),
             window: OnceCell::new(),
         });
@@ -166,20 +164,14 @@ impl App {
         Ok(Engine { analyzer, workspace })
     }
 
-    /// Calls `heard` after each change, until the returned id is given to `disconnect`.
-    pub fn connect_changed(&self, heard: impl Fn(Change) + 'static) -> u64 {
-        let id = self.next_listener.replace(self.next_listener.get() + 1);
-        self.listeners.borrow_mut().push((id, Rc::new(heard)));
-        id
-    }
-
-    pub fn disconnect(&self, id: u64) {
-        self.listeners.borrow_mut().retain(|(listener, _)| *listener != id);
+    /// Calls `heard` after each change, for as long as Kandong runs.
+    pub fn connect_changed(&self, heard: impl Fn(Change) + 'static) {
+        self.listeners.borrow_mut().push(Rc::new(heard));
     }
 
     /// Tells everyone about a change made outside `update_settings`, e.g. to the store.
     pub fn changed(&self, change: Change) {
-        let listeners: Vec<_> = self.listeners.borrow().iter().map(|(_, heard)| Rc::clone(heard)).collect();
+        let listeners = self.listeners.borrow().clone();
         listeners.iter().for_each(|heard| heard(change));
     }
 

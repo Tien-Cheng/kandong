@@ -3,8 +3,6 @@
 //! Wayland lets no app watch the keyboard, so the desktop's own shortcuts run `kandong selection` and
 //! so on. The first one stays running, and later ones hand it their Lookup.
 
-#![allow(dead_code)] // Until the parts built against these interfaces are in.
-
 mod ai;
 mod app;
 mod capture;

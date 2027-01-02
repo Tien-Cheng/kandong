@@ -194,7 +194,8 @@ impl Panel {
         name.set_markup(&format!("{}  {}", han(shown, 30, typeface), pinyin(&word, 16)));
         head.append(&name);
         let close = gtk::Button::builder().icon_name("window-close-symbolic").tooltip_text("Close (Esc)").build();
-        (close.add_css_class("flat"), close.set_valign(gtk::Align::Start));
+        close.add_css_class("flat");
+        close.set_valign(gtk::Align::Start);
         close.update_property(&[gtk::accessible::Property::Label("Close the word")]);
         self.on_click(&close, |this| this.select(None));
         head.append(&close);
@@ -290,7 +291,8 @@ impl Panel {
         let buttons = gtk::Box::builder().spacing(8).halign(gtk::Align::End).build();
         let cancel = gtk::Button::with_label("Cancel");
         let save = gtk::Button::builder().label("Save Term").css_classes(["suggested-action"]).build();
-        (buttons.append(&cancel), buttons.append(&save));
+        buttons.append(&cancel);
+        buttons.append(&save);
         for widget in [title.upcast_ref::<gtk::Widget>(), english.upcast_ref(), note.upcast_ref(), buttons.upcast_ref()] {
             form.append(widget);
         }
@@ -348,7 +350,9 @@ impl Panel {
             lists.push(self.folded(&format!("{} {which}word{}", new.len(), plural(new.len())), new));
         } else if !new.is_empty() {
             let title = gtk::Label::new(Some(if known.is_empty() { "Words" } else { "New words" }));
-            (title.set_xalign(0.0), title.set_css_classes(&["caption-heading", "dim-label"]), title.set_margin_bottom(4));
+            title.set_xalign(0.0);
+            title.set_css_classes(&["caption-heading", "dim-label"]);
+            title.set_margin_bottom(4);
             title.set_margin_start(ROW_PADDING);
             title.set_accessible_role(gtk::AccessibleRole::Heading);
             lists.push(title.upcast());
@@ -385,7 +389,9 @@ impl Panel {
             name.set_markup(&format!("{}\n{}", han(&word.text, 20, typeface), pinyin(word, 13)));
             row.append(&name);
             let gloss = label(&[]);
-            (gloss.set_selectable(false), gloss.set_lines(2), gloss.set_ellipsize(pango::EllipsizeMode::End));
+            gloss.set_selectable(false);
+            gloss.set_lines(2);
+            gloss.set_ellipsize(pango::EllipsizeMode::End);
             let meaning = clean(&word.gloss());
             gloss.set_text(if meaning.is_empty() { "—" } else { &meaning });
             row.append(&gloss);
@@ -409,7 +415,7 @@ impl Panel {
                 button.add_css_class("kandong-selected");
             }
             self.on_click(&button, move |this| {
-                let word = Some(at).filter(|_| this.session.borrow().selected != Some(at));
+                let word = (this.session.borrow().selected != Some(at)).then_some(at);
                 this.select(word);
             });
             list.append(&button);

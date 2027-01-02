@@ -301,7 +301,8 @@ impl Panel {
             let can_flip = session.can_flip();
             header.flip.set_visible(can_flip || session.reverse);
             // One way only, it just says which.
-            (header.flip.set_can_target(can_flip), header.flip.set_focusable(can_flip));
+            header.flip.set_can_target(can_flip);
+            header.flip.set_focusable(can_flip);
             header.flip.set_label(match (session.reverse, can_flip) {
                 (false, _) => "中 → EN ⇄",
                 (true, true) => "EN → 中 ⇄",
