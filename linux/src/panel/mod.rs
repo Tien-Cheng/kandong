@@ -60,6 +60,8 @@ pub struct Panel {
     is_slow: Cell<bool>,
     is_editing_term: Cell<bool>,
     has_spoken: Cell<bool>,
+    /// To be shown once there is something to show.
+    is_awaited: Cell<bool>,
     /// Whether the window has had the keyboard since it was shown: until then it can't have been left.
     was_active: Cell<bool>,
     fonts: RefCell<Option<(Typeface, Rc<Fonts>, Rc<Fonts>)>>,
@@ -158,6 +160,7 @@ impl Panel {
             is_slow: Cell::default(),
             is_editing_term: Cell::default(),
             has_spoken: Cell::default(),
+            is_awaited: Cell::default(),
             was_active: Cell::default(),
             fonts: RefCell::default(),
             saved: RefCell::default(),
@@ -321,6 +324,7 @@ impl Panel {
         // Anything still being asked is no longer wanted.
         self.cancel.borrow().cancel();
         self.current.set(self.current.get() + 1);
+        self.is_awaited.set(false);
         self.window.set_visible(false);
         self.was_active.set(false);
         if self.has_spoken.take() {
@@ -360,7 +364,18 @@ impl Panel {
         self.draw();
     }
 
+    /// Shows the panel with its Reading, or after a moment without. GNOME places a window by its first
+    /// height: one that grows while it is being placed runs off the bottom of the screen.
+    fn present_when_drawn(&self) {
+        if self.window.is_visible() {
+            self.present();
+        } else {
+            self.is_awaited.set(true);
+        }
+    }
+
     fn present(&self) {
+        self.is_awaited.set(false);
         // Leaves room on the screen for the header and the word card.
         let monitor = gdk::Display::default().and_then(|d| d.monitors().item(0)).and_downcast::<gdk::Monitor>();
         let screen = monitor.map_or(900, |monitor| monitor.geometry().height());

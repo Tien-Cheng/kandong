@@ -251,6 +251,10 @@ impl Panel {
         self.draw_questions();
         self.draw_words();
         self.draw_foot();
+        let has_more_soon = self.session.borrow().status == Status::Reading && !self.is_slow.get();
+        if self.is_awaited.get() && !has_more_soon {
+            self.present();
+        }
     }
 
     pub(super) fn connect_buttons(self: &Rc<Self>) {

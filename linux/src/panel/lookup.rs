@@ -37,7 +37,7 @@ impl Panel {
         let session = |source| Session { source, local, config: config.clone(), ..Session::default() };
         match source {
             Lookup::Text(text) => {
-                self.present();
+                self.present_when_drawn();
                 self.look_up(session(Source::OtherApp), &text, None, false);
             }
             Lookup::Selection => {
@@ -65,7 +65,7 @@ impl Panel {
             Some(id) => settings.backend(id),
             None => settings.backend_for(false),
         };
-        self.present();
+        self.present_when_drawn();
         self.look_up(Session { source, config: config.cloned(), ..Session::default() }, text, None, false);
     }
 
@@ -242,6 +242,10 @@ impl Panel {
     /// The dictionaries; `None` if this Lookup is over, or they can't be read, which is then said.
     async fn engine(self: &Rc<Self>, id: u64) -> Option<Engine> {
         let engine = self.app.engine().await;
+        if self.window.is_visible() && !self.was_active.get() {
+            // Only just shown: GNOME is still finding it a place, by the height it has now.
+            self.wait_for_keyboard().await;
+        }
         if !self.is_current(id) {
             return None;
         }
@@ -579,7 +583,7 @@ impl Panel {
     pub fn reopen(self: Rc<Self>, entry: &Entry) {
         let settings = self.app.settings();
         let config = session::backend_of(&settings, entry);
-        self.present();
+        self.present_when_drawn();
         if entry.translation.is_empty() {
             // The Backend it was meant for, else the Default if that keeps text on this computer; else ask.
             let fallback = settings.backend_for(false).filter(|b| entry.backend_id.is_empty() && b.is_on_device());
