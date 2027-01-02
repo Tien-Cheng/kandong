@@ -7,8 +7,9 @@ use std::time::{Duration, Instant};
 use serde_json::Value;
 use ureq::http::Response;
 
-use super::{Cancel, Error, Request};
-use crate::settings::{BackendConfig, Task};
+pub use super::limits::{cut_off, is_repeating, repeating as stuck};
+use super::{Cancel, Error, Request, limits};
+use crate::settings::BackendConfig;
 
 /// The most one event of a streamed reply, or the body of an error, may hold.
 const MOST: u64 = 1 << 20;
@@ -259,8 +260,7 @@ impl Limit {
     }
 
     pub fn of(request: &Request) -> Self {
-        let base = if request.task == Task::Explain { 180 } else { 90 };
-        Self::new(base + request.expected_length as u64 / 20)
+        Self::new(limits::deadline(request).as_secs())
     }
 
     fn left(&self) -> Duration {
@@ -308,16 +308,6 @@ pub fn is_context_overflow(status: u16, body: &str) -> bool {
         .any(|words| text.contains(words))
 }
 
-pub fn stuck(who: &str) -> Error {
-    Error::Failed(format!("{who} got stuck repeating itself. Try again, or pick another model in the AI section."))
-}
-
-pub fn cut_off(who: &str) -> Error {
-    Error::Failed(format!(
-        "{who} stopped before finishing: the reply ran far longer than expected or filled the model's context. Try again, or try a shorter text."
-    ))
-}
-
 /// Text as it arrives from a model, watched for a loop.
 #[derive(Default)]
 pub struct Growing {
@@ -336,23 +326,6 @@ impl Growing {
         }
         is_due && source.is_some_and(|source| is_repeating(&self.text, source))
     }
-}
-
-/// Whether `text` ends in a loop: one stretch of up to 120 characters at least three times over, for
-/// at least 240. Repeats without words (a table's `| --- |` row, spaces) don't count, nor does one
-/// that is in the `source` too.
-pub fn is_repeating(text: &str, source: &str) -> bool {
-    const LONGEST: usize = 120;
-    const SPAN: usize = 240;
-    let tail: Vec<char> = text.chars().rev().take(LONGEST * 3).collect();
-    let period = (1..=LONGEST).find(|period| {
-        let span = SPAN.max(period * 3);
-        span <= tail.len() && tail[*period..span] == tail[..span - period]
-    });
-    period.is_some_and(|period| {
-        let unit: String = tail[..period].iter().rev().collect();
-        unit.contains(char::is_alphabetic) && !source.contains(&unit.repeat(3))
-    })
 }
 
 /// Thinking levels from least to most. "on" is a model's own thinking when it can only be switched on
@@ -457,6 +430,7 @@ pub mod stand_in {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::Task;
 
     #[test]
     fn frames_events() {

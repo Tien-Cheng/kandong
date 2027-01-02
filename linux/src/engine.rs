@@ -141,8 +141,9 @@ impl Engine {
         };
         let mut waiting = vec![chinese.to_owned()];
         if asking.fits(&request(chinese, translation))? == Some(false) {
-            let pieces =
-                chunker::pack(chunker::sentences(chinese), |part, _| Ok(asking.fits(&request(part, ""))?.unwrap_or(true)))?;
+            let pieces = chunker::pack(chunker::sentences(chinese), |part, _| {
+                Ok::<_, Error>(asking.fits(&request(part, ""))?.unwrap_or(true))
+            })?;
             if let Some(pieces) = pieces {
                 waiting = pieces.into_iter().map(|piece| piece.text).collect();
             }
@@ -380,7 +381,7 @@ impl<'a> Asking<'a> {
             parts.split(sentences, None, failure)?;
             return Ok(parts.done);
         }
-        let pieces = chunker::pack(sentences, |part, preceding| Ok(fits(part, preceding)?.unwrap_or(true)))?;
+        let pieces = chunker::pack(sentences, |part, preceding| Ok::<_, Error>(fits(part, preceding)?.unwrap_or(true)))?;
         for piece in pieces.ok_or(Error::ContextTooLong)? {
             parts.send(chunker::sentences(&piece.text), piece.preceding)?;
         }

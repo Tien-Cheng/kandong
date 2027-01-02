@@ -149,6 +149,7 @@ fn main() -> glib::ExitCode {
     });
     let code = gtk.run();
     ai::acp::stop_all();
+    ai::chatgpt::finish();
     code
 }
 

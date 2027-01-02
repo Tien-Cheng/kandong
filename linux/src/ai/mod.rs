@@ -4,6 +4,7 @@ pub mod acp;
 pub mod anthropic;
 pub mod chatgpt;
 mod http;
+mod limits;
 pub mod lmstudio;
 pub mod loopback;
 pub mod openai;

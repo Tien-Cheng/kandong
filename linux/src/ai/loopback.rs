@@ -74,7 +74,10 @@ impl Loopback {
         let (path, query) = target.split_once('?').unwrap_or((target, ""));
         let decode = |text: &str| Some(gtk::glib::Uri::unescape_string(&text.replace('+', " "), None)?.to_string());
         let pairs = query.split('&').filter_map(|pair| pair.split_once('=')).filter_map(|(k, v)| Some((decode(k)?, decode(v)?)));
-        (path == self.path).then(|| pairs.collect())
+        let mut fields = HashMap::new();
+        // A field given twice could be read one way here and another way elsewhere.
+        let is_clear = pairs.into_iter().all(|(name, value)| fields.insert(name, value).is_none());
+        (path == self.path && is_clear).then_some(fields)
     }
 }
 
@@ -88,18 +91,19 @@ mod tests {
         let server = Loopback::new(0, "/callback").unwrap();
         let port = server.port();
         let browser = std::thread::spawn(move || {
-            ["/favicon.ico", "/callback?state=bad&code=x", "/callback?state=s&code=a%2Bb+c"].map(|target| {
-                let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
-                write!(stream, "GET {target} HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
-                let mut answer = String::new();
-                _ = stream.read_to_string(&mut answer);
-                answer[9..12].to_owned()
-            })
+            ["/favicon.ico", "/callback?state=bad&code=x", "/callback?state=x&state=s&code=y", "/callback?state=s&code=a%2Bb+c"]
+                .map(|target| {
+                    let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+                    write!(stream, "GET {target} HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
+                    let mut answer = String::new();
+                    _ = stream.read_to_string(&mut answer);
+                    answer[9..12].to_owned()
+                })
         });
         let query =
             server.wait(Duration::from_secs(5), &Cancel::default(), |q| q.get("state").is_some_and(|s| s == "s")).unwrap();
         assert_eq!(query["code"], "a+b c");
-        assert_eq!(browser.join().unwrap(), ["404", "404", "200"]);
+        assert_eq!(browser.join().unwrap(), ["404", "404", "404", "200"]);
         let cancel = Cancel::default();
         cancel.cancel();
         assert_eq!(server.wait(Duration::from_secs(5), &cancel, |_| true).unwrap_err(), Error::Cancelled);
