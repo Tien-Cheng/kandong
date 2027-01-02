@@ -1,5 +1,6 @@
 //! The instant, dictionary-only part of a Result. The serialised form is KandongKit's.
 
+use std::collections::HashSet;
 use std::ops::Range;
 
 use serde::{Deserialize, Serialize};
@@ -97,6 +98,22 @@ pub struct OfflineAnalysis {
 impl OfflineAnalysis {
     pub fn words(&self) -> impl Iterator<Item = &Segment> {
         self.segments.iter().filter(|s| s.is_word())
+    }
+
+    /// Some of the Passages by themselves. The words keep the ids they have in the whole text.
+    pub fn part(&self, passages: &[i64]) -> Self {
+        let wanted: Vec<_> = self.passages.iter().filter(|p| passages.contains(&p.passage.id)).collect();
+        Self {
+            source: wanted.iter().map(|p| p.passage.text.as_str()).collect::<Vec<_>>().join("\n"),
+            segments: wanted.iter().flat_map(|p| self.segments[p.range()].to_vec()).collect(),
+            passages: vec![],
+        }
+    }
+
+    /// Each word once, in reading order. One read two ways (还 hái, 还 huán) is there once per reading.
+    pub fn unique_words(&self) -> Vec<&Segment> {
+        let mut seen = HashSet::new();
+        self.words().filter(|s| seen.insert((&s.text, s.pinyin().to_lowercase()))).collect()
     }
 }
 
