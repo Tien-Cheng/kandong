@@ -63,7 +63,7 @@ impl Header {
         inside.append(&badge_icon);
         inside.append(&badge_name);
         let menu = gio::Menu::new();
-        let badge = gtk::MenuButton::builder().child(&inside).menu_model(&menu).build();
+        let badge = gtk::MenuButton::builder().css_classes(["flat"]).child(&inside).menu_model(&menu).build();
         let say = gtk::Button::builder().icon_name("audio-volume-high-symbolic").tooltip_text("Say the text (Space)").build();
         describe(&say, "Say the text");
         let traditional =
@@ -292,13 +292,15 @@ impl Panel {
             header.source.set_text(session.source.name());
             let can_flip = session.can_flip();
             header.flip.set_visible(can_flip || session.reverse);
-            header.flip.set_sensitive(can_flip);
+            // One way only, it just says which.
+            (header.flip.set_can_target(can_flip), header.flip.set_focusable(can_flip));
             header.flip.set_label(match (session.reverse, can_flip) {
                 (false, _) => "中 → EN ⇄",
                 (true, true) => "EN → 中 ⇄",
                 (true, false) => "EN → 中",
             });
             (if can_flip { WidgetExt::remove_css_class } else { WidgetExt::add_css_class })(&header.flip, "flat");
+            (if can_flip { WidgetExt::remove_css_class } else { WidgetExt::add_css_class })(&header.flip, "dim-label");
             let (does, will) = if session.reverse {
                 ("Saying it in Chinese", "Translate it into English instead")
             } else {

@@ -14,6 +14,9 @@ use crate::app::Change;
 use crate::reading::Palette;
 use crate::workspace::Term;
 
+/// Inside the rows of the Word breakdown, left and right.
+pub const ROW_PADDING: i32 = 8;
+
 fn hsk(level: u8) -> String {
     if level >= 7 { "HSK 7–9".into() } else { format!("HSK {level}") }
 }
@@ -323,6 +326,7 @@ impl Panel {
         } else if !new.is_empty() {
             let title = gtk::Label::new(Some(if known.is_empty() { "Words" } else { "New words" }));
             (title.set_xalign(0.0), title.set_css_classes(&["caption-heading", "dim-label"]), title.set_margin_bottom(4));
+            title.set_margin_start(ROW_PADDING);
             title.set_accessible_role(gtk::AccessibleRole::Heading);
             lists.push(title.upcast());
             lists.push(self.word_list(&new).upcast());
@@ -338,7 +342,7 @@ impl Panel {
 
     fn folded(self: &Rc<Self>, title: &str, words: Vec<usize>) -> gtk::Widget {
         let title = gtk::Label::builder().label(title).css_classes(["dim-label"]).build();
-        let fold = gtk::Expander::builder().label_widget(&title).build();
+        let fold = gtk::Expander::builder().margin_start(ROW_PADDING).label_widget(&title).build();
         let this = Rc::downgrade(self);
         // Made when first opened: a long text has hundreds.
         fold.connect_expanded_notify(move |fold| {
@@ -376,7 +380,6 @@ impl Panel {
                 spoken.push("in your Vocabulary".into());
             }
             let button = gtk::Button::builder().child(&row).css_classes(["flat", "kandong-word"]).build();
-            (button.set_margin_start(-8), button.set_margin_end(-8));
             button.set_widget_name(&at.to_string());
             button.update_property(&[gtk::accessible::Property::Label(&spoken.join(", "))]);
             if session.selected == Some(at) {

@@ -97,8 +97,10 @@ impl Panel {
         let content = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(14).build();
         for part in [&reading, &answer, &explanation.root, &questions, &words] {
             content.append(part);
+            // The words' rows are wider, so that their text is in line with the rest.
+            let margin = if *part == words { PADDING - words::ROW_PADDING } else { PADDING };
+            (part.set_margin_start(margin), part.set_margin_end(margin));
         }
-        (content.set_margin_start(PADDING), content.set_margin_end(PADDING));
         (content.set_margin_top(14), content.set_margin_bottom(14));
         let scroller = gtk::ScrolledWindow::builder()
             .hscrollbar_policy(gtk::PolicyType::Never)
@@ -196,19 +198,21 @@ impl Panel {
         self.css.load_from_string(&format!(
             ".kandong-sheet {{ background: #{:06X}; border-radius: 10px; }}
              .kandong-sheet scrolledwindow > undershoot {{ background: none; }}
+             .kandong-sheet flowboxchild {{ padding: 0; }}
              .kandong-reading:focus {{ outline: none; }}
              .kandong-card {{ background: alpha(currentColor, .06); border-radius: 8px; padding: 12px; }}
              .kandong-failure {{ background: alpha(#{2:06X}, .1); border-radius: 8px; padding: 12px; }}
              .kandong-table {{ background: alpha(currentColor, .03); border-radius: 6px; padding: 4px 10px; \
                                box-shadow: inset 0 0 0 1px alpha(currentColor, .12); }}
              .kandong-foot {{ border-top: 1px solid alpha(currentColor, .15); padding: 10px 16px; }}
-             .kandong-word {{ padding: 6px 8px; font-weight: normal; }}
+             .kandong-word {{ padding: 6px {3}px; font-weight: normal; }}
              .kandong-selected {{ background: alpha(@accent_bg_color, .15); }}
              .kandong-saved {{ color: #{1:06X}; }}
              .kandong-corrected {{ color: #{2:06X}; }}",
             palette.sheet(),
             palette.saved(),
             palette.corrected(),
+            words::ROW_PADDING,
         ));
         self.draw_rows();
         self.draw_words();
@@ -331,7 +335,7 @@ impl Panel {
         // Leaves room on the screen for the header and the word card.
         let monitor = gdk::Display::default().and_then(|d| d.monitors().item(0)).and_downcast::<gdk::Monitor>();
         let screen = monitor.map_or(900, |monitor| monitor.geometry().height());
-        self.scroller.set_max_content_height((screen * 6 / 10).clamp(200, 700));
+        self.scroller.set_max_content_height((screen * 11 / 20).clamp(200, 700));
         self.window.present();
         self.reading.grab_focus();
     }
