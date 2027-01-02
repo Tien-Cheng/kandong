@@ -1033,8 +1033,10 @@ mod tests {
         }
         let context = "I read a lot of Chinese news about technology and business.\n".repeat(12);
         let backend = scripted(ReadingMode::Free, translate).limited(520, true);
-        assert_eq!(learn(&engine_with(&context), &sentences(1), &backend).unwrap().translation, english(&sentences(1)));
+        let engine = engine_with(&context);
+        assert_eq!(learn(&engine, &sentences(1), &backend).unwrap().translation, english(&sentences(1)));
         assert!(backend.sent()[0].contains("business. …\n"));
+        std::fs::remove_dir_all(engine.workspace.folder()).unwrap();
     }
 
     #[test]
