@@ -1,5 +1,7 @@
 //! `cargo xtask fetch-data [--force]`: downloads the dictionaries and the Reading's typeface into Data/,
 //! as `scripts/fetch-data.sh` does, but without needing Bash or Python. Keep the two in step.
+//!
+//! `cargo xtask package`: builds target/package/Kandong.msix for the Microsoft Store.
 
 use std::error::Error;
 use std::fs;
@@ -22,7 +24,8 @@ fn main() -> ExitCode {
     let result = match arguments.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["fetch-data"] => fetch_data(false),
         ["fetch-data", "--force"] => fetch_data(true),
-        _ => Err("usage: cargo xtask fetch-data [--force]".into()),
+        ["package"] => package(),
+        _ => Err("usage: cargo xtask fetch-data [--force] | package".into()),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -31,6 +34,96 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// The package isn't signed, as the Store does that. Windows won't install it until then.
+fn package() -> Result<()> {
+    fetch_data(false)?;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let app = build(&root)?;
+    let target = root.join("target/package");
+    let files = target.join("files");
+    if files.exists() {
+        fs::remove_dir_all(&files)?;
+    }
+    copy(&app, &files.join("kandong.exe"))?;
+    // Where the app looks for them: see `resource` in windows/src/main.rs.
+    for (from, to) in [
+        ("windows/package/AppxManifest.xml", "AppxManifest.xml"),
+        ("windows/package/Assets", "Assets"),
+        ("windows/assets/kandong.ico", "windows/assets/kandong.ico"),
+        ("Data/cedict_ts.u8", "Data/cedict_ts.u8"),
+        ("Data/hsk.tsv", "Data/hsk.tsv"),
+        ("Data/LXGWWenKaiLite-Regular.ttf", "Data/LXGWWenKaiLite-Regular.ttf"),
+        ("LICENSE", "LICENSE"),
+    ] {
+        copy(&root.join(from), &files.join(to))?;
+    }
+    // Lets Windows find the icons for each size.
+    let index = files.join("resources.pri");
+    let config = target.join("priconfig.xml");
+    run(Command::new(sdk_tool("makepri.exe")?).args(["createconfig", "/o", "/dq", "en-US", "/cf"]).arg(&config))?;
+    run(Command::new(sdk_tool("makepri.exe")?)
+        .args(["new", "/o", "/pr"])
+        .arg(&files)
+        .arg("/cf")
+        .arg(&config)
+        .arg("/mn")
+        .arg(files.join("AppxManifest.xml"))
+        .arg("/of")
+        .arg(&index))?;
+    let package = target.join("Kandong.msix");
+    run(Command::new(sdk_tool("makeappx.exe")?).args(["pack", "/o", "/d"]).arg(&files).arg("/p").arg(&package))?;
+    println!("{}", package.display());
+    Ok(())
+}
+
+fn copy(from: &Path, to: &Path) -> Result<()> {
+    if from.is_dir() {
+        for file in fs::read_dir(from)? {
+            let file = file?;
+            copy(&file.path(), &to.join(file.file_name()))?;
+        }
+        return Ok(());
+    }
+    fs::create_dir_all(to.parent().ok_or("no folder to copy to")?)?;
+    fs::copy(from, to).map_err(|error| format!("{}: {error}", from.display()))?;
+    Ok(())
+}
+
+/// Builds the app, for the processor the manifest names, and returns where Cargo says it put it: that
+/// depends on the user's settings.
+fn build(root: &Path) -> Result<PathBuf> {
+    let options = ["--release", "--locked", "--target", "x86_64-pc-windows-msvc", "--message-format", "json-render-diagnostics"];
+    let said = run(Command::new("cargo").args(["build", "-p", "kandong-windows"]).args(options).current_dir(root))?;
+    built_app(&said).ok_or_else(|| "Cargo didn't say where it put kandong.exe".into())
+}
+
+fn built_app(said: &[u8]) -> Option<PathBuf> {
+    let messages = said.split(|byte| *byte == b'\n').filter_map(|line| serde_json::from_slice::<serde_json::Value>(line).ok());
+    let apps = messages.filter(|message| message["reason"] == "compiler-artifact" && message["target"]["name"] == "kandong");
+    apps.filter_map(|app| Some(PathBuf::from(app["executable"].as_str()?))).next_back()
+}
+
+/// What it printed, if it succeeded.
+fn run(command: &mut Command) -> Result<Vec<u8>> {
+    let output = command.output()?;
+    if output.status.success() {
+        return Ok(output.stdout);
+    }
+    let said = [output.stdout, output.stderr].concat();
+    Err(format!("{} failed:\n{}", command.get_program().display(), String::from_utf8_lossy(&said).trim()).into())
+}
+
+/// From the newest Windows SDK here that has it.
+fn sdk_tool(name: &str) -> Result<PathBuf> {
+    let kits = PathBuf::from(std::env::var("ProgramFiles(x86)")?).join("Windows Kits/10/bin");
+    let mut tools: Vec<PathBuf> = fs::read_dir(kits)?
+        .filter_map(|version| Some(version.ok()?.path().join("x64").join(name)))
+        .filter(|p| p.exists())
+        .collect();
+    tools.sort();
+    tools.pop().ok_or_else(|| format!("{name} isn't here: install the Windows SDK").into())
 }
 
 fn fetch_data(force: bool) -> Result<()> {
@@ -109,6 +202,15 @@ fn hsk_table(json: &[u8]) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn packs_the_app_cargo_has_just_built() {
+        let said = r#"{"reason":"compiler-artifact","target":{"name":"kandong_core"},"executable":null}
+{"reason":"compiler-artifact","target":{"name":"kandong"},"executable":"D:/elsewhere/kandong.exe"}
+{"reason":"build-finished","success":true}"#;
+        assert_eq!(built_app(said.as_bytes()), Some(PathBuf::from("D:/elsewhere/kandong.exe")));
+        assert_eq!(built_app(b""), None);
+    }
 
     #[test]
     fn keeps_the_lowest_new_level() {

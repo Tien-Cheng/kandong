@@ -46,6 +46,7 @@ jobs:
       - run: cargo xtask fetch-data
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      - run: cargo xtask package
 
   # The Core must stay free of Windows code, so that the Mac and a Linux app can use it.
   core-on-linux:
