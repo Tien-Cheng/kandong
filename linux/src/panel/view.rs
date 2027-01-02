@@ -364,7 +364,7 @@ impl Panel {
             let status = statuses.get(&config.id);
             let name = plain(&config.name);
             let (label, action) = match status {
-                Some(status) if !status.is_ready() => (format!("{name} — {}", plain(status.message())), "panel.none"),
+                Some(status) if !status.is_ready() => (format!("{name} — not ready"), "panel.none"),
                 _ if config.is_on_device() => (format!("{name} — on this computer"), "panel.try"),
                 _ => (name, "panel.try"),
             };
