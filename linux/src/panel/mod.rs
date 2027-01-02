@@ -163,6 +163,7 @@ impl Panel {
     }
 
     fn connect(self: &Rc<Self>) {
+        self.connect_buttons();
         let this = Rc::clone(self);
         self.window.connect_close_request(move |_| {
             this.close();
@@ -341,8 +342,9 @@ impl Panel {
     }
 
     fn say_briefly(&self, message: &str) {
-        self.toasts.dismiss_all();
-        self.toasts.add_toast(adw::Toast::builder().title(glib::markup_escape_text(message)).timeout(3).build());
+        // High, so that it takes the place of one still showing.
+        let toast = adw::Toast::builder().title(glib::markup_escape_text(message)).timeout(3);
+        self.toasts.add_toast(toast.priority(adw::ToastPriority::High).build());
     }
 
     fn copy(&self, text: &str) {

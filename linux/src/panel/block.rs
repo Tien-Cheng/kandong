@@ -30,7 +30,14 @@ pub struct Block {
 
 impl Block {
     /// `set` is `segments` as they are to be set: see `reading::set_as`.
-    pub fn new(segments: &[Segment], set: &[Segment], start: usize, width: i32, fonts: Rc<Fonts>, saved: Rc<HashSet<String>>) -> Self {
+    pub fn new(
+        segments: &[Segment],
+        set: &[Segment],
+        start: usize,
+        width: i32,
+        fonts: Rc<Fonts>,
+        saved: Rc<HashSet<String>>,
+    ) -> Self {
         let layout = Layout::new(set, f64::from(width), fonts.style, &*fonts);
         let area = gtk::DrawingArea::builder()
             .content_width(width)

@@ -66,7 +66,8 @@ impl Header {
         let badge = gtk::MenuButton::builder().child(&inside).menu_model(&menu).build();
         let say = gtk::Button::builder().icon_name("audio-volume-high-symbolic").tooltip_text("Say the text (Space)").build();
         describe(&say, "Say the text");
-        let traditional = gtk::ToggleButton::builder().label("繁").tooltip_text("Show the original Traditional characters").build();
+        let traditional =
+            gtk::ToggleButton::builder().label("繁").tooltip_text("Show the original Traditional characters").build();
         describe(&traditional, "Traditional characters");
         // From the right.
         bar.pack_end(&pin);
@@ -168,7 +169,7 @@ fn heading(text: &str) -> gtk::Label {
 /// Something is going on.
 fn working(text: &str) -> gtk::Box {
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    row.append(&adw::Spinner::new());
+    row.append(&gtk::Spinner::builder().spinning(true).build());
     row.append(&gtk::Label::builder().label(text).css_classes(["dim-label"]).build());
     row
 }
@@ -252,30 +253,31 @@ impl Panel {
         self.draw_foot();
     }
 
-    pub(super) fn draw_header(self: &Rc<Self>) {
-        thread_local!(static CONNECTED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+    pub(super) fn connect_buttons(self: &Rc<Self>) {
         let header = &self.header;
-        if !CONNECTED.replace(true) {
-            self.on_click(&header.flip, |this| this.ask(Ask::Flip, None));
-            self.on_click(&header.say, |this| {
-                let text = this.session.borrow().analysis.source.clone();
-                this.say_text(&text);
-            });
-            let this = Rc::downgrade(self);
-            header.traditional.connect_toggled(move |button| {
-                let Some(this) = this.upgrade() else { return };
-                if std::mem::replace(&mut this.session.borrow_mut().traditional, button.is_active()) != button.is_active() {
-                    this.draw_rows();
-                    this.draw_foot();
-                }
-            });
-            let this = Rc::downgrade(self);
-            header.badge.connect_active_notify(move |_| {
-                let this = this.upgrade().filter(|this| this.statuses.borrow().is_empty());
-                this.into_iter().for_each(|this| this.check_backends());
-            });
-            self.on_click(&self.explanation.again, |this| this.ask(Ask::Explain { part: None, regenerate: true }, None));
-        }
+        self.on_click(&header.flip, |this| this.ask(Ask::Flip, None));
+        self.on_click(&header.say, |this| {
+            let text = this.session.borrow().analysis.source.clone();
+            this.say_text(&text);
+        });
+        let this = Rc::downgrade(self);
+        header.traditional.connect_toggled(move |button| {
+            let Some(this) = this.upgrade() else { return };
+            if std::mem::replace(&mut this.session.borrow_mut().traditional, button.is_active()) != button.is_active() {
+                this.draw_rows();
+                this.draw_foot();
+            }
+        });
+        let this = Rc::downgrade(self);
+        header.badge.connect_active_notify(move |_| {
+            let this = this.upgrade().filter(|this| this.statuses.borrow().is_empty());
+            this.into_iter().for_each(|this| this.check_backends());
+        });
+        self.on_click(&self.explanation.again, |this| this.ask(Ask::Explain { part: None, regenerate: true }, None));
+    }
+
+    pub(super) fn draw_header(self: &Rc<Self>) {
+        let header = &self.header;
         let settings = self.app.settings();
         let (is_traditional, traditional) = {
             let session = self.session.borrow();
@@ -302,7 +304,11 @@ impl Panel {
             } else {
                 ("Reading Chinese into English", "Say it all in Chinese instead")
             };
-            header.flip.set_tooltip_text(Some(&if can_flip { format!("{will} (R, or look it up again)") } else { does.to_owned() }));
+            header.flip.set_tooltip_text(Some(&if can_flip {
+                format!("{will} (R, or look it up again)")
+            } else {
+                does.to_owned()
+            }));
             describe(&header.flip, &if can_flip { format!("{does}. {will}") } else { does.to_owned() });
             header.say.set_visible(session.has_chinese());
             self.draw_badge(&session, &settings);
@@ -357,7 +363,9 @@ impl Panel {
         }
         header.menu.append_section(Some("Answer with"), &others);
         let last = gio::Menu::new();
-        if let Some(config) = session.config.as_ref().filter(|c| c.id != settings.default_backend && settings.backend(&c.id).is_some()) {
+        if let Some(config) =
+            session.config.as_ref().filter(|c| c.id != settings.default_backend && settings.backend(&c.id).is_some())
+        {
             let item = gio::MenuItem::new(Some(&format!("Make {} the Default", plain(&config.name))), None);
             item.set_action_and_target_value(Some("panel.make-default"), Some(&config.id.to_variant()));
             last.append_item(&item);
@@ -535,7 +543,8 @@ impl Panel {
                 parts.push(note(&session.note, "body"));
             }
             if session.is_reopened {
-                parts.push(note("From History. Readings are the dictionary’s; look it up again for context readings.", "caption"));
+                parts
+                    .push(note("From History. Readings are the dictionary’s; look it up again for context readings.", "caption"));
             }
         }
         if session.is_cut {
@@ -633,7 +642,8 @@ impl Panel {
 
         let is_ready = |config: &&BackendConfig| statuses.get(&config.id).is_some_and(ai::Status::is_ready);
         let others = settings.backends.iter().filter(|other| other.id != config.id).filter(is_ready);
-        let others: Vec<gtk::Widget> = others.map(|other| self.backend_button(other, move |this, other| this.ask(ask, Some(other)))).collect();
+        let others: Vec<gtk::Widget> =
+            others.map(|other| self.backend_button(other, move |this, other| this.ask(ask, Some(other)))).collect();
         if !others.is_empty() {
             // Translated Passages stay: another Backend gets only what is missing.
             let is_rest = ask == Ask::Rest && !session.translated().is_empty();

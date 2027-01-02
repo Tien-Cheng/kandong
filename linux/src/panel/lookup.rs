@@ -78,7 +78,8 @@ impl Panel {
             return;
         }
         if text.trim().is_empty() {
-            let message = "Nothing is selected. Some apps don’t share their selection: copy the text and look up the clipboard instead.";
+            let message =
+                "Nothing is selected. Some apps don’t share their selection: copy the text and look up the clipboard instead.";
             self.begin(Session { status: Status::Message(message.into()), ..started });
         } else if was_shown && self.session.borrow().text == text.trim() && self.session.borrow().can_flip() {
             // The same mixed Chinese and English again, with the panel pinned.
@@ -247,7 +248,11 @@ impl Panel {
         engine.map_err(|error| self.set_status(Status::Message(error))).ok()
     }
 
-    async fn analysed(self: &Rc<Self>, id: u64, read: impl FnOnce() -> OfflineAnalysis + Send + 'static) -> Option<OfflineAnalysis> {
+    async fn analysed(
+        self: &Rc<Self>,
+        id: u64,
+        read: impl FnOnce() -> OfflineAnalysis + Send + 'static,
+    ) -> Option<OfflineAnalysis> {
         let analysis = gio::spawn_blocking(read).await;
         if !self.is_current(id) {
             return None;
@@ -420,7 +425,11 @@ impl Panel {
                 session.question = session.missing.is_some().then_some(ask);
                 let is_asking = session.question.is_some();
                 drop(session);
-                return if is_asking { self.draw() } else { self.say_briefly("Explaining needs a Backend, and there is none yet.") };
+                return if is_asking {
+                    self.draw()
+                } else {
+                    self.say_briefly("Explaining needs a Backend, and there is none yet.")
+                };
             };
             session.question = None;
             config

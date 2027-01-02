@@ -150,7 +150,8 @@ fn inline(text: &str, strong: bool, typeface: Typeface) -> String {
     let (mut rest, mut before) = (text, None);
     loop {
         let code = rest.strip_prefix('`').and_then(|rest| rest.split_once('`'));
-        let link = rest.strip_prefix('[').and_then(|rest| rest.split_once("](http")).filter(|(name, _)| !name.contains(['[', ']']));
+        let link =
+            rest.strip_prefix('[').and_then(|rest| rest.split_once("](http")).filter(|(name, _)| !name.contains(['[', ']']));
         let link = link.and_then(|(name, rest)| Some((name, rest.split_once(')')?.1)));
         let after = rest.strip_prefix('*').and_then(|rest| rest.chars().next());
         let is_mark = rest.is_empty() || code.is_some() || rest.starts_with("**") || {
@@ -316,10 +317,7 @@ mod tests {
         let row = |cells: &[&str]| cells.iter().map(|c| (*c).to_owned()).collect::<Vec<_>>();
         let text = "| Word | Use |\n|:--|--:|\n| 还 | `a|b` \\| c |\n| 没 |\n| x | y | z |\nafter";
         let rows = vec![row(&["Word", "Use"]), row(&["还", "`a|b` | c"]), row(&["没", ""]), row(&["x", "y | z"])];
-        assert_eq!(
-            parse(text),
-            [Block::Table(vec![Align::Start, Align::End], rows), Block::Paragraph("after".into())]
-        );
+        assert_eq!(parse(text), [Block::Table(vec![Align::Start, Align::End], rows), Block::Paragraph("after".into())]);
         // While it is still coming in, and a line that only has a | in it.
         assert_eq!(parse("| a | b |\n|--"), [Block::Paragraph("| a | b |".into()), Block::Paragraph("|--".into())]);
         assert_eq!(parse("a | b"), [Block::Paragraph("a | b".into())]);

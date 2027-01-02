@@ -34,7 +34,7 @@ pub fn clean(gloss: &str) -> String {
     })
     .collect());
     let tidy = |text: String, (regex, with): &(glib::Regex, &str)| {
-        regex.replace(&*text, 0, with, glib::RegexMatchFlags::DEFAULT).map_or(text.clone(), String::from)
+        regex.replace(&*text, 0, *with, glib::RegexMatchFlags::DEFAULT).map_or(text.clone(), String::from)
     };
     TIDY.with(|rules| rules.iter().fold(gloss.to_owned(), tidy)).trim().to_owned()
 }
@@ -119,7 +119,8 @@ impl Panel {
         self.draw_foot();
         self.mark_words(old, word);
         let Some(at) = word else { return };
-        let spoken = self.session.borrow().word().map(|word| format!("{}, {}, {}", word.text, word.pinyin(), clean(&word.gloss())));
+        let spoken =
+            self.session.borrow().word().map(|word| format!("{}, {}, {}", word.text, word.pinyin(), clean(&word.gloss())));
         self.announce(&spoken.unwrap_or_default());
         // Once the card has its place, as the word may be behind it.
         let this = Rc::downgrade(self);
@@ -202,7 +203,7 @@ impl Panel {
             label
         };
         let senses = word.definitions.iter().take(4).cloned().collect::<Vec<_>>().join("; ");
-        let gloss = clean(if senses.is_empty() { &word.gloss() } else { &senses }.as_str());
+        let gloss = clean(&if senses.is_empty() { word.gloss() } else { senses });
         if !gloss.is_empty() {
             card.append(&limited(&gloss, 4, &["body"]));
         }
@@ -231,7 +232,8 @@ impl Panel {
         let copy = gio::MenuItem::new(Some(&format!("Copy {}", word.text)), None);
         copy.set_action_and_target_value(Some("panel.copy"), Some(&word.text.to_variant()));
         menu.append_item(&copy);
-        let more = gtk::MenuButton::builder().icon_name("view-more-horizontal-symbolic").tooltip_text("More").menu_model(&menu).build();
+        let more =
+            gtk::MenuButton::builder().icon_name("view-more-horizontal-symbolic").tooltip_text("More").menu_model(&menu).build();
         more.update_property(&[gtk::accessible::Property::Label("More")]);
         buttons.append(&more);
         let keys = if is_long { "← → words  ↑ ↓ Passages" } else { "← → words" };
@@ -277,11 +279,8 @@ impl Panel {
         self.on_click(&cancel, |this| this.stop_editing_term());
         let (from, chinese, asked) = (english.clone(), word.text, Cell::new(false));
         self.on_click(&save, move |this| {
-            let term = Term {
-                chinese: chinese.clone(),
-                english: from.text().trim().to_owned(),
-                note: note.text().trim().to_owned(),
-            };
+            let term =
+                Term { chinese: chinese.clone(), english: from.text().trim().to_owned(), note: note.text().trim().to_owned() };
             if term.english.is_empty() || asked.get() {
                 return;
             }

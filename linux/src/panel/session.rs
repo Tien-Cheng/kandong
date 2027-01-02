@@ -304,7 +304,8 @@ mod tests {
             ..Segment::pass_through(id, text.into(), text.into())
         };
         let stop = |id| Segment::pass_through(id, "。".into(), "。".into());
-        let segments = vec![word(0, "还", "hái"), stop(1), word(2, "还", "huán"), word(3, "你", "nǐ"), stop(4), word(5, "还", "Hái")];
+        let segments =
+            vec![word(0, "还", "hái"), stop(1), word(2, "还", "huán"), word(3, "你", "nǐ"), stop(4), word(5, "还", "Hái")];
         let session = Session { analysis: OfflineAnalysis { segments, ..OfflineAnalysis::default() }, ..Session::default() };
         assert_eq!(session.sentence(0), "还。");
         assert_eq!(session.sentence(3), "还你。");
