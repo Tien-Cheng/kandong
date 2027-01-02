@@ -9,6 +9,7 @@ pub mod cedict;
 pub mod chunker;
 pub mod context;
 pub mod hsk;
+pub mod partial_json;
 pub mod passages;
 pub mod pinyin;
 pub mod reading;
