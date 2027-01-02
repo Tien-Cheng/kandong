@@ -40,15 +40,15 @@ fn main() -> ExitCode {
 fn package() -> Result<()> {
     fetch_data(false)?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-    run(Command::new("cargo").args(["build", "--release", "--locked", "-p", "kandong-windows"]).current_dir(&root))?;
+    let app = build(&root)?;
     let target = root.join("target/package");
     let files = target.join("files");
     if files.exists() {
         fs::remove_dir_all(&files)?;
     }
+    copy(&app, &files.join("kandong.exe"))?;
     // Where the app looks for them: see `resource` in windows/src/main.rs.
     for (from, to) in [
-        ("target/release/kandong.exe", "kandong.exe"),
         ("windows/package/AppxManifest.xml", "AppxManifest.xml"),
         ("windows/package/Assets", "Assets"),
         ("windows/assets/kandong.ico", "windows/assets/kandong.ico"),
@@ -91,10 +91,25 @@ fn copy(from: &Path, to: &Path) -> Result<()> {
     Ok(())
 }
 
-fn run(command: &mut Command) -> Result<()> {
+/// Builds the app, for the processor the manifest names, and returns where Cargo says it put it: that
+/// depends on the user's settings.
+fn build(root: &Path) -> Result<PathBuf> {
+    let options = ["--release", "--locked", "--target", "x86_64-pc-windows-msvc", "--message-format", "json-render-diagnostics"];
+    let said = run(Command::new("cargo").args(["build", "-p", "kandong-windows"]).args(options).current_dir(root))?;
+    built_app(&said).ok_or_else(|| "Cargo didn't say where it put kandong.exe".into())
+}
+
+fn built_app(said: &[u8]) -> Option<PathBuf> {
+    let messages = said.split(|byte| *byte == b'\n').filter_map(|line| serde_json::from_slice::<serde_json::Value>(line).ok());
+    let apps = messages.filter(|message| message["reason"] == "compiler-artifact" && message["target"]["name"] == "kandong");
+    apps.filter_map(|app| Some(PathBuf::from(app["executable"].as_str()?))).next_back()
+}
+
+/// What it printed, if it succeeded.
+fn run(command: &mut Command) -> Result<Vec<u8>> {
     let output = command.output()?;
     if output.status.success() {
-        return Ok(());
+        return Ok(output.stdout);
     }
     let said = [output.stdout, output.stderr].concat();
     Err(format!("{} failed:\n{}", command.get_program().display(), String::from_utf8_lossy(&said).trim()).into())
@@ -187,6 +202,15 @@ fn hsk_table(json: &[u8]) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn packs_the_app_cargo_has_just_built() {
+        let said = r#"{"reason":"compiler-artifact","target":{"name":"kandong_core"},"executable":null}
+{"reason":"compiler-artifact","target":{"name":"kandong"},"executable":"D:/elsewhere/kandong.exe"}
+{"reason":"build-finished","success":true}"#;
+        assert_eq!(built_app(said.as_bytes()), Some(PathBuf::from("D:/elsewhere/kandong.exe")));
+        assert_eq!(built_app(b""), None);
+    }
 
     #[test]
     fn keeps_the_lowest_new_level() {
