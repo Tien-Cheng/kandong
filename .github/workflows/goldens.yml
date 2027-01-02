@@ -1,15 +1,10 @@
 name: Goldens
 
 # Writes fixtures/ with the real KandongKit and uploads them, with the dictionary they were made from,
-# for the Rust Core's tests. Only for feat/windows: there is no Mac to run it on there.
+# for the Rust Core's tests. Run it on a branch that changes what the Core shares with KandongKit:
+#   gh workflow run goldens.yml --ref <branch>
 on:
-  push:
-    branches: [feat/windows]
-    paths:
-      - Sources/KandongKit/**
-      - Tests/KandongKitTests/GoldenTests.swift
-      - fixtures/readings-sentences.txt
-      - .github/workflows/goldens.yml
+  workflow_dispatch:
 
 permissions:
   contents: read
