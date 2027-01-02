@@ -52,7 +52,8 @@ pub fn parse(reply: &str, direction: Direction) -> Result<Reply, String> {
 /// A reply to `prompts::learn_passages` or `prompts::reverse_passages`.
 pub fn parse_passages(reply: &str, direction: Direction) -> Result<Reply, String> {
     let object = object(reply)?;
-    let passages = object[passages_key(direction)].as_object().ok_or_else(|| format!("no passages in reply: {}", start(reply)))?;
+    let passages =
+        object[passages_key(direction)].as_object().ok_or_else(|| format!("no passages in reply: {}", start(reply)))?;
     let passages = passages.iter().filter_map(|(key, text)| Some((key.clone(), text.as_str()?.to_owned()))).collect();
     Ok(Reply { passages, ..extras(&object) })
 }
@@ -208,14 +209,16 @@ mod tests {
         let reply = parse(reply, Direction::Learn).unwrap();
         assert_eq!(reply.translation, "Hi");
         assert_eq!(reply.corrections[0].target(), ("了", Some(12)));
-        for (word, target) in [("还", ("还", None)), ("C#", ("C#", None)), ("还#x", ("还#x", None)), ("a#b#3", ("a#b", Some(3)))] {
+        for (word, target) in [("还", ("还", None)), ("C#", ("C#", None)), ("还#x", ("还#x", None)), ("a#b#3", ("a#b", Some(3)))]
+        {
             assert_eq!(Correction { word: word.into(), pinyin: String::new() }.target(), target);
         }
         for wrong in ["no idea", "{}", "} {", r#"{"translation": 3}"#, r#"{"translation": "cut"#] {
             assert!(parse(wrong, Direction::Learn).is_err(), "{wrong}");
         }
         // Readings that are wrong in form are dropped, not the Translation with them.
-        let reply = parse(r#"{"translation": "Hi", "readings": {"w1": 2}, "readingCorrections": [{}]}"#, Direction::Learn).unwrap();
+        let reply =
+            parse(r#"{"translation": "Hi", "readings": {"w1": 2}, "readingCorrections": [{}]}"#, Direction::Learn).unwrap();
         assert!(reply.readings.is_empty() && reply.corrections.is_empty());
         let reply = parse_passages(r#"{"chinese": {"p01": "一", "p02": null}, "note": null}"#, Direction::Reverse).unwrap();
         assert_eq!((reply.passages.len(), reply.note.as_str()), (1, ""));
@@ -235,7 +238,8 @@ mod tests {
         } } });
         let chosen = |reply| answers_readings(reply, Some(&choose));
         assert!(chosen(r#"{"readings": {"w1": "hái"}}"#) && chosen(r#"{"readings": {"w1": "Hái "}}"#));
-        let missing = ["{}", r#"{"readings": {}}"#, r#"{"readings": {"w1": "bogus"}}"#, r#"{"readings": {"w1": "hái", "w2": 2}}"#];
+        let missing =
+            ["{}", r#"{"readings": {}}"#, r#"{"readings": {"w1": "bogus"}}"#, r#"{"readings": {"w1": "hái", "w2": 2}}"#];
         assert!(missing.into_iter().all(|reply| !chosen(reply)));
         let free = json!({ "properties": { "readingCorrections": {} } });
         let free = |reply| answers_readings(reply, Some(&free));
@@ -276,6 +280,8 @@ mod tests {
     fn knows_what_needs_no_translation() {
         let reverse = |text| needs_translation(text, Direction::Reverse);
         assert!(!reverse("123 @bob #tag https://example.com www.a.com 你好") && reverse("See you @bob") && reverse("hello你好"));
-        assert!(needs_translation("这个 feature", Direction::Learn) && !needs_translation("https://example.com", Direction::Learn));
+        assert!(
+            needs_translation("这个 feature", Direction::Learn) && !needs_translation("https://example.com", Direction::Learn)
+        );
     }
 }

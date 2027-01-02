@@ -150,7 +150,8 @@ mod tests {
         let (key, other) = ("w0".to_owned(), before.segments[0].alternative_readings[0].clone());
         let choose = |reading: &str| {
             let mut after = before.clone();
-            analyzer.apply_choices(&Reply { readings: [(key.clone(), reading.to_owned())].into(), ..Default::default() }, &mut after);
+            analyzer
+                .apply_choices(&Reply { readings: [(key.clone(), reading.to_owned())].into(), ..Default::default() }, &mut after);
             after
         };
         assert_eq!(readings(&choose(&other), "还"), [other]);

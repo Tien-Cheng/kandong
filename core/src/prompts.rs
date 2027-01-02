@@ -159,7 +159,8 @@ fn dictionary_readings(analysis: &OfflineAnalysis, each_place: bool) -> String {
         if !each_place || counts[word.text.as_str()] < 2 || word.alternative_readings.is_empty() {
             return unique.contains(&word.id).then(|| format!("{} [{}]", word.text, word.pinyin()));
         }
-        let around: String = segments[at.saturating_sub(1)..(at + 2).min(segments.len())].iter().map(|s| s.text.as_str()).collect();
+        let around: String =
+            segments[at.saturating_sub(1)..(at + 2).min(segments.len())].iter().map(|s| s.text.as_str()).collect();
         let around = around.split_whitespace().collect::<Vec<_>>().join(" ");
         Some(format!("{}#{} [{}] in {around}", word.text, word.id, word.pinyin()))
     });
@@ -410,7 +411,7 @@ mod tests {
         let after = SWIFT.split_once(&format!("let {name} ")).unwrap().1;
         let (_, text) = after.split_once("\"\"\"\n").unwrap();
         let (text, _) = text.split_once("\n    \"\"\"").unwrap();
-        text.lines().map(|line| line.strip_prefix("    ").unwrap_or(line)).collect::<Vec<_>>().join("\n").replace("\\\n", "")
+        text.split('\n').map(|line| line.strip_prefix("    ").unwrap_or(line)).collect::<Vec<_>>().join("\n").replace("\\\n", "")
     }
 
     fn word(id: i64, text: &str, readings: &[&str]) -> Segment {
@@ -426,13 +427,22 @@ mod tests {
     fn repeated() -> OfflineAnalysis {
         let hai = |id| word(id, "还", &["hái", "huán"]);
         let stop = Segment::pass_through(6, "。".into(), "。".into());
-        analysis(vec![word(0, "我", &["wǒ"]), hai(1), word(2, "没", &["méi"]), hai(3), word(4, "我", &["wǒ"]), word(5, "钱", &["qián"]), stop])
+        analysis(vec![
+            word(0, "我", &["wǒ"]),
+            hai(1),
+            word(2, "没", &["méi"]),
+            hai(3),
+            word(4, "我", &["wǒ"]),
+            word(5, "钱", &["qián"]),
+            stop,
+        ])
     }
 
     #[test]
     fn says_what_the_mac_says() {
         let (learn_system, reverse_system) = (swift("learnInstructions"), swift("reverseInstructions"));
-        let (corrections, choices, note) = (swift("correctionsInstructions"), swift("choiceInstructions"), swift("noteInstructions"));
+        let (corrections, choices, note) =
+            (swift("correctionsInstructions"), swift("choiceInstructions"), swift("noteInstructions"));
         let (readings_system, numbered) = (swift("readingsInstructions"), swift("passagesInstructions"));
         let text = repeated();
         let system = |mode| learn(&text.source, &text, "", &[], mode, None).system;
