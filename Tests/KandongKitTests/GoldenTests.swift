@@ -34,10 +34,14 @@ import Testing
         let analyzer = TestData.analyzer!
         let data = TestData.repoRoot.appendingPathComponent("Data")
         let hash = SHA256.hash(data: try Data(contentsOf: data.appendingPathComponent("cedict_ts.u8"))).map { String(format: "%02x", $0) }.joined()
+        // More text to read, a sentence a line, for comparing on a published set.
+        let extra = try ProcessInfo.processInfo.environment["KANDONG_EXTRA_SENTENCES"].map {
+            try String(contentsOfFile: $0, encoding: .utf8).split(whereSeparator: \.isNewline).map(String.init)
+        } ?? []
         let marked = try String(contentsOf: Self.folder.appendingPathComponent("readings-sentences.txt"), encoding: .utf8)
             .split(whereSeparator: \.isNewline).filter { !$0.hasPrefix("#") }.map(String.init)
         let sentences = marked.map { $0.replacing(#/\[([^|\]]+)\|[^\]]+\]/#) { $0.output.1 } }
-            + KandongEval.polyphones.map { $0.0.replacingOccurrences(of: "[", with: "").replacingOccurrences(of: "]", with: "") }
+            + extra
             + KandongEval.learnChecks.map(\.text)
         let readings = Readings(
             system: ProcessInfo.processInfo.operatingSystemVersionString, cedict: hash,

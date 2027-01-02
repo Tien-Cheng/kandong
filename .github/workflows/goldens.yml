@@ -35,3 +35,16 @@ jobs:
             fixtures
             Data
           retention-days: 7
+      # Every fourth test sentence of the CPP dataset (Apache-2.0), to compare with the Core on text nobody tuned for.
+      - name: Read the published sentences
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/kakaobrain/g2pM/170526efad0a3ef9b55a9ad4579f73218f9be06c/data/test.sent" | awk 'NR % 4 == 1' | sed 's/▁//g' > "$RUNNER_TEMP/extra.txt"
+          swift test --filter GoldenTests
+        env:
+          KANDONG_WRITE_GOLDENS: '1'
+          KANDONG_EXTRA_SENTENCES: ${{ runner.temp }}/extra.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: published
+          path: fixtures/readings.json
+          retention-days: 7
