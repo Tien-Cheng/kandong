@@ -1,6 +1,16 @@
 # Kandong
 
-A personal macOS tool for learning Chinese from text met every day: look up any selected text, screenshot or clipboard content and get readings, word meanings, translation and explanations.
+A personal desktop tool for learning Chinese from text met every day: look up any selected text, screenshot or clipboard content and get readings, word meanings, translation and explanations.
+
+## Apps
+
+**Kandong for Mac**, **Kandong for Windows**:
+Two apps with the same purpose and the same words for things, each with its own interface and releases. Just "Kandong" means either.
+_Avoid_: Port, Windows version (of the Mac app)
+
+**Core**:
+The part of Kandong that is the same whichever app it's in: how a Lookup becomes a Result. It has no interface of its own.
+_Avoid_: Engine, backend (a Backend is an AI endpoint)
 
 ## Lookups
 
@@ -68,11 +78,11 @@ Free-text description of the user and what they read, sent with every AI request
 _Avoid_: Profile, system prompt
 
 **Backend**:
-One AI endpoint the user can choose to answer Lookups, e.g. "Apple Intelligence", "ChatGPT" or "Ollama · qwen3". The user can add several. The *Default backend* answers normally; the *Local backend*, which must run on this Mac, answers when the user holds ⇧.
+One AI endpoint the user can choose to answer Lookups, e.g. "Apple Intelligence", "ChatGPT" or "Ollama · qwen3". The user can add several. The *Default backend* answers normally; the *Local backend*, which must run on this computer, answers when the user holds ⇧.
 _Avoid_: Provider, model
 
 **Backend type**:
-How Kandong connects to AI: *Apple Intelligence* (on this Mac), *ChatGPT* (a connected ChatGPT plan), *Anthropic* (native Claude Messages API), *OpenAI-compatible* (LM Studio, Ollama, OpenRouter with browser sign-in or API key, hosted APIs), or *ACP* (a local coding agent spoken to over the Agent Client Protocol, such as Antigravity, Cursor or Grok Build). Apple Intelligence and ChatGPT exist once each; Anthropic, OpenAI-compatible and ACP Backends are added as needed.
+How Kandong connects to AI: *Apple Intelligence* (on this computer; Kandong for Mac only), *ChatGPT* (a connected ChatGPT plan), *Anthropic* (native Claude Messages API), *OpenAI-compatible* (LM Studio, Ollama, OpenRouter with browser sign-in or API key, hosted APIs), or *ACP* (a local coding agent spoken to over the Agent Client Protocol, such as Antigravity, Cursor or Grok Build). Apple Intelligence and ChatGPT exist once each; Anthropic, OpenAI-compatible and ACP Backends are added as needed.
 
 **Thinking**:
 How much a model reasons before it answers, set per Backend for translating and for explaining (off, low, … high, or the model's default).
@@ -102,4 +112,4 @@ _Avoid_: Ticket, telemetry
 
 **Crash report**:
 Feedback about Kandong quitting unexpectedly, offered the next time it opens.
-_Avoid_: Crash log (the file macOS writes), diagnostics
+_Avoid_: Crash log (the file the system writes), diagnostics
