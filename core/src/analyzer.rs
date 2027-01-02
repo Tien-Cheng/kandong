@@ -12,7 +12,7 @@ use crate::segmenter::{Segmenter, Token};
 use crate::text::is_han;
 
 pub struct OfflineAnalyzer {
-    dict: CeDict,
+    pub(crate) dict: CeDict,
     hsk: HskTable,
     segmenter: Box<dyn Segmenter>,
 }
@@ -27,6 +27,10 @@ struct Piece {
 impl OfflineAnalyzer {
     pub fn new(dict: CeDict, hsk: HskTable, segmenter: Box<dyn Segmenter>) -> Self {
         Self { dict, hsk, segmenter }
+    }
+
+    pub fn has_add_ons(&self) -> bool {
+        self.dict.has_add_ons()
     }
 
     pub fn analyze(&self, source: &str) -> OfflineAnalysis {
@@ -147,7 +151,7 @@ impl OfflineAnalyzer {
 
     /// Only senses read the way the word is read here: ETO's 重大 chóng dà "Chongqing University"
     /// isn't 重大 zhòng dà "major".
-    fn add_on_glosses(&self, word: &str, reading: &str) -> Vec<AddOnGloss> {
+    pub(crate) fn add_on_glosses(&self, word: &str, reading: &str) -> Vec<AddOnGloss> {
         let mut glosses: Vec<AddOnGloss> = vec![];
         for entry in self.dict.entries(word) {
             let Some(source) = &entry.source else { continue };

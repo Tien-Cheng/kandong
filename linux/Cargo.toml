@@ -19,7 +19,7 @@ futures-channel = "0.3.34"
 futures-util = "0.3.34"
 gtk = { version = "0.11.5", package = "gtk4", features = ["v4_14"] }
 kandong-core = { path = "../core" }
-ksni = { version = "0.4.1", features = ["blocking"] }
+ksni = { version = "0.4.1", default-features = false, features = ["blocking", "zruntime"] }
 pango = { version = "0.22.9", features = ["v1_56"] }
 pangocairo = "0.22.9"
 ring = "0.17.14"
