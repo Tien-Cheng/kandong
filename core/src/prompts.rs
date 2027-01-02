@@ -5,6 +5,7 @@
 use std::collections::{HashMap, HashSet};
 
 use serde_json::{Map, Value, json};
+use unicode_normalization::UnicodeNormalization;
 
 use crate::analysis::{OfflineAnalysis, Segment};
 use crate::cedict::CeDict;
@@ -164,7 +165,8 @@ pub fn learn(
     let words = analysis.unique_words();
     let glossary = words.into_iter().filter(|word| text.contains(&word.original) || text.contains(&word.text));
     let mut user = format!("{}{}Text:\n{text}", steering.text(glossary), preceding_note(preceding));
-    let is_whole = text == analysis.source;
+    // The same text may be written with "é" as one character or as two.
+    let is_whole = text.nfc().eq(analysis.source.nfc());
     // Choices are asked only with the whole text: the ids are the whole text's words, and a part can't
     // be asked about occurrences it doesn't contain.
     let choices = if readings == ReadingMode::Choose && is_whole { ReadingChoice::all(analysis) } else { vec![] };
@@ -259,7 +261,7 @@ pub fn learn_passages(
 ) -> Request {
     let text = passages.iter().map(|passage| passage.text.as_str()).collect::<Vec<_>>().join("\n");
     let ours = analysis.passages.iter().filter(|part| passages.iter().any(|passage| passage.id == part.passage.id));
-    let segments = ours.flat_map(|part| analysis.segments[part.range()].to_vec()).collect();
+    let segments = ours.flat_map(|part| analysis.segments.get(part.range()).unwrap_or_default().to_vec()).collect();
     let part = OfflineAnalysis { source: text, segments, passages: vec![] };
 
     let keys: Vec<String> = passages.iter().map(|passage| passage_key(passage, count)).collect();

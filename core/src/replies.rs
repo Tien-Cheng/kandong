@@ -3,9 +3,9 @@
 use std::collections::HashMap;
 use std::fmt;
 
-use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde::de::{DeserializeOwned, MapAccess, SeqAccess, Visitor};
+use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::{Map, Value};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::prompts::passages_key;
@@ -43,7 +43,7 @@ pub struct ReadingsReply {
     #[serde(rename = "readings", deserialize_with = "or_default")]
     pub chosen: HashMap<String, String>,
     /// `ReadingMode::Free`: words whose dictionary reading is wrong here, with the right one.
-    #[serde(rename = "readingCorrections", deserialize_with = "or_default")]
+    #[serde(rename = "readingCorrections", deserialize_with = "corrections")]
     pub corrections: Vec<ReadingCorrection>,
 }
 
@@ -83,8 +83,65 @@ pub struct PassagesReply {
     pub note: String,
 }
 
-fn or_default<'de, D: serde::Deserializer<'de>, T: DeserializeOwned + Default>(deserializer: D) -> Result<T, D::Error> {
+fn or_default<'de, D: Deserializer<'de>, T: DeserializeOwned + Default>(deserializer: D) -> Result<T, D::Error> {
     Ok(serde_json::from_value(Value::deserialize(deserializer)?).unwrap_or_default())
+}
+
+/// Each must be an object: serde would also take `["还", "huán"]` for one, which the Mac doesn't.
+fn corrections<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<ReadingCorrection>, D::Error> {
+    let given = Value::deserialize(deserializer)?;
+    let is_list = given.as_array().is_some_and(|given| given.iter().all(Value::is_object));
+    Ok(if is_list { serde_json::from_value(given).unwrap_or_default() } else { vec![] })
+}
+
+/// JSON in which the first of two properties with one name counts, as in the preview shown while the
+/// reply comes in. serde would refuse the reply, or take the last.
+struct FirstWins(Value);
+
+impl<'de> Deserialize<'de> for FirstWins {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct AnyValue;
+        impl<'de> Visitor<'de> for AnyValue {
+            type Value = Value;
+
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("JSON")
+            }
+            fn visit_unit<E>(self) -> Result<Value, E> {
+                Ok(Value::Null)
+            }
+            fn visit_bool<E>(self, value: bool) -> Result<Value, E> {
+                Ok(value.into())
+            }
+            fn visit_i64<E>(self, value: i64) -> Result<Value, E> {
+                Ok(value.into())
+            }
+            fn visit_u64<E>(self, value: u64) -> Result<Value, E> {
+                Ok(value.into())
+            }
+            fn visit_f64<E>(self, value: f64) -> Result<Value, E> {
+                Ok(value.into())
+            }
+            fn visit_str<E>(self, value: &str) -> Result<Value, E> {
+                Ok(value.into())
+            }
+            fn visit_seq<A: SeqAccess<'de>>(self, mut given: A) -> Result<Value, A::Error> {
+                let mut list = vec![];
+                while let Some(FirstWins(value)) = given.next_element()? {
+                    list.push(value);
+                }
+                Ok(list.into())
+            }
+            fn visit_map<A: MapAccess<'de>>(self, mut given: A) -> Result<Value, A::Error> {
+                let mut object = Map::new();
+                while let Some((key, FirstWins(value))) = given.next_entry::<String, _>()? {
+                    object.entry(key).or_insert(value);
+                }
+                Ok(object.into())
+            }
+        }
+        deserializer.deserialize_any(AnyValue).map(Self)
+    }
 }
 
 pub fn learn(reply: &str) -> Result<LearnReply, BadReply> {
@@ -152,7 +209,9 @@ fn decode<T: DeserializeOwned>(reply: &str) -> Result<T, BadReply> {
     let Some((first, last)) = object else {
         return Err(BadReply(format!("no JSON object in reply: {}", start(&text))));
     };
-    serde_json::from_str(&text[first..=last]).map_err(|error| BadReply(format!("{error} — {}", start(&text))))
+    serde_json::from_str(&text[first..=last])
+        .and_then(|FirstWins(object)| serde_json::from_value(object))
+        .map_err(|error| BadReply(format!("{error} — {}", start(&text))))
 }
 
 fn start(text: &str) -> String {
@@ -161,11 +220,12 @@ fn start(text: &str) -> String {
 
 /// Removes the `<think>…</think>` reasoning some local models write, including an unfinished one.
 pub fn visible_text(reply: &str) -> String {
-    let mut text = reply.to_owned();
-    while let Some(open) = text.find("<think>") {
-        let end = text[open..].find("</think>").map_or(text.len(), |close| open + close + "</think>".len());
-        text.replace_range(open..end, "");
+    let (mut text, mut rest) = (String::new(), reply);
+    while let Some((before, thought)) = rest.split_once("<think>") {
+        text += before;
+        rest = thought.split_once("</think>").map_or("", |(_, after)| after);
     }
+    text += rest;
     text.trim().to_owned()
 }
 
@@ -174,17 +234,19 @@ pub fn visible_text(reply: &str) -> String {
 /// stay. The closing fence may not have arrived yet while the reply streams in.
 pub fn unfenced(text: &str) -> String {
     let mut lines: Vec<&str> = vec![];
-    let mut is_wrapped = false;
+    // Whether a part starts after the lines kept so far, leaving out blank ones.
+    let (mut is_wrapped, mut opens_part) = (false, true);
     for line in text.split('\n') {
         let fence = line.trim().to_lowercase();
-        let previous = lines.iter().rev().map(|line| line.trim()).find(|line| !line.is_empty());
-        let opens_part = previous.is_none_or(|line| line == "---" || line.starts_with("**Part "));
         if !is_wrapped && opens_part && ["```", "```markdown", "```md"].contains(&fence.as_str()) {
             is_wrapped = true;
         } else if is_wrapped && fence == "```" {
             is_wrapped = false;
         } else {
             lines.push(line);
+            if !fence.is_empty() {
+                opens_part = line.trim() == "---" || line.trim().starts_with("**Part ");
+            }
         }
     }
     lines.join("\n").trim().to_owned()
@@ -227,6 +289,33 @@ mod tests {
         // Asked for nothing but the corrections, a reply without them is no answer.
         assert!(!answers_readings("{}", &asking(json!({"readingCorrections": {}}))));
         assert!(answers_readings("anything", &Request::new("", "")));
+    }
+
+    #[test]
+    fn the_first_of_two_properties_with_one_name_counts() {
+        let reply = r#"{"translation": "OK", "translation": "Not OK", "readings": {"w1": "hái", "w1": "huán"}, "readings": {}}"#;
+        let read = learn(reply).unwrap();
+        assert_eq!(read.translation, "OK");
+        assert_eq!(read.readings.chosen, HashMap::from([("w1".to_owned(), "hái".to_owned())]));
+        assert_eq!(crate::partial_json::string_value("translation", reply).unwrap(), "OK", "the preview agrees");
+        let twice = r#"{"passages": {"p01": "One.", "p01": "Two."}}"#;
+        assert_eq!(passages(twice, Direction::Learn).unwrap().texts["p01"], "One.");
+    }
+
+    #[test]
+    fn a_correction_out_of_shape_drops_them_all_but_not_the_translation() {
+        for list in [r#"[["还", "huán"]]"#, r#"[{"word": "还", "pinyin": "huán"}, ["行", "háng"]]"#, r#"[{"word": "还"}]"#, "3"]
+        {
+            let read = learn(&format!(r#"{{"translation": "still", "readingCorrections": {list}}}"#)).unwrap();
+            assert_eq!((read.translation.as_str(), read.readings.corrections.len()), ("still", 0), "{list}");
+        }
+    }
+
+    #[test]
+    fn removes_reasoning_and_wrappers() {
+        assert_eq!(visible_text("<think>a</think> One <think>b</think>two <think>unfinished"), "One two");
+        let wrapped = "```markdown\n**Part 1**\n\n```md\ntext\n```\ncode:\n```\nkept\n```";
+        assert_eq!(unfenced(wrapped), "**Part 1**\n\n```md\ntext\ncode:\n```\nkept\n```");
     }
 
     #[test]

@@ -2,6 +2,8 @@
 
 use std::collections::HashMap;
 
+use crate::text::trim_spaces;
+
 pub fn parse(text: &str) -> Vec<Vec<String>> {
     // Some spreadsheet apps start the file with a byte order mark.
     let mut chars = text.strip_prefix('\u{FEFF}').unwrap_or(text).chars().peekable();
@@ -44,8 +46,8 @@ pub fn parse(text: &str) -> Vec<Vec<String>> {
 pub fn records(text: &str) -> Vec<HashMap<String, String>> {
     let rows = parse(text);
     let Some((header, rows)) = rows.split_first() else { return vec![] };
-    let keys: Vec<String> = header.iter().map(|key| key.trim().to_lowercase()).collect();
-    rows.iter().map(|row| keys.iter().cloned().zip(row.iter().map(|value| value.trim().to_owned())).collect()).collect()
+    let keys: Vec<String> = header.iter().map(|key| trim_spaces(key).to_lowercase()).collect();
+    rows.iter().map(|row| keys.iter().cloned().zip(row.iter().map(|value| trim_spaces(value).to_owned())).collect()).collect()
 }
 
 pub fn write(header: &[String], rows: &[Vec<String>]) -> String {
@@ -67,5 +69,7 @@ mod tests {
         assert_eq!(records[0]["chinese"], "微信");
         assert_eq!(records[0]["english"], "WeChat");
         assert!(!records[1].contains_key("english"));
+        let quoted = super::records("Chinese,English\n还,\"\r\n still\r\n\"\n");
+        assert_eq!(quoted[0]["english"], "\r\n still\r\n", "line breaks in quotes are the user's");
     }
 }
