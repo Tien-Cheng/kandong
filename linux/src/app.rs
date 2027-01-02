@@ -29,6 +29,8 @@ pub enum Change {
     History,
 }
 
+type Listener = Rc<dyn Fn(Change)>;
+
 pub struct App {
     pub gtk: adw::Application,
     pub store: Arc<Store>,
@@ -36,7 +38,7 @@ pub struct App {
     workspace: RefCell<Arc<Workspace>>,
     watcher: RefCell<Option<gio::FileMonitor>>,
     analyzer: Analyzer,
-    listeners: RefCell<Vec<(u64, Rc<dyn Fn(Change)>)>>,
+    listeners: RefCell<Vec<(u64, Listener)>>,
     next_listener: Cell<u64>,
     panel: OnceCell<Rc<Panel>>,
     window: OnceCell<Rc<MainWindow>>,
@@ -44,7 +46,10 @@ pub struct App {
 
 /// The dictionaries, loaded once for a Workspace and again when its Add-ons change.
 #[derive(Clone, Default)]
-struct Analyzer(Arc<Mutex<Option<(std::path::PathBuf, u64, Arc<OfflineAnalyzer>)>>>);
+struct Analyzer(Arc<Mutex<Option<Loaded>>>);
+
+/// The Workspace's folder, its Add-ons' `stamp`, and the dictionaries.
+type Loaded = (std::path::PathBuf, u64, Arc<OfflineAnalyzer>);
 
 impl Analyzer {
     fn get(&self, workspace: &std::path::Path) -> Result<Arc<OfflineAnalyzer>, String> {

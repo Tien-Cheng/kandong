@@ -234,6 +234,8 @@ pub struct Settings {
     /// Whether the panel's one-time questions have been answered.
     pub has_chosen_level: bool,
     pub has_answered_open_at_login: bool,
+    /// Whether the default shortcuts were added, so that ones the user deletes stay deleted.
+    pub has_added_shortcuts: bool,
     pub pinyin_for_unknown_only: bool,
     pub typeface: Typeface,
     pub always_explain: bool,
@@ -253,6 +255,7 @@ impl Default for Settings {
             my_level: 0,
             has_chosen_level: false,
             has_answered_open_at_login: false,
+            has_added_shortcuts: false,
             pinyin_for_unknown_only: false,
             typeface: Typeface::Kai,
             always_explain: false,

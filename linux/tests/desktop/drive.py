@@ -61,10 +61,10 @@ def type_(text):
 
 def click(x, y):
     """Clicks at a place on the 1280x900 screen, as in the screenshots."""
-    input_("NotifyPointerMotionRelative", "(dd)", -5000.0, -5000.0); time.sleep(.05)
-    input_("NotifyPointerMotionRelative", "(dd)", float(x), float(y)); time.sleep(.05)
-    # Relative motion is accelerated, so the rest is put right from where it landed.
-    for _ in range(8):
+    # From the bottom right, as the top left corner opens the overview.
+    input_("NotifyPointerMotionRelative", "(dd)", 5000.0, 5000.0); time.sleep(.05)
+    # Relative motion is accelerated, so it is put right from where it landed.
+    for _ in range(20):
         px, py = js("global.get_pointer().slice(0, 2)")
         if abs(px - x) < 1.5 and abs(py - y) < 1.5: break
         input_("NotifyPointerMotionRelative", "(dd)", (x - px) * .7, (y - py) * .7); time.sleep(.03)

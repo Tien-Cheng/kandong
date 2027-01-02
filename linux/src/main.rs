@@ -18,6 +18,7 @@ mod secrets;
 mod settings;
 mod store;
 mod system;
+mod tray;
 mod window;
 mod workspace;
 
@@ -106,6 +107,17 @@ fn parse(arguments: &[String]) -> Option<Open> {
     }
 }
 
+fn start(gtk: &adw::Application) -> Rc<App> {
+    let app = App::new(gtk);
+    system::repair_paths();
+    if !app.settings().has_added_shortcuts {
+        system::add_missing_shortcuts();
+        app.update_settings(|settings| settings.has_added_shortcuts = true);
+    }
+    tray::start(&app);
+    app
+}
+
 fn main() -> glib::ExitCode {
     // Checked here, before a running Kandong is asked, so a mistake is answered where it was made.
     let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -113,6 +125,7 @@ fn main() -> glib::ExitCode {
         eprintln!("{USAGE}");
         return glib::ExitCode::from(2);
     }
+    system::note_crashes();
     let gtk = adw::Application::builder().application_id(ID).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
     let app: Rc<OnceCell<Rc<App>>> = Rc::default();
     // Kept while the app runs, as its windows are closed most of the time.
@@ -127,7 +140,7 @@ fn main() -> glib::ExitCode {
             gtk.quit();
             return glib::ExitCode::SUCCESS;
         }
-        let app = app.get_or_init(|| App::new(gtk));
+        let app = app.get_or_init(|| start(gtk));
         // `background`, at login, only starts it.
         if let Some(open) = parse(&arguments) {
             app.open(open);

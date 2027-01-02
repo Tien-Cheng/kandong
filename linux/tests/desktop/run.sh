@@ -8,7 +8,8 @@ here="$(cd "$(dirname "$0")" && pwd)"; cd "$here/../../.."
 scenario="$(realpath "$1")"; out="${2:-build/desktop}"; mkdir -p "$out"; out="$(realpath "$out")"
 # A socket's path must be short, so not in the repository.
 run="$(mktemp -d "$XDG_RUNTIME_DIR/kandong-test.XXXXXX")"
-trap 'rm -rf "$run"' EXIT
+# The document portal's folder there is a mount, which goes a moment after the session does.
+trap 'for _ in 1 2 3 4 5 6; do rm -rf "$run" 2>/dev/null && break; sleep .5; done' EXIT
 mkdir -p "$run/home/.config/kandong" "$run/rt" "$run/bin"; chmod 700 "$run/rt"
 # The real keyring belongs to the real session: this one is a file.
 cp "$here/secret-tool" "$run/bin/"
