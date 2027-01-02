@@ -26,7 +26,7 @@ def backend(name): return next((b for b in saved()["backends"] if b["name"] == n
 def keys(): return [item["secret"] for item in json.load(open(f"{home}/keyring.json"))] if os.path.exists(f"{home}/keyring.json") else []
 def typed(field, role, text): press(field, role); key(CTRL, "a"); type_(text); key(ENTER); time.sleep(.5)
 
-lmstudio = {"id": "lm", "name": "LM Studio", "kind": {"type": "openAi", "preset": "lmStudio", "url": "http://127.0.0.1:18434/v1"}, "model": "qwen/qwen3-4b"}
+lmstudio = {"id": "lm", "name": "LM Studio", "kind": {"type": "openAi", "preset": "lmStudio", "url": f"http://127.0.0.1:{PORT}/v1"}, "model": "qwen/qwen3-4b"}
 settings(has_added_shortcuts=True)
 state = saved(); state["backends"].append(lmstudio); json.dump(state, open(f"{CONFIG}/settings.json", "w"))
 other_app("别的应用里选中的文字"); key(CTRL, "a"); until(lambda: primary() == "别的应用里选中的文字", what="a selection")
@@ -42,7 +42,7 @@ assert primary() == "别的应用里选中的文字", primary()
 
 # Nothing goes to an address while it is typed; a wrong one isn't kept.
 typed("URL", "text", "127.0.0.1"); assert says("A URL starts with"); shot("ai-url-wrong")
-typed("URL", "text", "http://127.0.0.1:18434"); until(lambda: backend("Other OpenAI-compatible server")["kind"]["url"] == "http://127.0.0.1:18434/v1", what="the URL")
+typed("URL", "text", f"http://127.0.0.1:{PORT}"); until(lambda: backend("Other OpenAI-compatible server")["kind"]["url"] == f"http://127.0.0.1:{PORT}/v1", what="the URL")
 
 # A key is saved in the keyring, sent to its server, and never shown or written down.
 typed("API Key (optional)", "password text", SECRET); until(lambda: keys() == [SECRET], what="the key")
@@ -52,10 +52,10 @@ assert not says(SECRET) and SECRET not in open(f"{CONFIG}/settings.json").read()
 
 # Another address doesn't get it unless the user says so.
 def elsewhere(): return [s for s in sent if s[0].startswith("localhost") and s[2]]
-typed("URL", "text", "http://localhost:18434"); until(lambda: says("Use the Saved Key at the New URL?"), what="the question"); shot("ai-url-key")
+typed("URL", "text", f"http://localhost:{PORT}"); until(lambda: says("Use the Saved Key at the New URL?"), what="the question"); shot("ai-url-key")
 key(ESC); time.sleep(1); assert backend("Other OpenAI-compatible server")["kind"]["url"].startswith("http://127.0.0.1") and not elsewhere()
-typed("URL", "text", "http://localhost:18434"); press("Delete the Key", "button")
-until(lambda: backend("Other OpenAI-compatible server")["kind"]["url"] == "http://localhost:18434/v1", what="the new URL"); time.sleep(1.5)
+typed("URL", "text", f"http://localhost:{PORT}"); press("Delete the Key", "button")
+until(lambda: backend("Other OpenAI-compatible server")["kind"]["url"] == f"http://localhost:{PORT}/v1", what="the new URL"); time.sleep(1.5)
 assert keys() == [] and not elsewhere() and any(s[0].startswith("localhost") for s in sent), sent
 
 # A model chosen, and one typed.

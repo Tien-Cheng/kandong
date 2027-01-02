@@ -94,7 +94,7 @@ def other_app(text, title="Chat"):
     return app
 
 class Ai(http.server.BaseHTTPRequestHandler):
-    """An OpenAI-compatible server on port 18434. Set Ai.reply to a function of the request's body that
+    """An OpenAI-compatible server on port PORT. Set Ai.reply to a function of the request's body that
     returns the reply's text, or (status, body) for an error. Requests are kept in Ai.requests."""
     requests, delay = [], .005
     def reply(body):
@@ -127,10 +127,14 @@ class Ai(http.server.BaseHTTPRequestHandler):
             self.wfile.write(f"data: {json.dumps({'choices': [{'delta': {}, 'finish_reason': 'stop'}]})}\n\ndata: [DONE]\n\n".encode())
         except BrokenPipeError: pass
 
+_server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Ai)
+PORT = _server.server_port
+threading.Thread(target=_server.serve_forever, daemon=True).start()
+
 def settings(**changes):
     """Writes settings.json, before Kandong starts, with the stand-in AI as Default and Local Backend."""
     os.makedirs(CONFIG, exist_ok=True)
-    mock = {"id": "mock", "name": "Mock", "kind": {"type": "openAi", "preset": "other", "url": "http://127.0.0.1:18434/v1"}, "model": "mock-small"}
+    mock = {"id": "mock", "name": "Mock", "kind": {"type": "openAi", "preset": "other", "url": f"http://127.0.0.1:{PORT}/v1"}, "model": "mock-small"}
     chatgpt = {"id": "chatgpt", "name": "ChatGPT", "kind": {"type": "chatGpt", "account": None}}
     with open(f"{CONFIG}/settings.json", "w") as file:
         json.dump({"backends": [chatgpt, mock], "default_backend": "mock", "local_backend": "mock", "has_chosen_level": True,
@@ -144,7 +148,6 @@ call(RD, session, RD + ".Session", "Start")
 while time.time() < _end and js("Main.overview.visible || Main.layoutManager._startingUp") is not False:
     js("Main.overview.hide()"); time.sleep(.2)
 key(SHIFT)  # The first key only makes the keyboard.
-threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", 18434), Ai).serve_forever, daemon=True).start()
 @atexit.register
 def _quit():
     if process is not None and process.poll() is None: subprocess.run([BIN, "quit"], timeout=10)
