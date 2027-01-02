@@ -9,6 +9,7 @@ on:
       - windows/**
       - xtask/**
       - fixtures/**
+      - grammar/**
       - .cargo/**
       - Cargo.toml
       - Cargo.lock
@@ -44,8 +45,9 @@ jobs:
           key: windows-${{ hashFiles('Cargo.lock') }}
       - run: cargo fmt --all --check
       - run: cargo xtask fetch-data
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
+      # The Linux app needs GTK, which isn't here.
+      - run: cargo clippy --workspace --exclude kandong-linux --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --exclude kandong-linux --locked
 
   # The Core must stay free of Windows code, so that the Mac and a Linux app can use it.
   core-on-linux:

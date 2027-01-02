@@ -1,0 +1,191 @@
+# name: HSK 7–9
+# version: 1
+
+与其…不如 | rather than …, better to …
+= 与其 …… 不如|还不如
+与其 names the worse choice first, and 不如 the better one.
+与其在家等，不如出去走走。 | Rather than wait at home, we’d better go for a walk.
+
+宁可…也 | would rather … than …
+= 宁可|宁愿|宁肯 …… 也
+{1} gives what one would put up with, and 也 what it is for; with 也不, what one refuses to do.
+我宁可走路，也不坐他的车。 | I’d rather walk than ride in his car.
+
+之所以…是因为 | the reason why … is that …
+= 之所以 …… 是因为|是由于|是为了|因为
+Here the result comes first, after 之所以, and the reason after {3}. It puts the weight on the reason.
+他之所以成功，是因为很努力。 | The reason he succeeded is that he worked hard.
+
+固然…但 | it’s true that …, but …
+= 固然 …… 但|但是|可是|可|不过|却|也|然而
+固然 goes after the subject and grants that it is so; {3} brings what one shouldn’t forget. 虽然 is weaker, and can go first.
+钱固然重要，但健康更重要。 | Money is important, of course, but health matters more.
+
+以免/免得 | so as not to …, lest …
+= ^ 以免|免得|省得
+First what to do, then {1} and what it keeps from happening. The last needs no “not”.
+早点出发，以免迟到。 | Set off early so as not to be late.
+
+以致/以至于 | so that …, with the result that …
+= ^ 以致|以至于|以至
+What was just said went so far that this came of it. With 以致 it is usually something bad.
+他太累了，以至于站着睡着了。 | He was so tired that he fell asleep standing.
+
+别说…连…都 | let alone …, even …
+= 别说|不要说|不用说|甭说 …… 连|就是|即使|就算 …… 都|也
+{1} sets aside the plainer case, as even the more extreme one after {3} is so.
+别说中国菜，他连面条都不会做。 | He can’t even cook noodles, let alone Chinese dishes.
+
+连…更不用说 | not even …, let alone …
+= 连 …… 都|也 …… 更不用说|别说|更别说|更别提|何况|更何况
+First the extreme case, with 连; then {5} and the one that goes without saying.
+他连走路都不会，更不用说跑步了。 | He can’t even walk, let alone run.
+
+何况/况且 | besides, what’s more; let alone
+= ^ 何况|况且|再说|更何况
+{1} adds a further reason that settles it. 何况 can also be “let alone”, with a question after it.
+太晚了，况且还在下雨。 | It’s too late, and besides, it’s still raining.
+
+进而/继而 | and then go on to …
+= ^ 进而|继而
+{1} takes the next step: building on what was just done, it goes further.
+先了解情况，进而找到办法。 | First understand the situation, and then go on to find a way.
+
+因…而 | … because of …
+= 因 … 而 W
+因 and 而 go around the cause, “{2}”, and what came of it follows 而. This is the written style of 因为…所以, in a single clause.
+比赛因下雨而取消。 | The match was cancelled because of rain.
+
+以…为 | take … as …
+= 以 … 为:wéi
+以 brings in what is taken, “{2}”, and 为 what it is taken as. It is the formal 把…当作.
+我们以质量为第一。 | We put quality first.
+
+被/为…所 | be … by … (formal)
+= 被|为:wéi … 所 V
+所 before the verb “{4}” makes the passive literary. Who does it goes after {1}.
+他被大家所喜爱。 | He is loved by all.
+
+鉴于 | in view of …
+= 鉴于
+鉴于 gives the facts that a decision rests on. It is for documents and formal speech, and goes first.
+鉴于天气不好，活动取消。 | In view of the bad weather, the event is cancelled.
+
+起初…后来 | at first …, later …
+= 起初|最初|起先|开始 …… 后来|才|渐渐
+{1} says how it was to begin with, so one expects a change, and {3} brings it.
+起初我不喜欢，后来习惯了。 | At first I didn’t like it, but later I got used to it.
+
+一面…一面 | … while …ing
+= 一面 …… 一面
+It is the written style of 一边…一边: one person does two things at the same time.
+她一面唱，一面跳。 | She danced as she sang.
+
+幸亏…否则 | luckily …, otherwise …
+= 幸亏|幸好|多亏|好在 …… 要不然|不然|否则|要不
+{1} says what saved the day, and {3} what would have happened without it.
+幸亏你提醒我，不然我就忘了。 | Luckily you reminded me, or I would have forgotten.
+
+幸亏 | luckily, fortunately
+= 幸亏|幸好|多亏|好在
+Something bad was close, and this is what kept it away.
+幸好没下雨。 | Luckily it didn’t rain.
+
+要不是 | if it weren’t for …
+= 要不是
+要不是 supposes that what did happen hadn’t, so what follows isn’t real either.
+要不是你帮忙，我就完了。 | If it weren’t for your help, I’d be done for.
+
+所谓…就是 | what is called … is …
+= 所谓 …… 就是|是|指|是指
+= 所谓
+所谓 takes up a term in order to say what it means. By itself before a noun, it can be “so-called”, with doubt.
+所谓朋友，就是互相帮助的人。 | A friend is someone with whom you help each other.
+
+也就是说 | in other words
+= 也就是说|就是说|换句话说|换言之|这就是说
+What follows says the same thing again, more plainly or to its conclusion.
+他没来，也就是说他不同意。 | He didn’t come. In other words, he doesn’t agree.
+
+何必/何苦…呢 | why bother …?
+= 何必|何苦 …… 呢
+= 何必|何苦
+It looks like a question, and says that there is no need: it isn’t worth it.
+你何必生气呢？ | Why get angry?
+
+难怪/怪不得 | no wonder …
+= 难怪|怪不得
+The speaker has just learned the reason, so what used to be puzzling makes sense.
+难怪他今天没来，原来他病了。 | No wonder he didn’t come today: he’s ill.
+
+话又说回来 | then again, …
+= 话又说回来|话说回来
+After one side, the speaker turns back to give the other side its due.
+话又说回来，他也不容易。 | Then again, it isn’t easy for him either.
+
+不知…好 | not know what (or how) to …
+= 不知道|不知 …? 怎么|什么|该|如何|谁|哪 …? 好 $
+With 好 at the end, one doesn’t know which choice would be the right one.
+我不知道说什么好。 | I don’t know what to say.
+
+爱…不… | … or not, as you like
+= 爱 [V] 不 [=]
+Take it or leave it: it is all the same to the speaker, who is often annoyed.
+你爱去不去。 | Go or don’t, I don’t care.
+
+半…半… | half …, half …
+= 半 W 半 W
+Two states are mixed, “{2}” and “{4}”, and it isn’t wholly either.
+他半开玩笑半认真地说。 | He said it half joking, half in earnest.
+
+忽…忽… | now …, now …
+= 忽 W 忽 W
+It keeps jumping between opposites: “{2}” and then “{4}”.
+灯光忽明忽暗。 | The light kept going bright and dim.
+
+连…带… | both … and …, … and all
+= 连 W 带 W
+Two things are taken together, or two actions are done at once: “{2}” and “{4}”.
+他连说带笑地进来了。 | He came in talking and laughing.
+
+了又 | … again and again
+= [V] 了 又 [=]
+Saying “{1}” on both sides of 了又 says that it was done over and over, usually with care.
+这篇文章他改了又改。 | He revised this article again and again.
+
+verb + 个 + … | … to one’s heart’s content
+= V 个 够|痛快|不停|没完|明白|清楚|究竟
+个 isn’t counting anything: it leads to how far it goes, as 得 would, but in a casual way.
+今天我们玩个痛快。 | Today let’s have fun to our hearts’ content.
+
+别提多…了 | you can’t imagine how …
+= 别提 有? 多 … 了:le $
+“Don’t even mention how …”: it is so much that words won’t do.
+他别提多高兴了。 | You can’t imagine how happy he was.
+
+趁 | while (one has the chance)
+= 趁|趁着 W
+趁 names the chance or the state that won’t last, and what is done with it follows.
+趁热吃吧。 | Eat it while it’s hot.
+
+勿 | do not … (on signs)
+= 勿|请勿|切勿 V
+勿 is the written 别 or 不要 of signs and notices.
+请勿拍照。 | No photos, please.
+
+比起 | compared with …
+= 比起 … $
+比起 takes one thing, “{2}”, as what to measure against, before saying how the other is. 来 can close the phrase.
+比起咖啡，我更喜欢茶。 | Compared with coffee, I prefer tea.
+
+本/该/此 + noun | this, our, the said … (formal)
+= <!这|那|一|两|三|四|五|六|七|八|九|十|几|每|哪|半|多少 本|该|此 公司|店|校|市|人|次|国|书|产品|活动|地区|项目|地|事|处|片|届
+In writing, {1} stands for “this”: 本 is the speaker’s own, 该 the one just named. No measure word is needed.
+本店周一休息。 | This shop is closed on Mondays.
+
+由此/这样一来 | in this way, so …
+= 由此|这样一来|如此一来
+{1} gathers up what was just said and leads to what comes of it.
+这样一来，大家都满意了。 | That way everyone was happy.
+
+# end

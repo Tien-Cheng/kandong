@@ -33,6 +33,10 @@ brew install --cask tien-cheng/tap/kandong
 
 macOS blocks the first launch here too, so follow steps 2 to 4.
 
+### Linux
+
+For Ubuntu and other desktops with GTK 4, built from source: see [docs/linux.md](docs/linux.md).
+
 ## What you get
 
 - **Reading**: the text with tone-coloured pinyin above each character (instant, offline)
@@ -134,7 +138,9 @@ cargo run --release -p kandong-windows
 
 Dictionary: [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) (CC BY-SA 4.0). HSK 3.0 levels: [complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary) (MIT). Both are downloaded by `scripts/fetch-data.sh` and not committed. The Reading is set in [LXGW WenKai Lite](https://github.com/lxgw/LxgwWenKai-Lite) (SIL OFL 1.1), downloaded by the same script and bundled in the app; the icon's 懂 is outlined from [LXGW WenKai](https://github.com/lxgw/LxgwWenKai).
 
-The Windows app and its Core split text with [jieba-rs](https://github.com/messense/jieba-rs) (MIT), and count each character's usual reading from the CPP dataset in [g2pM](https://github.com/kakaobrain/g2pM) (Apache 2.0).
+On Linux, Offline Translate is [fxtranslate](https://crates.io/crates/fxtranslate) with [Firefox's translation models](https://github.com/mozilla/translations) (both MPL 2.0), which are downloaded only if the user asks.
+
+The Windows and Linux apps and their Core split text with [jieba-rs](https://github.com/messense/jieba-rs) (MIT), and count each character's usual reading from the CPP dataset in [g2pM](https://github.com/kakaobrain/g2pM) (Apache 2.0).
 
 ## License
 

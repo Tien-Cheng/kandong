@@ -49,6 +49,14 @@ _Avoid_: Segmentation, word list
 An extra word list the user adds to the built-in dictionary, e.g. technical terms. Its words are read as words, and their meanings show beside the built-in ones.
 _Avoid_: Plugin, custom dictionary
 
+**Grammar pattern**:
+A construction found in the text by rule, without a Backend, such as 虽然…但是 or 把; shown with what it means and why it is used there. Linux only, so far.
+_Avoid_: Grammar point, rule
+
+**Grammar pack**:
+The Grammar patterns of some HSK levels, e.g. HSK 3–4. Each can be shown or not; all but the first are downloaded when turned on.
+_Avoid_: Grammar level, grammar dictionary
+
 **Translation**:
 A natural rendering of the whole text in the other language; a long text's is kept passage by passage.
 
@@ -82,7 +90,7 @@ One AI endpoint the user can choose to answer Lookups, e.g. "Apple Intelligence"
 _Avoid_: Provider, model
 
 **Backend type**:
-How Kandong connects to AI: *Apple Intelligence* (on this computer; Kandong for Mac only), *ChatGPT* (a connected ChatGPT plan), *Anthropic* (native Claude Messages API), *OpenAI-compatible* (LM Studio, Ollama, OpenRouter with browser sign-in or API key, hosted APIs), or *ACP* (a local coding agent spoken to over the Agent Client Protocol, such as Antigravity, Cursor or Grok Build). Apple Intelligence and ChatGPT exist once each; Anthropic, OpenAI-compatible and ACP Backends are added as needed.
+How Kandong connects to AI: *Apple Intelligence* (on this computer; Kandong for Mac only), *ChatGPT* (a connected ChatGPT plan), *Anthropic* (native Claude Messages API), *OpenAI-compatible* (LM Studio, Ollama, OpenRouter with browser sign-in or API key, hosted APIs), *ACP* (a local coding agent spoken to over the Agent Client Protocol, such as Antigravity, Cursor or Grok Build), or one that only translates: *Apple Translate* (Mac only), *Offline Translate* or *Google Translate* (Linux only). Apple Intelligence, Apple Translate, Offline Translate and ChatGPT exist once each; the others are added as needed.
 
 **Thinking**:
 How much a model reasons before it answers, set per Backend for translating and for explaining (off, low, … high, or the model's default).

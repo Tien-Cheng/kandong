@@ -1,5 +1,7 @@
 //! Splits text too long for a model into pieces, never mid-sentence unless one sentence is too long.
 
+use std::collections::VecDeque;
+
 use crate::text::{graphemes, has_han, is_newline, is_whitespace};
 
 const SENTENCE_ENDS: &str = "。！？；…!?";
@@ -39,6 +41,47 @@ pub fn smaller(unit: &str) -> Vec<String> {
     if parts.len() > 1 { parts } else { halves(unit) }
 }
 
+/// One piece of a longer text, and the text just before it, for context.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Piece {
+    pub text: String,
+    pub preceding: Option<String>,
+}
+
+/// Groups units into the largest consecutive pieces that `fits` accepts, each measured with the last
+/// unit of the piece before it. A unit that doesn't fit by itself is broken into `smaller` ones;
+/// `None` means even one character doesn't fit.
+pub fn pack<E>(units: Vec<String>, mut fits: impl FnMut(&str, Option<&str>) -> Result<bool, E>) -> Result<Option<Vec<Piece>>, E> {
+    let mut remaining = VecDeque::from(units);
+    let mut pieces = vec![];
+    let mut preceding: Option<String> = None;
+    let first = |units: &VecDeque<String>, count: usize| units.iter().take(count).map(String::as_str).collect::<String>();
+    while !remaining.is_empty() {
+        let mut low = remaining.len();
+        if !fits(&first(&remaining, low), preceding.as_deref())? {
+            if !fits(&remaining[0], preceding.as_deref())? {
+                let parts = smaller(&remaining[0]);
+                if parts.len() < 2 {
+                    return Ok(None);
+                }
+                remaining.pop_front();
+                parts.into_iter().rev().for_each(|part| remaining.push_front(part));
+                continue;
+            }
+            // The most units that fit: `low` do, `high` don't.
+            let mut high = low;
+            low = 1;
+            while high - low > 1 {
+                let middle = (low + high) / 2;
+                *(if fits(&first(&remaining, middle), preceding.as_deref())? { &mut low } else { &mut high }) = middle;
+            }
+        }
+        pieces.push(Piece { text: first(&remaining, low), preceding });
+        preceding = remaining.drain(..low).next_back();
+    }
+    Ok(Some(pieces))
+}
+
 fn ends_token(next: Option<&str>) -> bool {
     next.is_none_or(|c| is_whitespace(c) || has_han(c))
 }
@@ -63,4 +106,27 @@ fn split(text: &str, is_boundary: impl Fn(&str, Option<&str>) -> bool) -> Vec<St
         units.push(all[start..].concat());
     }
     units
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn packed(units: &[&str], limit: usize) -> Option<Vec<Piece>> {
+        let units = units.iter().map(|u| (*u).to_owned()).collect();
+        pack(units, |piece, _| Ok::<_, ()>(piece.chars().count() <= limit)).unwrap()
+    }
+
+    #[test]
+    fn packs_the_largest_pieces_that_fit() {
+        let pieces = packed(&["aaa", "bb", "cccc", "d", "ee"], 6).unwrap();
+        assert_eq!(pieces.iter().map(|p| p.text.as_str()).collect::<Vec<_>>(), ["aaabb", "ccccd", "ee"]);
+        assert_eq!(pieces.iter().map(|p| p.preceding.as_deref()).collect::<Vec<_>>(), [None, Some("bb"), Some("d")]);
+        let broken = packed(&["一二三四五六，七八", "九"], 6).unwrap();
+        assert_eq!(broken.iter().map(|p| p.text.as_str()).collect::<String>(), "一二三四五六，七八九");
+        assert!(broken.iter().all(|p| p.text.chars().count() <= 6));
+        // One that can't be cut, as in a URL, never fits however often it is tried.
+        assert_eq!(packed(&["https://example.com"], 6), None);
+        assert_eq!(packed(&["一二"], 0), None);
+    }
 }

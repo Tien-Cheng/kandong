@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 /// The user's own translation of a word or phrase.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Term {
     pub chinese: String,
     pub english: String,

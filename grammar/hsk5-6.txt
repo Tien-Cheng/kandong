@@ -1,0 +1,244 @@
+# name: HSK 5–6
+# version: 1
+
+即使…也 | even if …, still …
+= 即使|就算|哪怕|即便 …… 也|都|还
+{1} supposes an extreme case, and {3} says that the result would be the same. Compare 虽然, which is about something that is really so.
+即使下雨，我也要去。 | Even if it rains, I’ll go.
+
+非…不可 | simply must …
+= 非|非要|非得 … 不可|不行
+Two negatives make a strong yes: “not {2} won’t do”, so it has to be.
+这件事非你去不可。 | You’re the one who has to go and do this.
+
+再…也 | no matter how …
+= 再 W 也|都
+再 before a description means “however {2}”, not “again”: it takes the extreme, and {3} says that it changes nothing.
+再忙也要吃饭。 | However busy you are, you have to eat.
+
+差点 | nearly …
+= 差点|差点儿|差一点|差一点儿 !的
+It came close but didn’t happen. 差点没 before something bad means the same, which surprises everyone.
+我差点忘了。 | I nearly forgot.
+
+verb来verb去 | … back and forth, over and over
+= [V] 来 [=] 去
+The same verb with 来 and 去 says that it is done again and again, this way and that, often without getting anywhere.
+我想来想去，还是不去了。 | I thought it over and over, and decided not to go after all.
+
+随着 | as … changes
+= 随着 … $
+随着 sets the change that the rest of the sentence goes along with. What changes, “{2}”, is a noun phrase, and the result comes after the comma.
+随着年龄的增长，他变了很多。 | He changed a lot as he got older.
+
+一旦…就 | once …, …
+= 一旦 …… 就|便|将|会
+= 一旦
+一旦 is for one day, sooner or later: if it does happen, what follows can’t be helped.
+一旦决定了，就不要后悔。 | Once you’ve decided, don’t regret it.
+
+除非…否则 | unless …, otherwise …
+= 除非 …… 否则|不然|要不然
+除非 names the only condition that would change things, and {3} says what happens without it.
+除非你来，否则我不去。 | Unless you come, I’m not going.
+
+因而/从而 | and thus …
+= ^ 因而|从而|因此
+{1} leads from what was just said to its result, mostly in writing. 从而 keeps the same subject, so none is said after it.
+他病了，因而没有来。 | He was ill and so didn’t come.
+
+以便/好让 | so that …
+= ^ 以便|为的是|好让
+First what is done, then {1} and what it is for. 为了 has it the other way round, with the aim first.
+请留下电话，以便我们联系你。 | Please leave your number so that we can contact you.
+
+不但不…反而 | far from …, it even …
+= 不但|不仅|非但 不|没|没有 …… 反而|反倒
+What one would expect didn’t happen, and {4} brings the very opposite.
+雨不但没停，反而更大了。 | Far from stopping, the rain got heavier.
+
+反而 | on the contrary, instead
+= 反而|反倒
+{1} says that it turned out the opposite of what one would expect. It goes before the verb, after the subject.
+吃了药，他反而更难受了。 | After taking the medicine he felt even worse instead.
+
+倒是 | … I must say; well, … but
+= 倒是
+倒是 softens: it admits something, or sets it mildly against what was said or expected.
+这个主意倒是不错。 | That’s not a bad idea, actually.
+
+要么…要么 | either … or …
+= 要么 …… 要么
+Just two ways are left, and one has to choose. 或者…或者 leaves it more open.
+要么你去，要么我去。 | Either you go or I go.
+
+时而…时而 | now …, now …
+= 时而 …… 时而
+It goes back and forth between two states, in writing. 一会儿…一会儿 is the spoken way.
+天气时而晴，时而雨。 | It is sunny one moment and rainy the next.
+
+凡是…都 | every … that …, all …
+= 凡是|凡 …… 都|皆|均
+凡是 covers every single case of “{2}”, and {3} says what is true of them all.
+凡是他说的，我都相信。 | I believe everything he says.
+
+从…来看 | judging by …, from the point of view of …
+= 从 … 来看|看来|来说|来讲|出发
+The frame gives what a judgement rests on, “{2}”, before the judgement itself.
+从结果来看，我们是对的。 | Judging by the results, we were right.
+
+在…看来 | in …’s opinion
+= 在 … 看来
+= 在我看来
+The frame says whose opinion follows: it holds for that person, and maybe not for others.
+在我看来，这很重要。 | In my opinion this is important.
+
+拿…来说 | take … for example
+= 拿|就拿 … 来说|来讲
+It picks out one case, “{2}”, to show what is meant.
+拿我来说，每天都要加班。 | Take me, for example: I work late every day.
+
+到…为止 | up to …, until …
+= 到 … 为止
+The end point, “{2}”, goes inside the frame.
+到现在为止，没有人报名。 | Nobody has signed up so far.
+
+跟…相比 | compared with …
+= 跟|和|与|同 … 相比|比起来
+It sets up what something is compared with, “{2}”, before saying how it differs. Unlike 比, it makes a clause of its own.
+跟去年相比，今年好多了。 | Compared with last year, this year is much better.
+
+够…的 | pretty …, really …
+= 够 W 的|了:le $
+够 isn’t “enough” here: with {3} at the end, it says that it is “{2}” to quite a degree.
+你也够忙的。 | You’re pretty busy too.
+
+…得不得了 | so …, terribly …
+= W 得 不得了|要命|要死|慌|厉害|不行|很 $
+What comes after 得 is no more than a strong “very” for “{1}”, but it goes after it, not before.
+他高兴得不得了。 | He’s over the moon.
+
+verb着verb着 | while …ing away, …
+= [V] 着:zhe [=] 着:zhe
+Someone was in the middle of “{1}” and, without noticing, something else came about. That is what follows.
+孩子哭着哭着睡着了。 | The child cried and cried and fell asleep.
+
+verb + 起来 | start to …; when you …
+= V 起来
+起来 after “{1}” is seldom “up”. It says that something begins and goes on, or, before an opinion, “when it comes to doing it”.
+大家都笑起来了。 | Everyone burst out laughing.
+
+verb + 下去 | go on …ing
+= V 下去
+下去 after “{1}” says that it goes on from now, into the future. 下来 would be from the past up to now.
+请你说下去。 | Please go on.
+
+说…就… | … just like that
+= 说 [V] 就 [=]
+No sooner said than done: “{2}” comes at once, with no warning or delay.
+他说走就走。 | He just up and left.
+
+没有…就没有… | without …, no …
+= 没有|没 …… 就 没有|没
+The first is what the second depends on: take it away, and the other is gone too. No 如果 is needed.
+没有水就没有生命。 | Without water there is no life.
+
+再也不/没 | never … again
+= 再也 不|没|没有
+= 再也不|再也没|再也没有
+再 is “again”, and 也 with the negative makes it “never”. With 不 it is about the future, with 没 about the past.
+我再也不去了。 | I’m never going there again.
+
+A的A，B的B | some …, others …
+= [W] 的 [=] …… [W] 的 [=]
+Each pair picks out some of a crowd by what they do or are like, and together they paint the scene.
+大家唱的唱，跳的跳。 | Some were singing, some were dancing.
+
+…也好，…也好 | whether … or …
+= 也好 …… 也好
+= 也罢 …… 也罢
+It is all one which of them it is: what follows is true either way.
+你来也好，不来也好，我都要去。 | Whether you come or not, I’m going.
+
+…也不是，…也不是 | neither … nor … will do
+= 也不是 …… 也不是
+Whatever one does feels wrong, and there is no good way out.
+我走也不是，留也不是。 | I can neither leave nor stay.
+
+为(了)…而 | … for the sake of …
+= 为了|为:wèi … 而 V
+{1} gives the aim, “{2}”, and 而 ties what is done to it. It is a written style.
+他为了理想而努力。 | He works hard for the sake of his ideal.
+
+所 + verb + 的 | what …, that which …
+= 所 V …? 的
+所 before “{2}” stands for what is done, known or said. It makes the phrase formal, and could be left out.
+这就是我所知道的。 | That is all I know.
+
+高于/低于… | higher, lower … than …
+= 高于|低于|大于|小于|多于|少于|等于|不同于|晚于|早于|优于
+于 after an adjective is “than” or “to”, and what it is compared with comes after it, as in English. It is written style for 比.
+今年的收入高于去年。 | This year’s income is higher than last year’s.
+
+至于 | as for …
+= ^ 至于
+至于 leaves what was being talked about and turns to something related to it.
+至于价格，我们再谈。 | As for the price, let’s talk again.
+
+只是…而已 | just …, no more than that
+= 只是|不过|只不过|无非|仅仅 …… 而已|罢了
+= 而已|罢了 $
+The two ends of the frame both make it smaller: it is “only” that and “nothing more”.
+我只是开玩笑而已。 | I was only joking.
+
+…嘛 | …, after all; you know
+= 嘛 $
+嘛 says that it is plain, or ought to be. It isn’t a question, though it sounds like 吗.
+有话就说嘛。 | If you’ve something to say, just say it.
+
+好不容易 | with great difficulty, at last
+= 好不容易|好容易
+With or without 不, it means the same: it was hard, and it worked out in the end. 才 often follows.
+我好不容易才买到票。 | I finally managed to get a ticket.
+
+不怎么 | not very …, not really …
+= 不怎么 W
+怎么 isn’t “how” here: 不怎么 is a casual “not very”.
+我不怎么喜欢他。 | I don’t like him much.
+
+东…西… | … here and there
+= 东 [W] ……? 西 [=]
+东 and 西, “east” and “west”, before the same word say that it happens all over the place, without order.
+他东看看，西看看。 | He looked here and there.
+
+左一…右一… | one … after another
+= 左 一 …… 右 一
+“Left one, right one”: there are a great many of them, often too many.
+他左一杯右一杯地喝。 | He drank glass after glass.
+
+要是…就好了 | if only …
+= 要是|如果 …… 就好了
+A wish for what isn’t so: 就好了, “then it would be good”, makes the condition a regret or a hope.
+要是明天不上班就好了。 | If only I didn’t have to work tomorrow.
+
+…之一 | one of …
+= 之一
+之一 comes after the group, where English has “one of” before it.
+北京是最大的城市之一。 | Beijing is one of the biggest cities.
+
+将 + verb | will … (formal)
+= 将|将要|即将 !于 V
+将 is the 会 or 要 of the news and announcements: it says that something is going to happen.
+会议将延期。 | The meeting will be postponed.
+
+被…给 | got … (passive, spoken)
+= 被|叫|让 … 给 V
+给 before the verb adds nothing to the meaning. In speech it makes the passive livelier, and could be left out.
+杯子被他给打破了。 | The cup got broken by him.
+
+可别/可真 | do …, really …
+= 可真|可别|可不能|可千万|可不
+可 isn’t “but” here. It gives force to what follows: a warning, or a strong feeling.
+你可别忘了。 | Now don’t you forget.
+
+# end

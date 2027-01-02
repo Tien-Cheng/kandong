@@ -56,6 +56,24 @@ pub fn split(text: &str) -> Vec<Passage> {
     if passages.len() > 1 { passages } else { vec![] }
 }
 
+/// Passages put back together, with the text `text` gives for each. A space goes between English ones
+/// (`spaced`) of one paragraph; Chinese needs none.
+pub fn join<'a>(passages: &'a [Passage], spaced: bool, text: impl Fn(&'a Passage) -> &'a str) -> String {
+    let mut result = String::new();
+    for passage in passages {
+        let body = text(passage);
+        if body.is_empty() {
+            continue;
+        }
+        if !result.is_empty() {
+            let starts_paragraph = graphemes(&passage.leading).into_iter().any(is_newline);
+            result.push_str(if spaced && !starts_paragraph { " " } else { &passage.leading });
+        }
+        result.push_str(body);
+    }
+    result
+}
+
 /// Lines, with the ones a screenshot or PDF broke mid-sentence put back together, and the gap
 /// before each.
 fn paragraphs(text: &str) -> Vec<(String, String)> {

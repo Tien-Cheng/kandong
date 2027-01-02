@@ -7,6 +7,8 @@ on:
     paths-ignore: &rust
       - core/**
       - windows/**
+      - linux/**
+      - grammar/**
       - xtask/**
       - .cargo/**
       - Cargo.toml

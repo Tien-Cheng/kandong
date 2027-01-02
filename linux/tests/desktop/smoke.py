@@ -1,0 +1,12 @@
+from drive import *
+settings()
+other_app("上次的钱我还没还你，今晚我请你吃火锅，行吗？")
+key(CTRL, "a")
+kandong("selection")
+until(lambda: focus() == "Kandong", what="the panel")
+time.sleep(1)
+shot("selection")
+key(ESC)
+until(lambda: focus() == "Chat", what="the keyboard to go back")
+assert "CRITICAL" not in log() and "panicked" not in log(), log()
+print("ok")

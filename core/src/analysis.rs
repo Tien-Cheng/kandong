@@ -100,6 +100,16 @@ impl OfflineAnalysis {
         self.segments.iter().filter(|s| s.is_word())
     }
 
+    /// Some of the Passages by themselves. The words keep the ids they have in the whole text.
+    pub fn part(&self, passages: &[i64]) -> Self {
+        let wanted: Vec<_> = self.passages.iter().filter(|p| passages.contains(&p.passage.id)).collect();
+        Self {
+            source: wanted.iter().map(|p| p.passage.text.as_str()).collect::<Vec<_>>().join("\n"),
+            segments: wanted.iter().flat_map(|p| self.segments[p.range()].to_vec()).collect(),
+            passages: vec![],
+        }
+    }
+
     /// Each word once, in reading order. One read two ways (还 hái, 还 huán) appears once a reading.
     pub fn unique_words(&self) -> Vec<&Segment> {
         let mut seen = HashSet::new();

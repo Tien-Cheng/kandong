@@ -1,2 +1,3 @@
 fixtures/** text eol=lf
 core/data/** text eol=lf
+grammar/** text eol=lf
