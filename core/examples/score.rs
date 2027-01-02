@@ -1,6 +1,7 @@
 //! Scores the offline Reading against the marked sentences, beside what the Mac gave for them.
 //!
-//! `cargo run --release --example score [held]`. "held" scores the sentences kept for the final check.
+//! `cargo run --release --example score [held] [differences]`. "held" scores the sentences kept for the final
+//! check; "differences" also lists unmarked characters the Mac reads otherwise.
 
 use std::collections::BTreeMap;
 use std::time::Instant;
@@ -44,7 +45,7 @@ fn ours(analysis: &OfflineAnalysis) -> (Vec<String>, String) {
 }
 
 fn main() {
-    let held = env::args().nth(1).as_deref() == Some("held");
+    let held = env::args().any(|a| a == "held");
     let read = |path: &str| fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"));
     let start = Instant::now();
     let dict = CeDict::parse(&read("Data/cedict_ts.u8"), &[]);
@@ -82,6 +83,11 @@ fn main() {
             same_split += 1;
         } else {
             println!("split  {our_split}   Mac {their_split}");
+        }
+        if env::args().any(|a| a == "differences") {
+            for (at, c) in text.chars().enumerate().filter(|(at, _)| we[*at] != they[*at] && !marks.iter().any(|m| m.0 == *at)) {
+                println!("DIFFERS  {c} {}, Mac {}  {text}", we[at], they[at]);
+            }
         }
         let total = totals.entry(section.clone()).or_default();
         for (at, expected) in marks {

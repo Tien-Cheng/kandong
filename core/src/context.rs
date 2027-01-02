@@ -266,16 +266,22 @@ fn special(c: char, p: &Place) -> Option<&'static str> {
 
         // After a verb or adjective it links to how (de); before one it's "must" (děi).
         '得' if p.follows("不 难 值 所 求 取") => "dé",
-        '得' if p.precedes("了 过 到 奖 病 分 冠 满分 癌 第 知 出 以") => {
+        '得' if p.precedes("了 过 到 奖 病 分 冠 满分 癌 第 知 以") => {
             // 吃得了 "can eat it", but 考试得了满分 "got".
-            if p.precedes("了 过 到 出") && p.previous_is(&["v"]) && p.previous().chars().count() == 1 { "de" } else { "dé" }
+            if p.precedes("了 过 到") && p.previous_is(&["v"]) && p.previous().chars().count() == 1 { "de" } else { "dé" }
         }
         '得' if p.previous_is(&["v", "a", "z", "i", "l"]) && !p.follows("可能 应该 必须 需要 也许 觉得 知道 是 有 能 会 要") => "de",
         '得' if p.follows("长 跑 走 说 写 做 玩 吃 睡 看 听 学 打 穿 住 过 来 起 变 搞 弄 笑 哭 气 吓 忙 累 高 快 热 冷") => "de",
         '得' if p.ends() => "dé",
 
         // "Can / can't manage": 吃不了, 受得了.
-        '了' if p.follows("不 得") && p.at > 1 && has_tag(p.words[p.at - 2], &["v"]) => "liǎo",
+        '了' if p.at > 1 && p.follows("不 得") && has_tag(p.words[p.at - 2], &["v"]) => {
+            // 吃得了, but 考试得了满分 "got".
+            if p.follows("得") && p.words[p.at - 2].text.chars().count() > 1 { "le" } else { "liǎo" }
+        }
+
+        // Having done it, rather than going across or past: 吃过, but 走过一条街.
+        '过' if p.previous_is(&["v"]) && !p.follows("走 跑 穿 越 飞 逃 跳 绕 翻 渡 路 度 超 胜 开") && !p.precedes("年 节 生日 日子 夜 来 去") => "guo",
 
         // Reaching the end of it: 睡着, 找不着.
         '着' if p.follows("睡 猜 找 逮 够 碰 见 买 点 不 得") && !p.precedes("火") => "zháo",
@@ -333,7 +339,7 @@ fn special(c: char, p: &Place) -> Option<&'static str> {
         '地' if p.ends() => "dì",
         '地' if p.previous_repeats() => "de",
         '地' if p.previous_is(&["d", "a", "z", "i", "l", "o"]) && p.previous().chars().count() > 1 => "de",
-        '地' if p.previous_is(&["v", "m"]) && p.previous().chars().count() > 1 && p.next_is(&["v", "d", "p", "a"]) => "de",
+        '地' if (p.previous_is(&["v", "m", "b"]) || p.follows("心")) && p.previous().chars().count() > 1 && p.next_is(&["v", "d", "p", "a"]) => "de",
 
         '觉' if p.follows("睡 睡个 一 一个 个 这 午 懒 睡了 好") => "jiào",
 
