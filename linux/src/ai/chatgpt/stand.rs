@@ -217,7 +217,9 @@ impl Stand {
             head.push(line.trim().to_owned());
         }
         let header = |name: &str| {
-            let named = |line: &String| line.split_once(": ").filter(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, v)| v.to_owned());
+            let named = |line: &String| {
+                line.split_once(": ").filter(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, v)| v.to_owned())
+            };
             head.iter().find_map(named).unwrap_or_default()
         };
         let mut body = vec![0; header("content-length").parse().unwrap_or(0)];
@@ -244,7 +246,10 @@ impl Stand {
             return;
         };
         let length = body.len();
-        _ = write!(stream, "HTTP/1.1 {status} X\r\nContent-Length: {length}\r\nx-request-id: request-test\r\nConnection: close\r\n\r\n");
+        _ = write!(
+            stream,
+            "HTTP/1.1 {status} X\r\nContent-Length: {length}\r\nx-request-id: request-test\r\nConnection: close\r\n\r\n"
+        );
         // In pieces that fall anywhere.
         for piece in body.as_bytes().chunks(7) {
             _ = stream.write_all(piece);

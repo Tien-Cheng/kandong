@@ -487,7 +487,10 @@ mod tests {
     fn asks_as_the_plan_needs() {
         let (stand, mut backend) = stand(&success("{\"translation\":\"Hello\"}"));
         let models = backend.models().unwrap();
-        assert_eq!(models.iter().map(|m| (m.id.as_str(), m.name.as_str())).collect::<Vec<_>>(), [("first", "First model"), ("second", "second")]);
+        assert_eq!(
+            models.iter().map(|m| (m.id.as_str(), m.name.as_str())).collect::<Vec<_>>(),
+            [("first", "First model"), ("second", "second")]
+        );
         assert_eq!(backend.status(), Status::Ready("Using ChatGPT plan · First model".into()));
         assert!(backend.supports_images());
         backend.config.thinking = Some(Thinking::new("off", "high"));

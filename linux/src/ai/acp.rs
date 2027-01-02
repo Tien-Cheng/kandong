@@ -74,20 +74,16 @@ impl AcpPreset {
 fn folders() -> Vec<PathBuf> {
     let home = gtk::glib::home_dir();
     let mut folders: Vec<PathBuf> = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).collect();
-    let in_home = [
-        ".local/bin",
-        "bin",
-        ".grok/bin",
-        ".npm-global/bin",
-        ".volta/bin",
-        ".bun/bin",
-        ".cargo/bin",
-        ".local/share/pnpm",
-    ];
+    let in_home =
+        [".local/bin", "bin", ".grok/bin", ".npm-global/bin", ".volta/bin", ".bun/bin", ".cargo/bin", ".local/share/pnpm"];
     folders.extend(in_home.map(|folder| home.join(folder)));
     // Programs from npm need the `node` beside them.
-    let mut nodes: Vec<PathBuf> =
-        std::fs::read_dir(home.join(".nvm/versions/node")).into_iter().flatten().flatten().map(|e| e.path().join("bin")).collect();
+    let mut nodes: Vec<PathBuf> = std::fs::read_dir(home.join(".nvm/versions/node"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path().join("bin"))
+        .collect();
     nodes.sort();
     folders.extend(nodes.into_iter().rev());
     folders.extend(["/home/linuxbrew/.linuxbrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/snap/bin"].map(PathBuf::from));
@@ -135,11 +131,7 @@ struct Pool {
 }
 
 static POOL: LazyLock<Arc<Pool>> = LazyLock::new(|| {
-    let limits = Limits {
-        idle: Duration::from_secs(300),
-        handshake: Duration::from_secs(10),
-        sign_in: Duration::from_secs(6),
-    };
+    let limits = Limits { idle: Duration::from_secs(300), handshake: Duration::from_secs(10), sign_in: Duration::from_secs(6) };
     // Not /tmp: agents read instructions from the folders above theirs, and anyone can write there.
     Arc::new(Pool { agents: Mutex::default(), limits, root: gtk::glib::user_runtime_dir() })
 });
@@ -230,9 +222,10 @@ impl Acp {
     /// What is wrong, when it isn't the user moving on.
     fn explain(&self, fault: &Fault) -> Status {
         let name = self.preset.name();
-        let fix = self.preset.sign_in_command().map(|command| {
-            (command, Some(Fix::CopyCommand { command: command.into(), label: "Copy sign-in command".into() }))
-        });
+        let fix = self
+            .preset
+            .sign_in_command()
+            .map(|command| (command, Some(Fix::CopyCommand { command: command.into(), label: "Copy sign-in command".into() })));
         match (fault, fix) {
             (Fault::NotSignedIn(_), Some((command, fix))) => {
                 Status::NeedsSetup(format!("Sign in to {name} in a terminal: {command}"), fix)
@@ -306,7 +299,8 @@ impl Backend for Acp {
         match self.offer(true) {
             Ok(offer) => {
                 let model = Some(self.config.model.clone()).filter(|model| !model.is_empty()).or(offer.model);
-                let name = |id: String| offer.models.iter().find(|(model, _)| *model == id).map_or(id.clone(), |(_, name)| name.clone());
+                let name =
+                    |id: String| offer.models.iter().find(|(model, _)| *model == id).map_or(id.clone(), |(_, name)| name.clone());
                 Status::Ready(model.map(name).or(offer.agent).unwrap_or_default())
             }
             Err(status) => status,
@@ -315,12 +309,8 @@ impl Backend for Acp {
 
     fn models(&self) -> Result<Vec<Model>, Error> {
         let offer = self.offer(true).map_err(|status| Error::Failed(status.message().to_owned()))?;
-        let model = |(id, name)| Model {
-            id,
-            name,
-            reads_images: Some(offer.reads_images),
-            thinking_levels: offer.levels.clone(),
-        };
+        let model =
+            |(id, name)| Model { id, name, reads_images: Some(offer.reads_images), thinking_levels: offer.levels.clone() };
         Ok(offer.models.into_iter().map(model).collect())
     }
 
@@ -598,9 +588,7 @@ mod tests {
     #[test]
     fn says_how_to_sign_in() {
         let stand = Stand::new(QUICK);
-        let fix = |command: &str| {
-            Some(Fix::CopyCommand { command: command.into(), label: "Copy sign-in command".into() })
-        };
+        let fix = |command: &str| Some(Fix::CopyCommand { command: command.into(), label: "Copy sign-in command".into() });
         let status = |preset, mode| stand.agent(preset, mode, "").status();
         let Status::NeedsSetup(_, found) = status(AcpPreset::Antigravity, "auth-required") else { panic!() };
         assert_eq!(found, fix("agy login"));

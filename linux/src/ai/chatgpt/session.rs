@@ -189,7 +189,12 @@ static SHARED: LazyLock<Arc<Session>> = LazyLock::new(|| {
     let now = || SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs_f64();
     // Tests mustn't reach the real keyring or OpenAI, even by mistake.
     #[cfg(test)]
-    return Arc::new(Session::new(Box::<super::stand::Memory>::default(), "http://127.0.0.1:9", "http://127.0.0.1:9", Box::new(now)));
+    return Arc::new(Session::new(
+        Box::<super::stand::Memory>::default(),
+        "http://127.0.0.1:9",
+        "http://127.0.0.1:9",
+        Box::new(now),
+    ));
     #[cfg(not(test))]
     Arc::new(Session::new(Box::new(Desktop), AUTH, API, Box::new(now)))
 });
@@ -358,7 +363,7 @@ impl Session {
     fn save(&self, state: &mut State, record: Record) -> Result<(), Error> {
         let id = record.who.client_id.clone();
         let key = record.who.key();
-        let secret = record.to_secret().map_err(|e| Error::Failed(e))?;
+        let secret = record.to_secret().map_err(Error::Failed)?;
         self.write(&key, &format!("Kandong: ChatGPT sign-in, {}", record.who.label), &secret)?;
         // That unlocked the keyring, so an index that wasn't found before is there now if there is one,
         // and isn't written over.
@@ -699,9 +704,11 @@ impl Session {
 
         let keys = self.get(&self.discovery(cancel)?.jwks_uri, cancel)?;
         let fits = |key: &&Value, name: &str, value: &str| key[name].is_null() || key[name] == value;
-        let key = keys["keys"].as_array().into_iter().flatten().find(|key| {
-            key["kid"] == key_id && key["kty"] == "RSA" && fits(key, "alg", "RS256") && fits(key, "use", "sig")
-        });
+        let key = keys["keys"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|key| key["kid"] == key_id && key["kty"] == "RSA" && fits(key, "alg", "RS256") && fits(key, "use", "sig"));
         let number = |name: &str| {
             let bytes = decode(key?[name].as_str()?).ok()?;
             Some(bytes.into_iter().skip_while(|byte| *byte == 0).collect::<Vec<u8>>())
@@ -798,7 +805,9 @@ impl Session {
             let error = serde_json::from_slice::<Value>(&body).map(|body| body["error"].clone()).unwrap_or_default();
             return Err(match error.as_str().or(error["code"].as_str()) {
                 Some(code) => TokenFault::Code(code.into()),
-                None => TokenFault::Other(failed("ChatGPT could not renew or authorize this sign-in. Try again, or reconnect it.")),
+                None => {
+                    TokenFault::Other(failed("ChatGPT could not renew or authorize this sign-in. Try again, or reconnect it."))
+                }
             });
         }
         let incomplete = || TokenFault::Other(failed("ChatGPT returned incomplete credentials. Reconnect it."));
@@ -1044,7 +1053,9 @@ mod tests {
         assert!(check(&good).is_err());
         let real = Session::new(Box::new(stand.keyring), AUTH, API, Box::new(|| NOW));
         assert!(real.is_trusted("https://auth.openai.com/keys"));
-        for bad in ["http://auth.openai.com/keys", "https://auth.openai.com.evil.example/", "https://auth.openai.com@evil.example/"] {
+        for bad in
+            ["http://auth.openai.com/keys", "https://auth.openai.com.evil.example/", "https://auth.openai.com@evil.example/"]
+        {
             assert!(!real.is_trusted(bad), "{bad}");
         }
     }
@@ -1199,7 +1210,10 @@ mod tests {
         let stand = Stand::new();
         stand.script.lock().unwrap().access_token = "x".repeat(8000);
         sign_in(&stand, None).unwrap();
-        assert_eq!((&stand.saved(ID)["access_token"], &stand.saved(ID)["refresh_token"]), (&Value::Null, &json!("refresh-secret")));
+        assert_eq!(
+            (&stand.saved(ID)["access_token"], &stand.saved(ID)["refresh_token"]),
+            (&Value::Null, &json!("refresh-secret"))
+        );
         assert_eq!(token(&stand.session(), ID).unwrap().len(), 8000);
     }
 

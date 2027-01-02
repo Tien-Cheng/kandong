@@ -224,12 +224,16 @@ impl Agent {
         let (errors_over, no_more_errors) = channel();
         let errors = agent.clone();
         thread::spawn(move || {
-            stderr.map(|stderr| errors.read_errors(stderr));
+            if let Some(stderr) = stderr {
+                errors.read_errors(stderr);
+            }
             _ = errors_over.send(());
         });
         let reader = agent.clone();
         thread::spawn(move || {
-            stdout.map(|stdout| reader.read(stdout));
+            if let Some(stdout) = stdout {
+                reader.read(stdout);
+            }
             // What it said last tells the user why it ended.
             _ = no_more_errors.recv_timeout(Duration::from_millis(300));
             reader.end(&reader.last_words(child.try_wait().ok().flatten()));
