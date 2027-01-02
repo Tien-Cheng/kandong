@@ -17,6 +17,8 @@ use crate::request::{ReadingMode, Request, Task};
 const CHECK_URL: &str = "Check the server URL in Settings.";
 /// More than any event of a reply; only something that isn't one is longer.
 const LONGEST_LINE: usize = 1 << 20;
+/// More than any reply, in bytes; only a server gone wrong sends more.
+const LONGEST_REPLY: usize = 1 << 20;
 
 pub struct OpenAiBackend {
     config: OpenAiConfig,
@@ -84,7 +86,7 @@ impl OpenAiBackend {
         }
         let reply = self.send(client.get(self.url("/models")?).timeout(Duration::from_secs(5))).await?;
         let status = reply.status();
-        let body = reply.text().await.map_err(|_| self.unavailable(self.start_hint()))?;
+        let body = http::text(reply).await.map_err(|_| self.unavailable(self.start_hint()))?;
         if !status.is_success() {
             return Err(BackendError::Http { status: status.as_u16(), body });
         }
@@ -138,7 +140,7 @@ impl OpenAiBackend {
         }
     }
 
-    async fn answer(&self, request: &Request, on_event: &mut dyn FnMut(Event)) -> Result<Ending, BackendError> {
+    async fn answer(&self, request: &Request, cancel: &Cancel, on_event: &mut dyn FnMut(Event)) -> Result<Ending, BackendError> {
         let client = self.client()?;
         let lm_studio = if self.is_lm_studio() { Some(lm_studio::models(&client, self.base_url()).await) } else { None };
         let lm_studio = match lm_studio {
@@ -153,9 +155,10 @@ impl OpenAiBackend {
             let reply = self.send(sent).await?;
             let status = reply.status().as_u16();
             if reply.status().is_success() {
-                return self.read(reply, request, &model, on_event).await;
+                let name = format!("{} · {model}", self.config.name);
+                return self.read(reply, Reply::new(request, name, cancel), on_event).await;
             }
-            let body = reply.text().await.unwrap_or_default();
+            let body = http::text(reply).await.unwrap_or_default();
             if [400, 413, 422, 500].contains(&status) && is_context_overflow(&body) {
                 return Err(BackendError::ContextTooLong);
             }
@@ -175,11 +178,9 @@ impl OpenAiBackend {
     async fn read(
         &self,
         mut response: Response,
-        request: &Request,
-        model: &str,
+        mut reply: Reply<'_>,
         on_event: &mut dyn FnMut(Event),
     ) -> Result<Ending, BackendError> {
-        let mut reply = Reply::new(request, format!("{} · {model}", self.config.name));
         let mut waiting: Vec<u8> = vec![];
         loop {
             let chunk = response.chunk().await;
@@ -253,7 +254,7 @@ impl Backend for OpenAiBackend {
     fn respond(&self, request: &Request, cancel: &Cancel, on_event: &mut dyn FnMut(Event)) -> Result<Ending, BackendError> {
         let limit = self.deadline(request);
         http::run(cancel, async {
-            let answer = tokio::time::timeout(limit, self.answer(request, on_event)).await;
+            let answer = tokio::time::timeout(limit, self.answer(request, cancel, on_event)).await;
             answer.unwrap_or_else(|_| Err(BackendError::TimedOut { name: self.label(), seconds: limit.as_secs() }))
         })
     }
@@ -328,6 +329,7 @@ fn is_context_overflow(message: &str) -> bool {
 /// A reply as its events come in.
 struct Reply<'a> {
     request: &'a Request,
+    cancel: &'a Cancel,
     name: String,
     text: String,
     /// The end of the model's thinking, enough to see it repeat.
@@ -339,8 +341,17 @@ struct Reply<'a> {
 }
 
 impl<'a> Reply<'a> {
-    fn new(request: &'a Request, name: String) -> Self {
-        Self { request, name, text: String::new(), thinking: String::new(), has_thought: false, unchecked: 0, finish: None }
+    fn new(request: &'a Request, name: String, cancel: &'a Cancel) -> Self {
+        Self {
+            request,
+            cancel,
+            name,
+            text: String::new(),
+            thinking: String::new(),
+            has_thought: false,
+            unchecked: 0,
+            finish: None,
+        }
     }
 
     /// Reads one line; true when it says the reply is done.
@@ -365,6 +376,7 @@ impl<'a> Reply<'a> {
             if !self.has_thought {
                 self.has_thought = true;
                 on_event(Event::Thinking);
+                self.cancel.check()?;
             }
             self.thinking += thought;
             self.check(&self.thinking)?;
@@ -374,7 +386,11 @@ impl<'a> Reply<'a> {
         let text = delta["content"].as_str().unwrap_or_default();
         if !text.is_empty() {
             on_event(Event::Text(text));
+            self.cancel.check()?;
             self.text += text;
+            if self.text.len() > LONGEST_REPLY {
+                return Err(BackendError::CutOff { name: self.name.clone() });
+            }
             self.unchecked += text.chars().count();
             // Reading an image copies whatever it shows, repeats and all; the time limit still applies.
             if self.request.image.is_none() && self.unchecked >= 64 {

@@ -252,16 +252,85 @@ fn stopping_closes_the_connection() {
         let cancel = Cancel::new();
         thread::scope(|scope| {
             let answer = scope.spawn(|| backend.complete(&asking(""), &cancel));
-            was_asked.recv().unwrap();
+            was_asked.recv_timeout(Duration::from_secs(10)).unwrap();
             let started = Instant::now();
             cancel.cancel();
             assert_eq!(answer.join().unwrap(), Err(BackendError::Cancelled));
-            assert!(was_closed.recv().unwrap());
+            assert!(was_closed.recv_timeout(Duration::from_secs(10)).unwrap());
             assert!(started.elapsed() < Duration::from_secs(1), "{:?}", started.elapsed());
         });
         assert_eq!(backend.complete(&asking(""), &cancel), Err(BackendError::Cancelled), "it stays stopped");
         assert_eq!(server.chats().len(), 1);
     }
+}
+
+#[test]
+fn says_nothing_more_once_stopped() {
+    // All of it arrives at once, and the app stops at the first sign of life.
+    let server = ollama(|_, to| {
+        to.stream();
+        let thought = json!({"choices": [{"delta": {"reasoning": "Hmm", "content": "Hello"}}]});
+        let more = json!({"choices": [{"delta": {"content": " there"}}]});
+        to.raw(format!("data: {thought}\n\ndata: {more}\n\ndata: [DONE]\n\n").as_bytes());
+        to.hang_up();
+    });
+    for stops_at in 1..=2 {
+        let cancel = Cancel::new();
+        let mut events = 0;
+        let ending = backend(Preset::Ollama, &server).respond(&asking(""), &cancel, &mut |_| {
+            events += 1;
+            if events == stops_at {
+                cancel.cancel();
+            }
+        });
+        assert_eq!((ending, events), (Err(BackendError::Cancelled), stops_at));
+    }
+    // Even at the very last moment.
+    let server = ollama(hello);
+    let cancel = Cancel::new();
+    let ending = backend(Preset::Ollama, &server).respond(&asking(""), &cancel, &mut |event| {
+        if event == Event::Text("world") {
+            cancel.cancel();
+        }
+    });
+    assert_eq!(ending, Err(BackendError::Cancelled));
+}
+
+#[test]
+fn sends_the_text_to_no_other_server() {
+    let other = Server::start(|_, body, to| hello(body, to));
+    let elsewhere = format!("http://localhost:{}/v1/chat/completions", other.port);
+    let error = failure(move |_, to| {
+        to.raw(format!("HTTP/1.1 307 X\r\nLocation: {elsewhere}\r\nContent-Length: 0\r\n\r\n").as_bytes());
+    });
+    assert!(matches!(error, BackendError::Http { status: 307, .. }), "{error:?}");
+    assert!(other.chats().is_empty());
+
+    let moved = Server::start(|path, body, to| match path {
+        "/v1/chat/completions" => to.raw(b"HTTP/1.1 307 X\r\nLocation: /v2/chat/completions\r\nContent-Length: 0\r\n\r\n"),
+        "/v2/chat/completions" => hello(body, to),
+        _ => to.json(200, &json!({"data": [{"id": "qwen3"}]})),
+    });
+    let reply = backend(Preset::Ollama, &moved).complete(&asking(""), &Cancel::new());
+    assert_eq!(reply.as_deref(), Ok("Hello, world"), "elsewhere on the same server is fine");
+}
+
+#[test]
+fn reads_only_so_much() {
+    let endless = failure(|_, to| {
+        to.raw(b"HTTP/1.1 500 X\r\nConnection: close\r\n\r\n");
+        (0..6).for_each(|_| to.raw(&vec![b'x'; 1 << 20]));
+        to.hang_up();
+    });
+    let BackendError::Http { body, .. } = endless else { panic!("{endless:?}") };
+    assert_eq!(body.len(), 4 << 20);
+    let rambling = failure(|_, to| {
+        to.stream();
+        // Nothing in it repeats.
+        (0..40).for_each(|at| to.text(&(0..6000).map(|n| format!("{} ", at * 6000 + n)).collect::<String>()));
+        to.done("stop");
+    });
+    assert_eq!(rambling, BackendError::CutOff { name: "Ollama · qwen3".into() });
 }
 
 #[test]

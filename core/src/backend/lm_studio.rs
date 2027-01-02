@@ -5,7 +5,7 @@ use std::time::Duration;
 use reqwest::{Client, Url};
 use serde_json::Value;
 
-use super::BackendError;
+use super::{BackendError, http};
 use crate::replies::BadReply;
 
 pub const START_HINT: &str = "Open LM Studio and start the local server (Developer tab, or `lms server start`).";
@@ -73,7 +73,7 @@ async fn get(client: &Client, base_url: &str, path: &str) -> Result<Value, Backe
     let url = Url::parse(&format!("{root}{path}")).map_err(|_| unavailable("Check the server URL."))?;
     let reply = client.get(url).timeout(Duration::from_secs(3)).send().await.map_err(|_| unavailable(START_HINT))?;
     let status = reply.status();
-    let body = reply.text().await.map_err(|_| unavailable(START_HINT))?;
+    let body = http::text(reply).await.map_err(|_| unavailable(START_HINT))?;
     let json: Option<Value> = serde_json::from_str(&body).ok();
     let message = json.as_ref().and_then(|json| json["error"]["message"].as_str().or(json["error"].as_str()));
     if !status.is_success() {
