@@ -36,7 +36,7 @@ import Testing
         let hash = SHA256.hash(data: try Data(contentsOf: data.appendingPathComponent("cedict_ts.u8"))).map { String(format: "%02x", $0) }.joined()
         let marked = try String(contentsOf: Self.folder.appendingPathComponent("readings-sentences.txt"), encoding: .utf8)
             .split(whereSeparator: \.isNewline).filter { !$0.hasPrefix("#") }.map(String.init)
-        let sentences = marked.map { $0.replacing(/\[([^|\]]+)\|[^\]]+\]/) { $0.output.1 } }
+        let sentences = marked.map { $0.replacing(#/\[([^|\]]+)\|[^\]]+\]/#) { $0.output.1 } }
             + KandongEval.polyphones.map { $0.0.replacingOccurrences(of: "[", with: "").replacingOccurrences(of: "]", with: "") }
             + KandongEval.learnChecks.map(\.text)
         let readings = Readings(
