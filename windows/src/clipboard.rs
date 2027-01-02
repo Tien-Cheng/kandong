@@ -2,29 +2,50 @@
 
 use std::time::{Duration, Instant};
 
-use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL};
+use windows::Win32::Foundation::{ERROR_SUCCESS, GetLastError, GlobalFree, HANDLE, HGLOBAL, HWND, SetLastError};
 use windows::Win32::System::DataExchange::{
-    CloseClipboard, EmptyClipboard, EnumClipboardFormats, GetClipboardData, GetClipboardFormatNameW, GetClipboardSequenceNumber,
-    IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
+    CloseClipboard, EmptyClipboard, EnumClipboardFormats, GetClipboardData, GetClipboardFormatNameW, GetClipboardOwner,
+    GetClipboardSequenceNumber, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
 };
 use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP, SendInput, VIRTUAL_KEY, VK_C, VK_LCONTROL,
+    GetAsyncKeyState, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP, SendInput, VIRTUAL_KEY,
+    VK_C, VK_CONTROL, VK_LCONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    CreateWindowExW, DestroyWindow, GetWindowThreadProcessId, HWND_MESSAGE, WINDOW_EX_STYLE, WINDOW_STYLE,
 };
 use windows::core::w;
 
 use crate::trigger::OWN_INPUT;
 
+const TEXT: u32 = 1;
+const BITMAP: u32 = 2;
+const METAFILE: u32 = 3;
+const OEM_TEXT: u32 = 7;
+const DIB: u32 = 8;
+const PALETTE: u32 = 9;
 const UNICODE_TEXT: u32 = 13;
+const ENHANCED_METAFILE: u32 = 14;
+const DIB_V5: u32 = 17;
 
-struct Open;
+/// Windows lets only a window put things on the clipboard. This one is never seen, and is destroyed
+/// straight after, as its thread doesn't answer messages.
+struct Owner(HWND);
 
-impl Open {
-    /// Another app may have the clipboard open for a moment.
+impl Owner {
     fn new() -> Option<Self> {
+        let (style, look) = (WINDOW_EX_STYLE(0), WINDOW_STYLE(0));
+        unsafe { CreateWindowExW(style, w!("STATIC"), None, look, 0, 0, 0, 0, Some(HWND_MESSAGE), None, None, None) }
+            .ok()
+            .map(Self)
+    }
+
+    /// Another app may have the clipboard open for a moment.
+    fn open(&self) -> Option<Open> {
         for _ in 0..20 {
-            if unsafe { OpenClipboard(None) }.is_ok() {
-                return Some(Self);
+            if unsafe { OpenClipboard(Some(self.0)) }.is_ok() {
+                return Some(Open);
             }
             std::thread::sleep(Duration::from_millis(10));
         }
@@ -32,27 +53,104 @@ impl Open {
     }
 }
 
+impl Drop for Owner {
+    fn drop(&mut self) {
+        _ = unsafe { DestroyWindow(self.0) };
+    }
+}
+
+/// While this is held, no other app can change the clipboard.
+struct Open;
+
 impl Drop for Open {
     fn drop(&mut self) {
         _ = unsafe { CloseClipboard() };
     }
 }
 
-/// Everything on the clipboard that is plain memory. Windows makes the rest (a bitmap's handle, say)
-/// again from these.
-struct Saved(Vec<(u32, Vec<u8>)>);
+/// Memory to give to the clipboard, which then owns it.
+struct Block(HGLOBAL);
 
-fn is_memory(format: u32) -> bool {
-    // Bitmap, metafiles, palette, owner-drawn and the private and GDI ranges hold handles.
-    if matches!(format, 2 | 3 | 9 | 14 | 0x80..=0x8E | 0x200..=0x3FF) {
-        return false;
+impl Block {
+    fn new(bytes: &[u8]) -> Option<Self> {
+        unsafe {
+            let block = Self(GlobalAlloc(GMEM_MOVEABLE, bytes.len().max(1)).ok()?);
+            let data = GlobalLock(block.0);
+            if data.is_null() {
+                return None;
+            }
+            std::ptr::copy_nonoverlapping(bytes.as_ptr(), data.cast::<u8>(), bytes.len());
+            _ = GlobalUnlock(block.0);
+            Some(block)
+        }
     }
-    let mut name = [0u16; 64];
-    let length = unsafe { GetClipboardFormatNameW(format, &mut name) }.max(0) as usize;
-    !matches!(String::from_utf16_lossy(&name[..length]).as_str(), "DataObject" | "Ole Private Data")
+
+    fn give(self, format: u32) -> bool {
+        let given = unsafe { SetClipboardData(format, Some(HANDLE(self.0.0))) }.is_ok();
+        if given {
+            std::mem::forget(self);
+        }
+        given
+    }
 }
 
-fn read(format: u32) -> Option<Vec<u8>> {
+impl Drop for Block {
+    fn drop(&mut self) {
+        _ = unsafe { GlobalFree(Some(self.0)) };
+    }
+}
+
+/// How one format on the clipboard is kept.
+#[derive(Debug, PartialEq, Eq)]
+enum Keep {
+    Memory,
+    /// That it is there is all it says, and apps may give it no data. It matters, as it may be keeping a
+    /// password out of the clipboard history.
+    Marker,
+    /// Windows or the app makes it again from the others.
+    Skip,
+    /// It would be lost.
+    Cannot,
+}
+
+/// `all`: every format there. `name`: of a format an app has registered.
+fn keep(format: u32, name: &str, all: &[u32]) -> Keep {
+    let has = |any: &[u32]| all.iter().any(|f| any.contains(f));
+    match format {
+        BITMAP | PALETTE if has(&[DIB, DIB_V5]) => Keep::Skip,
+        // A picture of what is also there as text or as an image.
+        METAFILE | ENHANCED_METAFILE if has(&[TEXT, OEM_TEXT, UNICODE_TEXT, DIB, DIB_V5]) => Keep::Skip,
+        // How an app shows a private format in a clipboard viewer (CF_DSPTEXT and the like).
+        0x81..=0x83 | 0x8E => Keep::Skip,
+        // These hold handles, as do the private and GDI ranges.
+        BITMAP | METAFILE | PALETTE | ENHANCED_METAFILE | 0x80 | 0x200..=0x3FF => Keep::Cannot,
+        // How OLE finds the app that copied.
+        _ if matches!(name, "DataObject" | "Ole Private Data") => Keep::Skip,
+        _ if matches!(name, "ExcludeClipboardContentFromMonitorProcessing" | "Clipboard Viewer Ignore") => Keep::Marker,
+        _ => Keep::Memory,
+    }
+}
+
+fn name(format: u32) -> String {
+    let mut name = [0u16; 64];
+    let length = unsafe { GetClipboardFormatNameW(format, &mut name) }.max(0) as usize;
+    String::from_utf16_lossy(&name[..length])
+}
+
+/// None if they can't be listed, which isn't the same as there being none.
+fn formats(_: &Open) -> Option<Vec<u32>> {
+    let (mut all, mut format) = (vec![], 0);
+    loop {
+        unsafe { SetLastError(ERROR_SUCCESS) };
+        format = unsafe { EnumClipboardFormats(format) };
+        if format == 0 {
+            return (unsafe { GetLastError() } == ERROR_SUCCESS).then_some(all);
+        }
+        all.push(format);
+    }
+}
+
+fn read(_: &Open, format: u32) -> Option<Vec<u8>> {
     unsafe {
         let memory = HGLOBAL(GetClipboardData(format).ok()?.0);
         let size = GlobalSize(memory);
@@ -66,63 +164,54 @@ fn read(format: u32) -> Option<Vec<u8>> {
     }
 }
 
-/// Call with the clipboard open.
-fn write(format: u32, bytes: &[u8]) {
-    unsafe {
-        let Ok(memory) = GlobalAlloc(GMEM_MOVEABLE, bytes.len().max(1)) else { return };
-        let data = GlobalLock(memory);
-        if !data.is_null() {
-            std::ptr::copy_nonoverlapping(bytes.as_ptr(), data.cast::<u8>(), bytes.len());
-            _ = GlobalUnlock(memory);
-            if SetClipboardData(format, Some(HANDLE(memory.0))).is_ok() {
-                return; // The clipboard owns it now.
-            }
-        }
-        _ = GlobalFree(Some(memory));
-    }
-}
-
-impl Saved {
-    fn take() -> Option<Self> {
-        let _open = Open::new()?;
-        let mut saved = vec![];
-        let mut format = 0;
-        loop {
-            format = unsafe { EnumClipboardFormats(format) };
-            if format == 0 {
-                return Some(Self(saved));
-            }
-            if is_memory(format)
-                && let Some(bytes) = read(format)
-            {
-                saved.push((format, bytes));
-            }
-        }
-    }
-
-    fn restore(self) {
-        let Some(_open) = Open::new() else { return };
-        if unsafe { EmptyClipboard() }.is_err() {
-            return;
-        }
-        for (format, bytes) in &self.0 {
-            write(*format, bytes);
-        }
-        if !self.0.is_empty() {
-            // It is already in the clipboard history once.
-            write(unsafe { RegisterClipboardFormatW(w!("ExcludeClipboardContentFromMonitorProcessing")) }, &[0]);
-        }
-    }
-}
-
-pub fn text() -> Option<String> {
-    let _open = Open::new()?;
-    if unsafe { IsClipboardFormatAvailable(UNICODE_TEXT) }.is_err() {
-        return None;
-    }
-    let bytes = read(UNICODE_TEXT)?;
+fn text(open: &Open) -> Option<String> {
+    let bytes = read(open, UNICODE_TEXT)?;
     let wide: Vec<u16> = bytes.as_chunks::<2>().0.iter().map(|b| u16::from_le_bytes(*b)).take_while(|c| *c != 0).collect();
     Some(String::from_utf16_lossy(&wide))
+}
+
+/// What was on the clipboard.
+struct Saved(Vec<(u32, Vec<u8>)>);
+
+impl Saved {
+    /// None if any of it couldn't be put back.
+    fn take(open: &Open) -> Option<Self> {
+        let all = formats(open)?;
+        let mut saved = vec![];
+        for format in &all {
+            let name = name(*format);
+            let bytes = match keep(*format, &name, &all) {
+                Keep::Skip => continue,
+                Keep::Memory => read(open, *format),
+                Keep::Marker => Some(vec![0]),
+                Keep::Cannot => None,
+            };
+            let Some(bytes) = bytes else {
+                eprintln!("The clipboard has something Kandong couldn't put back ({format} {name}), so it isn't used");
+                return None;
+            };
+            saved.push((*format, bytes));
+        }
+        Some(Self(saved))
+    }
+
+    fn restore(self, _: &Open) -> bool {
+        let mut blocks: Vec<(u32, Option<Block>)> = self.0.iter().map(|(format, bytes)| (*format, Block::new(bytes))).collect();
+        let format = unsafe { RegisterClipboardFormatW(w!("ExcludeClipboardContentFromMonitorProcessing")) };
+        if !blocks.is_empty() && blocks.iter().all(|(kept, _)| *kept != format) {
+            // It is already in the clipboard history once.
+            blocks.push((format, Block::new(&[0])));
+        }
+        // All made before anything is removed.
+        if blocks.iter().any(|(_, block)| block.is_none()) || unsafe { EmptyClipboard() }.is_err() {
+            return false;
+        }
+        let mut complete = true;
+        for (format, block) in blocks {
+            complete &= block.is_some_and(|block| block.give(format));
+        }
+        complete
+    }
 }
 
 fn key(key: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS) -> INPUT {
@@ -132,26 +221,129 @@ fn key(key: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS) -> INPUT {
     }
 }
 
-/// What Ctrl+C in the app in front copies. The clipboard is put back as it was.
-///
-/// Never call this with a terminal in front: there Ctrl+C can stop the running program.
-pub fn copy_selection() -> Option<String> {
-    // Without a copy to put back, don't touch it.
-    let saved = Saved::take()?;
-    let before = unsafe { GetClipboardSequenceNumber() };
+/// With `sent` of Ctrl down, C down, C up, Ctrl up sent: the first of those still needed to let go of
+/// what is down.
+fn first_release(sent: usize) -> usize {
+    match sent {
+        0 => 4,
+        1 => 3,
+        sent => sent,
+    }
+}
+
+/// False if the app in front can't have got Ctrl+C.
+fn press_copy() -> bool {
+    // With Shift, say, it would be another shortcut.
+    let held = [VK_CONTROL, VK_SHIFT, VK_MENU, VK_LWIN, VK_RWIN, VK_C];
+    if held.into_iter().any(|key| unsafe { GetAsyncKeyState(i32::from(key.0)) } < 0) {
+        return false;
+    }
     let down = KEYBD_EVENT_FLAGS(0);
     let keys = [key(VK_LCONTROL, down), key(VK_C, down), key(VK_C, KEYEVENTF_KEYUP), key(VK_LCONTROL, KEYEVENTF_KEYUP)];
-    unsafe { SendInput(&keys, size_of::<INPUT>() as i32) };
+    let send = |keys: &[INPUT]| unsafe { SendInput(keys, size_of::<INPUT>() as i32) } as usize;
+    let sent = send(&keys);
+    if sent < keys.len() && first_release(sent) < keys.len() {
+        send(&keys[first_release(sent)..]);
+    }
+    sent >= 2
+}
+
+/// The number of the clipboard's next state, once an app has finished writing it.
+fn next_state(before: u32) -> Option<u32> {
     let start = Instant::now();
-    while unsafe { GetClipboardSequenceNumber() } == before {
+    let mut state = before;
+    loop {
+        // Apps often write several formats one after another.
+        std::thread::sleep(Duration::from_millis(if state == before { 10 } else { 30 }));
+        let now = unsafe { GetClipboardSequenceNumber() };
+        if now != before && now == state {
+            return Some(now);
+        }
+        state = now;
         if start.elapsed() > Duration::from_millis(500) {
             return None;
         }
-        std::thread::sleep(Duration::from_millis(10));
     }
-    // Apps often write several formats one after another.
-    std::thread::sleep(Duration::from_millis(30));
-    let text = text();
-    saved.restore();
+}
+
+/// What Ctrl+C in the app in front copies, if that is `process`. The clipboard is put back as it was.
+///
+/// `is_safe` is asked last thing before the keys are sent: in a terminal Ctrl+C can stop the running
+/// program. If anything else writes to the clipboard meanwhile, that is neither read nor replaced.
+pub fn copy_selection(process: u32, is_safe: impl Fn() -> bool) -> Option<String> {
+    // Cheaper than reading the clipboard for nothing.
+    if !is_safe() {
+        return None;
+    }
+    let owner = Owner::new()?;
+    let (saved, before) = {
+        let open = owner.open()?;
+        // Reading can itself change the number, where an app makes its data only when asked.
+        (Saved::take(&open)?, unsafe { GetClipboardSequenceNumber() })
+    };
+    if !is_safe() || unsafe { GetClipboardSequenceNumber() } != before || !press_copy() {
+        return None;
+    }
+    next_state(before)?;
+    // Held until it is put back, so nothing can come between.
+    let open = owner.open()?;
+    let mut writer = 0;
+    if let Ok(window) = unsafe { GetClipboardOwner() } {
+        unsafe { GetWindowThreadProcessId(window, Some(&mut writer)) };
+    }
+    if writer != process {
+        eprintln!("Another app wrote to the clipboard, so that is left alone");
+        return None;
+    }
+    let text = text(&open);
+    if !saved.restore(&open) {
+        eprintln!("The clipboard couldn't be put back");
+    }
     text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keeps_what_can_be_put_back() {
+        assert_eq!(keep(UNICODE_TEXT, "", &[UNICODE_TEXT]), Keep::Memory);
+        assert_eq!(keep(0xC123, "HTML Format", &[0xC123]), Keep::Memory);
+        assert_eq!(keep(BITMAP, "", &[BITMAP, DIB]), Keep::Skip);
+        assert_eq!(keep(ENHANCED_METAFILE, "", &[UNICODE_TEXT, ENHANCED_METAFILE]), Keep::Skip);
+    }
+
+    #[test]
+    fn leaves_the_clipboard_alone_when_something_would_be_lost() {
+        assert_eq!(keep(BITMAP, "", &[BITMAP]), Keep::Cannot);
+        assert_eq!(keep(ENHANCED_METAFILE, "", &[ENHANCED_METAFILE]), Keep::Cannot);
+        assert_eq!(keep(0x0201, "", &[UNICODE_TEXT, 0x0201]), Keep::Cannot, "an app's private handle");
+    }
+
+    /// On the real clipboard: `cargo test -p kandong-windows -- --ignored puts_back`.
+    #[test]
+    #[ignore = "uses the real clipboard"]
+    fn puts_back_what_is_there_now() {
+        let owner = Owner::new().unwrap();
+        let open = owner.open().unwrap();
+        let before = Saved::take(&open).expect("something there can't be kept").0;
+        println!("{:?}", before.iter().map(|(format, bytes)| (*format, name(*format), bytes.len())).collect::<Vec<_>>());
+        assert!(Saved(before.clone()).restore(&open));
+        drop(open);
+        drop(owner);
+        let owner = Owner::new().unwrap();
+        let after = Saved::take(&owner.open().unwrap()).unwrap().0;
+        for kept in &before {
+            assert!(after.contains(kept), "{} changed", kept.0);
+        }
+    }
+
+    #[test]
+    fn never_leaves_a_key_down() {
+        // Ctrl down, C down, C up, Ctrl up.
+        for (sent, releases) in [(0, 0), (1, 1), (2, 2), (3, 1), (4, 0)] {
+            assert_eq!(4 - first_release(sent), releases, "after {sent}");
+        }
+    }
 }

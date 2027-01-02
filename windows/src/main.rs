@@ -70,9 +70,12 @@ fn watch_selections() {
                 return;
             }
         };
-        for (id, ()) in (1..).zip(taps) {
+        for (id, window) in (1..).zip(taps) {
             let start = std::time::Instant::now();
-            let selection = reader.read();
+            let Some(selection) = reader.read(window) else {
+                eprintln!("Lookup {id}: the user has gone elsewhere");
+                continue;
+            };
             let read = start.elapsed();
             let analysis = analyzer.analyze(&panel::cut(&selection.text));
             eprintln!(
