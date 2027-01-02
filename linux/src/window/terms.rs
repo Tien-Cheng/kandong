@@ -164,9 +164,14 @@ impl Terms {
         });
     }
 
-    fn show(&self) {
+    /// Those in the file, without any just deleted.
+    fn kept(&self) -> Vec<Term> {
         let hidden = self.removals.hidden.borrow();
-        let terms: Vec<Term> = self.terms.borrow().iter().filter(|term| !hidden.contains(&term.chinese)).cloned().collect();
+        self.terms.borrow().iter().filter(|term| !hidden.contains(&term.chinese)).cloned().collect()
+    }
+
+    fn show(&self) {
+        let terms = self.kept();
         self.add.set_sensitive(true);
         if terms.is_empty() {
             self.empty.set_icon_name(Some("accessories-dictionary-symbolic"));
@@ -243,7 +248,7 @@ impl Terms {
                 let term = term();
                 // Saving would replace the other one.
                 let is_taken =
-                    old.as_ref() != Some(&term.chinese) && this.terms.borrow().iter().any(|other| other.chinese == term.chinese);
+                    old.as_ref() != Some(&term.chinese) && this.kept().iter().any(|other| other.chinese == term.chinese);
                 problem.set_label(&format!("There is already a Term for {}.", term.chinese));
                 problem.set_visible(is_taken);
                 save.set_sensitive(!is_taken && !term.chinese.is_empty() && !term.english.is_empty());
